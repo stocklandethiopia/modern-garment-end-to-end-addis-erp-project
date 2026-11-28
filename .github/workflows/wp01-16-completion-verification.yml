@@ -262,6 +262,39 @@ jobs:
       - name: Verify R3-to-GAR semantic crosswalk
         run: node scripts/verify-wp01-r3-gar-crosswalk.mjs
 
+      - name: Bundle exact CAP-002 semantic source evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$GITHUB_WORKSPACE/dist/wp01-cap002-semantic-source"
+          mkdir -p "$bundle"
+          cp /tmp/WP01_R3_SOURCE_2026-11-26.tar.xz "$bundle/"
+          cp /tmp/wp01-r3-source/wp01-r2-release/package/docs/requirements/canonical-requirements.json "$bundle/"
+          cp /tmp/wp01-r3-source/wp01-r2-release/package/docs/requirements/canonical-requirements.csv "$bundle/"
+          cp docs/requirements/requirements-traceability.md "$bundle/"
+          cp docs/requirements/wp01-r3-gar-crosswalk-2026-11-28.tsv.gz "$bundle/"
+          cp docs/requirements/wp01-r3-gar-crosswalk-method-2026-11-28.md "$bundle/"
+          cp work-packages/wp-01-requirements-traceability/README.md "$bundle/"
+          cd "$bundle"
+          sha256sum WP01_R3_SOURCE_2026-11-26.tar.xz canonical-requirements.json canonical-requirements.csv requirements-traceability.md wp01-r3-gar-crosswalk-2026-11-28.tsv.gz wp01-r3-gar-crosswalk-method-2026-11-28.md README.md > SOURCE-SHA256SUMS.txt
+          sha256sum --check SOURCE-SHA256SUMS.txt
+          printf 'Candidate commit: %s\n' "$GITHUB_SHA" > SOURCE-MANIFEST.txt
+          printf 'R3 archive SHA-256: %s\n' '44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7' >> SOURCE-MANIFEST.txt
+          printf 'Legacy matrix Git blob: %s\n' '5e3a7a98e58e5314d65143c762fe9de7d299ed4e' >> SOURCE-MANIFEST.txt
+          printf 'Crosswalk gzip SHA-256: %s\n' '2e5f368bc6b2675269a5ca99b75ff8890954194091c880721b14a51023de0bf3' >> SOURCE-MANIFEST.txt
+          printf 'Crosswalk TSV SHA-256: %s\n' '5c485ab7dc4ddf5e48a754acfa1ae5857841b4e52bf36b3f43c06bfb6b3cd628' >> SOURCE-MANIFEST.txt
+          cd "$GITHUB_WORKSPACE/dist"
+          zip -qr wp01-cap002-semantic-source.zip wp01-cap002-semantic-source
+
+      - name: Publish CAP-002 source evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wp01-cap002-semantic-source-${{ github.sha }}
+          path: dist/wp01-cap002-semantic-source.zip
+          if-no-files-found: error
+          retention-days: 90
+
+
   combined-release-candidate:
     name: Assemble combined ERP repository candidate
     needs: [wp00-governance-register, backend-postgresql, frontend-angular, wp01-source-package]
