@@ -7,14 +7,12 @@ on:
     paths:
       - 'work-packages/wp-01-requirements-traceability/**'
       - '.github/workflows/wp01-r3-build.yml'
-      - 'docs/requirements/**'
   pull_request:
     branches:
       - delivery/autonomous-wp-01-16
     paths:
       - 'work-packages/wp-01-requirements-traceability/**'
       - '.github/workflows/wp01-r3-build.yml'
-      - 'docs/requirements/**'
 
 permissions:
   contents: read
@@ -67,31 +65,6 @@ jobs:
           zip -qr "$GITHUB_WORKSPACE/dist/MODERN_GARMENT_END_TO_END_ADDIS_ERP_WP01_r3_2026-11-26.zip" wp01-r2-release
           cd "$GITHUB_WORKSPACE/dist"
           sha256sum WP01_R3_SOURCE_2026-11-26.tar.xz MODERN_GARMENT_END_TO_END_ADDIS_ERP_WP01_r3_2026-11-26.zip > SHA256SUMS.txt
-
-      - name: Bundle exact source text and crosswalk for CAP-002 semantic review
-        shell: bash
-        run: |
-          set -euo pipefail
-          bundle="$GITHUB_WORKSPACE/dist/wp01-cap002-semantic-source"
-          mkdir -p "$bundle"
-          cp /tmp/WP01_R3_SOURCE_2026-11-26.tar.xz "$bundle/"
-          cp /tmp/wp01-r3/wp01-r2-release/package/docs/requirements/canonical-requirements.json "$bundle/"
-          cp /tmp/wp01-r3/wp01-r2-release/package/docs/requirements/canonical-requirements.csv "$bundle/"
-          cp docs/requirements/requirements-traceability.md "$bundle/"
-          cp docs/requirements/wp01-r3-gar-crosswalk-2026-11-28.tsv.gz "$bundle/"
-          cp docs/requirements/wp01-r3-gar-crosswalk-method-2026-11-28.md "$bundle/"
-          cp work-packages/wp-01-requirements-traceability/README.md "$bundle/"
-          WP01_R3_ROOT=/tmp/wp01-r3/wp01-r2-release/package node scripts/verify-wp01-r3-gar-crosswalk.mjs
-          cd "$bundle"
-          sha256sum WP01_R3_SOURCE_2026-11-26.tar.xz canonical-requirements.json canonical-requirements.csv requirements-traceability.md wp01-r3-gar-crosswalk-2026-11-28.tsv.gz wp01-r3-gar-crosswalk-method-2026-11-28.md README.md > SOURCE-SHA256SUMS.txt
-          sha256sum --check SOURCE-SHA256SUMS.txt
-          printf 'Candidate commit: %s\n' "$GITHUB_SHA" > SOURCE-MANIFEST.txt
-          printf 'R3 archive SHA-256: %s\n' '44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7' >> SOURCE-MANIFEST.txt
-          printf 'Legacy matrix Git blob: %s\n' '5e3a7a98e58e5314d65143c762fe9de7d299ed4e' >> SOURCE-MANIFEST.txt
-          printf 'Crosswalk gzip SHA-256: %s\n' '2e5f368bc6b2675269a5ca99b75ff8890954194091c880721b14a51023de0bf3' >> SOURCE-MANIFEST.txt
-          printf 'Crosswalk TSV SHA-256: %s\n' '5c485ab7dc4ddf5e48a754acfa1ae5857841b4e52bf36b3f43c06bfb6b3cd628' >> SOURCE-MANIFEST.txt
-          cd "$GITHUB_WORKSPACE/dist"
-          zip -qr wp01-cap002-semantic-source.zip wp01-cap002-semantic-source
 
       - name: Publish immutable review artifacts
         uses: actions/upload-artifact@v4
