@@ -264,6 +264,9 @@ jobs:
 
       - name: Bundle exact CAP-002 semantic source evidence
         shell: bash
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
         run: |
           set -euo pipefail
           bundle="$GITHUB_WORKSPACE/dist/wp01-cap002-semantic-source"
@@ -278,7 +281,9 @@ jobs:
           cd "$bundle"
           sha256sum WP01_R3_SOURCE_2026-11-26.tar.xz canonical-requirements.json canonical-requirements.csv requirements-traceability.md wp01-r3-gar-crosswalk-2026-11-28.tsv.gz wp01-r3-gar-crosswalk-method-2026-11-28.md README.md > SOURCE-SHA256SUMS.txt
           sha256sum --check SOURCE-SHA256SUMS.txt
-          printf 'Candidate commit: %s\n' "$GITHUB_SHA" > SOURCE-MANIFEST.txt
+          printf 'CI checkout commit: %s\n' "$GITHUB_SHA" > SOURCE-MANIFEST.txt
+          printf 'Exact PR head commit: %s\n' "$PR_HEAD_SHA" >> SOURCE-MANIFEST.txt
+          printf 'Base commit: %s\n' "$PR_BASE_SHA" >> SOURCE-MANIFEST.txt
           printf 'R3 archive SHA-256: %s\n' '44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7' >> SOURCE-MANIFEST.txt
           printf 'Legacy matrix Git blob: %s\n' '5e3a7a98e58e5314d65143c762fe9de7d299ed4e' >> SOURCE-MANIFEST.txt
           printf 'Crosswalk gzip SHA-256: %s\n' '2e5f368bc6b2675269a5ca99b75ff8890954194091c880721b14a51023de0bf3' >> SOURCE-MANIFEST.txt
