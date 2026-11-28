@@ -219,19 +219,6 @@ The exact PR-head validator, ERP CI, combined WP verification and dedicated WP-0
 | Candidate branches | Candidate PRs #13/#20/#23/#27/#29 were rechecked against current delivery; each remains open/draft with a stale base and is not mergeable. Their exact base/head SHAs and handling are in register §10. CAP-030 must consolidate migration numbering before any migration-bearing candidate integration. |
 | Verification status | PR #35 final handover exact-head verification PASS and merged. Exact PR head `93a3251c508b6d429b4a4609c043548dbc244854`; merge `3f647c6936e335fa4dc42c47f288370f5910fb33`; tree `7636241306cff9cfb8106e5ca775cefffbe2750e`; ERP #46164703050, combined WP #46164703040, WP-01 source #46164703071 all PASS. WP-00 validator 6/6 tests and 7/7 source pins; WP-01 source 20/20 tests and 17/17 strict audits. CAP-003 CLOSED. |
 
-## 11. CAP-003 final handover integration receipt — 29 November 2026
-
-| Item | Exact evidence |
-|---|---|
-| Final handover PR | PR #35 tested head `93a3251c508b6d429b4a4609c043548dbc244854`; merged delivery SHA `3f647c6936e335fa4dc42c47f288370f5910fb33`; candidate and merge trees identical: `7636241306cff9cfb8106e5ca775cefffbe2750e`. |
-| ERP CI | Run #46164703050 PASS on the exact PR head; Laravel/PostgreSQL tenant-security and Angular jobs completed successfully. PHP Pint reported 137 files PASS; syntax check, migrations, RLS and backend feature verification were included in the job. |
-| Combined WP verification | Run #46164703040 PASS; all five jobs succeeded, including Laravel/PostgreSQL, Angular, WP-01 source integrity, WP-00 governance and candidate assembly. WP-00 validator job 141039790069 passed 6/6 tests; 13 decisions, 8 assumptions, 12 risks, 6 bounded exceptions, 39 unique IDs, 7/7 source pins. |
-| WP-01 source verification | Run #46164703071 PASS; job 141039544286 passed 20/20 source tests and 17/17 strict audits; 128 R3 IDs, 120 legacy GAR IDs and 231 provisional associations remain intact. |
-| Scope | Governance register, source-pinned validator, tests, required CI gate, README, CAP ledger and WP-00/WP-01 handover updates only. No runtime behavior, schema, migrations or production data changed. |
-| Separate promotion-preview finding | PR #1 run #46192676906 checked synthetic merge `c8eb2933a1749b267e504b34c62b374e718730b4`; Pint found one format issue in main-side WP-11 test `backend/tests/Feature/QualityInspectionReviewStateTest.php`. Main at `4828ddcc772bd2e8606c6cae05383b054d1a6457` contains that test and its paired migration 000038; canonical delivery at `3f647c6936e335fa4dc42c47f288370f5910fb33` contains neither. This remains INV-004 / CAP-021, with migration integration governed by CAP-030; it is not a CAP-003 delivery-CI failure. |
-| Next dependency | CAP-002 WP-01 semantic review: disposition all 231 R3↔GAR associations against full requirement statements and acceptance scenarios. CAP-004 remains held until that work is complete. |
-
-
 CAP-003 does not alter runtime business code, database schema, statutory rules, tenant/RLS policy or production data. CAP-003 implementation consists of governance control documentation, a deterministic validator, tests and CI enforcement. Professional/legal, finance, security and production-operation approval boundaries remain unchanged.
 
 ## 10. CAP-003 implementation verification and integration receipt — 28 November 2026
@@ -249,3 +236,15 @@ CAP-003 does not alter runtime business code, database schema, statutory rules, 
 | Closeout status | CLOSED — PR #35 synchronized the WP-00/WP-01 maps and handover register, passed exact-head ERP/WP/WP-01 checks, and merged to canonical delivery at `3f647c6936e335fa4dc42c47f288370f5910fb33` with tree `7636241306cff9cfb8106e5ca775cefffbe2750e` identical to tested head. See §11 for exact receipts. |
 
 CAP-002's 231 candidate R3↔GAR associations remain `DRAFT_REVIEW_REQUIRED`; the structural crosswalk check is not a semantic decision. CAP-004 remains held until every association has a recorded accepted/rejected/partial decision and the underlying requirements' intent and acceptance boundaries are reviewed.
+
+## 11. CAP-003 final handover integration receipt — 29 November 2026
+
+| Item | Exact evidence |
+|---|---|
+| Final handover PR | PR #35 tested head `93a3251c508b6d429b4a4609c043548dbc244854`; merged delivery SHA `3f647c6936e335fa4dc42c47f288370f5910fb33`; candidate and merge trees identical: `7636241306cff9cfb8106e5ca775cefffbe2750e`. |
+| ERP CI | Run #46164703050 PASS on the exact PR head; Laravel/PostgreSQL tenant-security and Angular jobs completed successfully. PHP Pint reported 137 files PASS; syntax check, migrations, RLS and backend feature verification were included in the job. |
+| Combined WP verification | Run #46164703040 PASS; all five jobs succeeded, including Laravel/PostgreSQL, Angular, WP-01 source integrity, WP-00 governance and candidate assembly. WP-00 validator job 141039790069 passed 6/6 tests; 13 decisions, 8 assumptions, 12 risks, 6 bounded exceptions, 39 unique IDs, 7/7 source pins. |
+| WP-01 source verification | Run #46164703071 PASS; job 141039544286 passed 20/20 source tests and 17/17 strict audits; 128 R3 IDs, 120 legacy GAR IDs and 231 provisional associations remain intact. |
+| Scope | Governance register, source-pinned validator, tests, required CI gate, README, CAP ledger and WP-00/WP-01 handover updates only. No runtime behavior, schema, migrations or production data changed. |
+| Separate promotion-preview finding | PR #1 run #46192676906 checked synthetic merge `c8eb2933a1749b267e504b34c62b374e718730b4`; Pint found one format issue in main-side WP-11 test `backend/tests/Feature/QualityInspectionReviewStateTest.php`. Main at `4828ddcc772bd2e8606c6cae05383b054d1a6457` contains that test and its paired migration 000038; canonical delivery at `3f647c6936e335fa4dc42c47f288370f5910fb33` contains neither. This remains INV-004 / CAP-021, with migration integration governed by CAP-030; it is not a CAP-003 delivery-CI failure. |
+| Next dependency | CAP-002 WP-01 semantic review: disposition all 231 R3↔GAR associations against full requirement statements and acceptance scenarios. CAP-004 remains held until that work is complete. |
