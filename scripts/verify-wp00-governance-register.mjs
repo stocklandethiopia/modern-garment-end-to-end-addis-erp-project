@@ -182,7 +182,18 @@ export function validateRegisterText(markdown) {
     '46164088349',
     '46164088337',
     '15270747713',
-    '1db1212e48178d8045a6eedd568688ffd7ee3660b172694975db5185e333d5af'
+    '1db1212e48178d8045a6eedd568688ffd7ee3660b172694975db5185e333d5af',
+    '93a3251c508b6d429b4a4609c043548dbc244854',
+    '3f647c6936e335fa4dc42c47f288370f5910fb33',
+    '7636241306cff9cfb8106e5ca775cefffbe2750e',
+    '46164703050',
+    '46164703040',
+    '46164703071',
+    'c8eb2933a1749b267e504b34c62b374e718730b4',
+    '4828ddcc772bd2e8606c6cae05383b054d1a6457',
+    '46192676906',
+    'QualityInspectionReviewStateTest.php',
+    'CAP-021'
   ];
   for (const value of requiredControls) {
     if (!markdown.includes(value)) errors.push('required control/evidence missing: ' + value);
