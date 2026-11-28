@@ -5,7 +5,7 @@
 **Control item:** CAP-001–CAP-030 — sequenced corrective-action execution ledger  
 **Working branch:** `work/wp00-cap-003-handover-receipt-2026-11-29` (final WP-00 closeout record; CAP-003 is merged; next dependency action is WP-01 CAP-002 semantic review)  
 **Canonical delivery after CAP-003 final handover:** `delivery/autonomous-wp-01-16` at `3f647c6936e335fa4dc42c47f288370f5910fb33`  
-**Default branch:** `main` at `adca71a053290eb768987a7644d4b13c267cf2a9`  
+**Default branch (last observed 29 November 2026):** `main` at `4828ddcc772bd2e8606c6cae05383b054d1a6457`; main contains separate WP-11 candidate migration/test content not present on canonical delivery. CAP-003 PRs did not alter `main`.  
 **Master audit:** [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60`.
 
 ## 1. Control and evidence rules
