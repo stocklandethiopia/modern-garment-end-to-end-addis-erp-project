@@ -46,7 +46,7 @@ test('governance validator verifies every pinned source file against its Git blo
 test('governance register records the exact CAP-003 tested head, merge and workflow receipts', () => {
   const result = validateRegisterText(register);
   assert.deepEqual(result.errors, []);
-  for (const receipt of ['e42db8d4347c01000ce1b189bcc80d10a7235330', '56ff9a88906f0749e5dba9883d4293d2a305c1f8', '3a46fd213516ad91fb5f41b680a56cdfa827537e', '46164088400', '46164088349', '46164088337', '15270747713', '1db1212e48178d8045a6eedd568688ffd7ee3660b172694975db5185e333d5af']) {
+  for (const receipt of ['e42db8d4347c01000ce1b189bcc80d10a7235330', '56ff9a88906f0749e5dba9883d4293d2a305c1f8', '3a46fd213516ad91fb5f41b680a56cdfa827537e', '46164088400', '46164088349', '46164088337', '15270747713', '1db1212e48178d8045a6eedd568688ffd7ee3660b172694975db5185e333d5af', '93a3251c508b6d429b4a4609c043548dbc244854', '3f647c6936e335fa4dc42c47f288370f5910fb33', '7636241306cff9cfb8106e5ca775cefffbe2750e', '46164703050', '46164703040', '46164703071', 'c8eb2933a1749b267e504b34c62b374e718730b4', '4828ddcc772bd2e8606c6cae05383b054d1a6457', '46192676906', 'QualityInspectionReviewStateTest.php', 'CAP-021']) {
     assert.ok(register.includes(receipt), 'missing exact CAP-003 evidence receipt: ' + receipt);
   }
 });
