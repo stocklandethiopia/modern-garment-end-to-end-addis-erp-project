@@ -1,0 +1,62 @@
+name: WP-01 CAP-002 semantic evidence source bundle
+
+on:
+  pull_request:
+    branches:
+      - delivery/autonomous-wp-01-16
+    paths:
+      - '.github/workflows/wp01-cap002-semantic-evidence.yml'
+      - 'docs/requirements/requirements-traceability.md'
+      - 'docs/requirements/wp01-r3-gar-crosswalk-2026-11-28.tsv.gz'
+      - 'docs/requirements/wp01-r3-gar-crosswalk-method-2026-11-28.md'
+      - 'work-packages/wp-01-requirements-traceability/source/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-bundle:
+    name: Export exact R3 and legacy source text for CAP-002 review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@v4
+
+      - name: Reassemble and verify preserved R3 source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wp01-r3
+          cat work-packages/wp-01-requirements-traceability/source/WP01_R3_SOURCE_2026-11-26.tar.xz.b64.part-* | base64 --decode > /tmp/WP01_R3_SOURCE_2026-11-26.tar.xz
+          echo '44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7  /tmp/WP01_R3_SOURCE_2026-11-26.tar.xz' | sha256sum --check
+          tar -xJf /tmp/WP01_R3_SOURCE_2026-11-26.tar.xz -C /tmp/wp01-r3
+
+      - name: Verify and export source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/wp01-cap002-source
+          cp /tmp/WP01_R3_SOURCE_2026-11-26.tar.xz dist/wp01-cap002-source/
+          cp /tmp/wp01-r3/wp01-r2-release/package/docs/requirements/canonical-requirements.json dist/wp01-cap002-source/
+          cp /tmp/wp01-r3/wp01-r2-release/package/docs/requirements/canonical-requirements.csv dist/wp01-cap002-source/
+          cp docs/requirements/requirements-traceability.md dist/wp01-cap002-source/
+          cp docs/requirements/wp01-r3-gar-crosswalk-2026-11-28.tsv.gz dist/wp01-cap002-source/
+          cp docs/requirements/wp01-r3-gar-crosswalk-method-2026-11-28.md dist/wp01-cap002-source/
+          cp work-packages/wp-01-requirements-traceability/README.md dist/wp01-cap002-source/
+          cd dist/wp01-cap002-source
+          sha256sum * > SOURCE-SHA256SUMS.txt
+          printf 'Candidate commit: %s\n' "$GITHUB_SHA" > SOURCE-MANIFEST.txt
+          printf 'R3 archive verified: %s\n' '44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7' >> SOURCE-MANIFEST.txt
+          printf 'Legacy matrix Git blob: %s\n' '5e3a7a98e58e5314d65143c762fe9de7d299ed4e' >> SOURCE-MANIFEST.txt
+          printf 'Crosswalk gzip SHA-256: %s\n' '2e5f368bc6b2675269a5ca99b75ff8890954194091c880721b14a51023de0bf3' >> SOURCE-MANIFEST.txt
+          printf 'Uncompressed crosswalk TSV SHA-256: %s\n' '5c485ab7dc4ddf5e48a754acfa1ae5857841b4e52bf36b3f43c06bfb6b3cd628' >> SOURCE-MANIFEST.txt
+          sha256sum --check SOURCE-SHA256SUMS.txt
+
+      - name: Publish immutable source-evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wp01-cap002-semantic-source-${{ github.sha }}
+          path: dist/wp01-cap002-source/*
+          if-no-files-found: error
+          retention-days: 90
