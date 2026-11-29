@@ -91,6 +91,8 @@ jobs:
       DB_PASSWORD: runtime-password
       MIGRATION_DB_USERNAME: erp_migrator
       MIGRATION_DB_PASSWORD: migrator-password
+      CONTROL_DB_USERNAME: app_control
+      CONTROL_DB_PASSWORD: control-password
       TEST_DB_ADMIN_USERNAME: erp_test_admin
       TEST_DB_ADMIN_PASSWORD: test-admin-password
       CACHE_STORE: redis
@@ -125,9 +127,12 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d erp_test -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE erp_migrator LOGIN CREATEROLE CREATEDB BYPASSRLS PASSWORD 'migrator-password';
           CREATE ROLE app_runtime LOGIN NOBYPASSRLS PASSWORD 'runtime-password';
+          CREATE ROLE app_control LOGIN NOBYPASSRLS PASSWORD 'control-password';
           CREATE ROLE erp_test_admin LOGIN BYPASSRLS PASSWORD 'test-admin-password';
           ALTER DATABASE erp_test OWNER TO erp_migrator;
-          GRANT CONNECT, TEMPORARY ON DATABASE erp_test TO app_runtime, erp_test_admin;
+          GRANT CONNECT, TEMPORARY ON DATABASE erp_test TO app_runtime, app_control, erp_test_admin;
+          GRANT USAGE ON SCHEMA public TO app_control;
+          REVOKE CREATE ON SCHEMA public FROM app_control;
           GRANT app_runtime TO erp_migrator;
           -- Test fixtures only: this account never runs the application. It needs
           -- explicit table/sequence rights for setup while bypassing RLS.
@@ -194,7 +199,8 @@ jobs:
               'integration_outbox_events','agent_run_audits','agent_action_proposals',
               'agent_approval_decisions','agent_action_events','device_scan_events',
               'receipt_line_material_lots','finished_goods_lots','finished_goods_transactions',
-              'finished_goods_reservations','finance_journal_postings','finance_journal_reversals','customer_credit_decisions','tenant_domain_role_assignments'
+              'finished_goods_reservations','finance_journal_postings','finance_journal_reversals','customer_credit_decisions','tenant_domain_role_assignments',
+              'org_units','job_positions','org_unit_manager_assignments','position_reporting_relations'
             ] LOOP
               IF NOT EXISTS (
                 SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
