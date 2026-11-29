@@ -8,8 +8,8 @@
 
 | Metric | Value |
 |---|---:|
-| Tables / columns | 138 / 1,994 |
-| Constraints / indexes | 2,677 / 528 |
+| Tables / columns | 138 / 1,995 |
+| Constraints / indexes | 2,676 / 528 |
 | Foreign-key relationships | 474 |
 | RLS enabled and forced | 134 tables |
 | No RLS / FORCE RLS | 4 tables |
@@ -109,3 +109,8 @@ The companion CSV contains all 138 physical relations and primary WP navigation 
 - CAP-030 stays open until migration integration, upgrade/recovery proof and other candidate migration reconciliation are complete.
 
 **Schema artifact:** ID `15307369518`; GitHub ZIP SHA-256 `c889c450814fe14e8c247e7a01e2cb081b08333f8e82ae6b40a06e125da5b396`. **Combined candidate artifact:** ID `15308540179`; SHA-256 `9ecb4f81c8e89154c54e9d6fa4620da0317c43146517d587c5109dfb51d57c5d`.
+
+
+## Controlled schema baseline refresh after WP-11 migration 000038
+
+Exact migration train on the current corrective-action branch now includes `2026_11_29_000038_repair_quality_inspection_review_state.php`. This adds the submitted-result snapshot column and replaces one prior constraint while preserving the same 138-table inventory. The PostgreSQL 18 catalog produced during exact-head run #46262597902 recorded 1,995 columns and 2,676 constraints (528 indexes, 474 foreign keys, 134 forced-RLS tables). The table-inventory gate is refreshed to those observed totals; it still fails on any subsequent unreviewed table/metric/RLS drift. The previous 1,994-column / 2,677-constraint values are the pre-000038 baseline, not a current expected value.
