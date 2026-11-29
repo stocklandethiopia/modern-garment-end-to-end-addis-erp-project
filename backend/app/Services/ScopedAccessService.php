@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +25,36 @@ class ScopedAccessService
     public function assertMarket(string $tenantId, string $userId, string $market, string $permission): void
     {
         $this->assertScope($tenantId, $userId, 'MARKET', null, trim($market), $permission);
+    }
+
+
+    public function isScoped(string $tenantId, string $userId): bool
+    {
+        return $this->mode($tenantId, $userId) === 'SCOPED';
+    }
+
+    public function assertTenantWideMode(string $tenantId, string $userId, string $operation): void
+    {
+        abort_unless(
+            ! $this->isScoped($tenantId, $userId),
+            403,
+            "A tenant-wide access profile is required for {$operation}; a resource scope cannot authorize creation of an unbound master.",
+        );
+    }
+
+    public function filterBrandReadScope(Builder $query, string $tenantId, string $userId, string $brandIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'BRAND', $brandIdColumn, null);
+    }
+
+    public function filterMarketReadScope(Builder $query, string $tenantId, string $userId, string $marketColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'MARKET', null, $marketColumn);
+    }
+
+    public function filterSiteReadScope(Builder $query, string $tenantId, string $userId, string $siteIdColumn, bool $allowNull = false): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'SITE', $siteIdColumn, null, $allowNull);
     }
 
     public function setMode(string $tenantId, string $actorId, string $targetUserId, string $mode, string $reason): array
@@ -176,6 +207,59 @@ class ScopedAccessService
             ->exists();
 
         abort_unless($allowed, 403, 'The authenticated tenant member does not have the required scope for this brand, site or market action.');
+    }
+
+
+    private function filterReadScope(
+        Builder $query,
+        string $tenantId,
+        string $userId,
+        string $scopeType,
+        ?string $scopeIdColumn,
+        ?string $scopeCodeColumn,
+        bool $allowNull = false,
+    ): Builder {
+        if (! $this->isScoped($tenantId, $userId)) {
+            return $query;
+        }
+
+        $scopeExists = function (Builder $subquery) use (
+            $tenantId,
+            $userId,
+            $scopeType,
+            $scopeIdColumn,
+            $scopeCodeColumn,
+        ): void {
+            $subquery->selectRaw('1')
+                ->from('tenant_access_scopes as read_scope')
+                ->where('read_scope.tenant_id', $tenantId)
+                ->where('read_scope.user_id', $userId)
+                ->where('read_scope.scope_type', $scopeType)
+                ->where('read_scope.status', 'ACTIVE')
+                ->whereIn('read_scope.permission_code', ['READ', 'MANAGE'])
+                ->whereDate('read_scope.valid_from', '<=', now()->toDateString())
+                ->where(function (Builder $validity): void {
+                    $validity->whereNull('read_scope.valid_to')
+                        ->orWhereDate('read_scope.valid_to', '>=', now()->toDateString());
+                });
+
+            if ($scopeIdColumn !== null) {
+                $subquery->whereColumn('read_scope.scope_id', $scopeIdColumn);
+            }
+
+            if ($scopeCodeColumn !== null) {
+                // Column identifiers are fixed by the calling controller.
+                $subquery->whereRaw('UPPER(read_scope.scope_code) = UPPER('.$scopeCodeColumn.')');
+            }
+        };
+
+        if ($allowNull && $scopeIdColumn !== null) {
+            return $query->where(function (Builder $visible) use ($scopeIdColumn, $scopeExists): void {
+                $visible->whereNull($scopeIdColumn)->orWhereExists($scopeExists);
+            });
+        }
+
+        return $query->whereExists($scopeExists);
     }
 
     private function mode(string $tenantId, string $userId): string

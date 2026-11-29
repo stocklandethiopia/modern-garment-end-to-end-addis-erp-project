@@ -143,6 +143,7 @@ class BrandRangeWorkflowTest extends TestCase
             'code' => 'ATMER-SS27-'.Str::upper(Str::random(5)),
             'name' => 'Acceptance Spring Summer 2027',
             'calendar_type' => 'FASHION',
+            'market_scope' => 'ETHIOPIA',
             'timezone' => 'Africa/Addis_Ababa',
             'design_start' => '2026-09-01',
             'buy_start' => '2026-11-01',
@@ -1573,4 +1574,128 @@ class BrandRangeWorkflowTest extends TestCase
             ->assertJsonCount(2, 'decisions')
             ->assertJsonCount(2, 'styles');
     }
+
+    public function test_scoped_merchandising_reads_require_active_brand_and_market_grants_and_dashboard_fails_closed(): void
+    {
+        $range = $this->createDraftRangePlanForAcceptance();
+
+        $this->withHeaders($this->tenantHeader())
+            ->putJson('/api/v1/enterprise/members/'.$this->approverId.'/access-scope-mode', [
+                'scope_mode' => 'SCOPED',
+                'reason' => 'Restrict this member to explicit brand and market read grants.',
+            ])
+            ->assertOk();
+
+        $this->actAsApprover();
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/brands')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.data');
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/seasons')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.data');
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/collections')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.data');
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/range-plans')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.data');
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/merchandising-dashboard')
+            ->assertForbidden();
+
+        $this->actAsOwner();
+        $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/enterprise/members/'.$this->approverId.'/access-scopes', [
+                'scope_type' => 'BRAND',
+                'scope_id' => $range['brand_id'],
+                'permission_code' => 'READ',
+                'grant_reason' => 'Read access is limited to the assigned apparel brand.',
+            ])
+            ->assertCreated();
+
+        $this->actAsApprover();
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/brands')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.data');
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/collections')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.data');
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/range-plans')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.data');
+
+        $this->actAsOwner();
+        $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/enterprise/members/'.$this->approverId.'/access-scopes', [
+                'scope_type' => 'MARKET',
+                'scope_code' => 'Ethiopia',
+                'permission_code' => 'READ',
+                'grant_reason' => 'Read access is limited to the assigned Ethiopia market.',
+            ])
+            ->assertCreated();
+
+        $this->actAsApprover();
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/seasons')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.data');
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/collections')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.id', $range['collection_id']);
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/range-plans')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.id', $range['range_plan_id']);
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/range-plans/'.$range['range_plan_id'].'/lines')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.id', $range['range_line_id']);
+
+        $this->actAsOwner();
+        $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/product/range-plans/'.$range['range_plan_id'].'/freeze', [])
+            ->assertOk();
+        $assortment = $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/product/assortment-plans', [
+                'range_plan_id' => $range['range_plan_id'],
+                'code' => 'SCOPED-ASSORTMENT-'.Str::upper(Str::random(5)),
+                'channel_code' => 'OWN_RETAIL',
+                'market_scope' => 'ETHIOPIA',
+            ])
+            ->assertCreated();
+        $assortmentId = $assortment->json('data.id');
+        $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/product/assortment-plans/'.$assortmentId.'/lines', [
+                'range_line_id' => $range['range_line_id'],
+                'variant_size_curve' => ['S' => 1, 'M' => 1],
+                'planned_units' => 2,
+                'launch_date' => '2027-06-01',
+                'minimum_depth' => 1,
+            ])
+            ->assertCreated();
+
+        $this->actAsApprover();
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/assortment-plans')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.id', $assortmentId);
+        $this->withHeaders($this->tenantHeader())
+            ->getJson('/api/v1/product/assortment-plans/'.$assortmentId.'/lines')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.data');
+    }
+
+
 }

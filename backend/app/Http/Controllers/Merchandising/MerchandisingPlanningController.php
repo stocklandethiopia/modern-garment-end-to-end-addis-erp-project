@@ -13,22 +13,28 @@ use Illuminate\Validation\Rule;
 
 class MerchandisingPlanningController extends Controller
 {
-    public function brands(TenantContext $tenantContext): JsonResponse
+    public function brands(TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
+        $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $query = DB::table('brands as b')
+            ->leftJoin('brand_strategy_versions as v', function ($join): void {
+                $join->on('v.tenant_id', '=', 'b.tenant_id')
+                    ->on('v.brand_id', '=', 'b.id')
+                    ->whereRaw('v.version_no = (SELECT MAX(v2.version_no) FROM brand_strategy_versions AS v2 WHERE v2.tenant_id = b.tenant_id AND v2.brand_id = b.id)');
+            })
+            ->leftJoin('merchandising_decisions as d', function ($join): void {
+                $join->on('d.tenant_id', '=', 'v.tenant_id')
+                    ->on('d.object_id', '=', 'v.id')
+                    ->where('d.object_type', '=', 'BRAND_STRATEGY')
+                    ->where('d.decision', '=', 'APPROVE');
+            })
+            ->where('b.tenant_id', $tenantId);
+
+        $scopedAccess->filterBrandReadScope($query, $tenantId, $actorId, 'b.id');
+
         return response()->json([
-            'data' => DB::table('brands as b')
-                ->leftJoin('brand_strategy_versions as v', function ($join): void {
-                    $join->on('v.tenant_id', '=', 'b.tenant_id')
-                        ->on('v.brand_id', '=', 'b.id')
-                        ->whereRaw('v.version_no = (SELECT MAX(v2.version_no) FROM brand_strategy_versions AS v2 WHERE v2.tenant_id = b.tenant_id AND v2.brand_id = b.id)');
-                })
-                ->leftJoin('merchandising_decisions as d', function ($join): void {
-                    $join->on('d.tenant_id', '=', 'v.tenant_id')
-                        ->on('d.object_id', '=', 'v.id')
-                        ->where('d.object_type', '=', 'BRAND_STRATEGY')
-                        ->where('d.decision', '=', 'APPROVE');
-                })
-                ->where('b.tenant_id', $tenantContext->tenantId())
+            'data' => $query
                 ->orderBy('b.name')
                 ->select([
                     'b.*',
@@ -41,10 +47,12 @@ class MerchandisingPlanningController extends Controller
                 ->paginate(50),
         ]);
     }
-
-    public function createBrand(Request $request, TenantContext $tenantContext): JsonResponse
+    public function createBrand(Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
+        $actor = (string) $request->user()->getAuthIdentifier();
+        $scopedAccess->assertTenantWideMode($tenantId, $actor, 'creating a new brand master');
+
         $data = $request->validate([
             'code' => [
                 'required',
@@ -62,7 +70,6 @@ class MerchandisingPlanningController extends Controller
         ]);
 
         $id = (string) Str::uuid();
-        $actor = (string) $request->user()->getAuthIdentifier();
         $now = now();
 
         DB::transaction(function () use ($tenantId, $data, $id, $actor, $now): void {
@@ -85,7 +92,6 @@ class MerchandisingPlanningController extends Controller
             'data' => DB::table('brands')->where('tenant_id', $tenantId)->where('id', $id)->first(),
         ], 201);
     }
-
     public function createBrandStrategy(string $brandId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -217,23 +223,27 @@ class MerchandisingPlanningController extends Controller
         return response()->json(['data' => $result]);
     }
 
-    public function seasons(TenantContext $tenantContext): JsonResponse
+    public function seasons(TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
+        $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $query = DB::table('seasons')->where('tenant_id', $tenantId);
+        $scopedAccess->filterMarketReadScope($query, $tenantId, $actorId, 'seasons.market_scope');
+
         return response()->json([
-            'data' => DB::table('seasons')->where('tenant_id', $tenantContext->tenantId())
-                ->orderByDesc('design_start')->paginate(50),
+            'data' => $query->orderByDesc('design_start')->paginate(50),
         ]);
     }
-
-    public function createSeason(Request $request, TenantContext $tenantContext): JsonResponse
+    public function createSeason(Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
+        $tenantId = $tenantContext->tenantId();
         $data = $request->validate([
             'code' => [
                 'required',
                 'string',
                 'max:80',
                 'regex:/^[A-Z0-9][A-Z0-9_-]{1,79}$/',
-                Rule::unique('seasons', 'code')->where(fn ($query) => $query->where('tenant_id', $tenantContext->tenantId())),
+                Rule::unique('seasons', 'code')->where(fn ($query) => $query->where('tenant_id', $tenantId)),
             ],
             'name' => ['required', 'string', 'max:180'],
             'calendar_type' => ['required', Rule::in(['FASHION', 'SCHOOL', 'UNIFORM', 'CLIMATE', 'HOLIDAY', 'WHOLESALE', 'CUSTOM'])],
@@ -248,10 +258,15 @@ class MerchandisingPlanningController extends Controller
             'selling_start' => ['nullable', 'date'],
             'selling_end' => ['nullable', 'date', 'after_or_equal:selling_start'],
         ]);
-        $tenantId = $tenantContext->tenantId();
+        $actor = (string) $request->user()->getAuthIdentifier();
+        if (! empty($data['market_scope'])) {
+            $scopedAccess->assertMarket($tenantId, $actor, $data['market_scope'], 'CREATE');
+        } else {
+            $scopedAccess->assertTenantWideMode($tenantId, $actor, 'creating a season without a market scope');
+        }
+
         $code = strtoupper($data['code']);
         $id = (string) Str::uuid();
-        $actor = (string) $request->user()->getAuthIdentifier();
 
         $season = DB::transaction(function () use ($tenantId, $data, $code, $id, $actor): object {
             DB::table('seasons')->insert([
@@ -272,25 +287,31 @@ class MerchandisingPlanningController extends Controller
 
         return response()->json(['data' => $season], 201);
     }
-
-    public function collections(TenantContext $tenantContext): JsonResponse
+    public function collections(TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
+        $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $query = DB::table('collections as c')
+            ->join('brands as b', fn ($join) => $join->on('b.id', '=', 'c.brand_id')->on('b.tenant_id', '=', 'c.tenant_id'))
+            ->join('seasons as s', fn ($join) => $join->on('s.id', '=', 'c.season_id')->on('s.tenant_id', '=', 'c.tenant_id'))
+            ->leftJoin('collection_versions as cv', function ($join): void {
+                $join->on('cv.tenant_id', '=', 'c.tenant_id')
+                    ->on('cv.collection_id', '=', 'c.id')
+                    ->whereRaw('cv.version_no = (SELECT MAX(cv2.version_no) FROM collection_versions AS cv2 WHERE cv2.tenant_id = c.tenant_id AND cv2.collection_id = c.id)');
+            })
+            ->leftJoin('merchandising_decisions as md', function ($join): void {
+                $join->on('md.tenant_id', '=', 'cv.tenant_id')
+                    ->on('md.object_id', '=', 'cv.id')
+                    ->where('md.object_type', '=', 'COLLECTION_VERSION')
+                    ->where('md.decision', '=', 'APPROVE');
+            })
+            ->where('c.tenant_id', $tenantId);
+
+        $scopedAccess->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
+        $scopedAccess->filterMarketReadScope($query, $tenantId, $actorId, 'c.target_market');
+
         return response()->json([
-            'data' => DB::table('collections as c')
-                ->join('brands as b', fn ($join) => $join->on('b.id', '=', 'c.brand_id')->on('b.tenant_id', '=', 'c.tenant_id'))
-                ->join('seasons as s', fn ($join) => $join->on('s.id', '=', 'c.season_id')->on('s.tenant_id', '=', 'c.tenant_id'))
-                ->leftJoin('collection_versions as cv', function ($join): void {
-                    $join->on('cv.tenant_id', '=', 'c.tenant_id')
-                        ->on('cv.collection_id', '=', 'c.id')
-                        ->whereRaw('cv.version_no = (SELECT MAX(cv2.version_no) FROM collection_versions AS cv2 WHERE cv2.tenant_id = c.tenant_id AND cv2.collection_id = c.id)');
-                })
-                ->leftJoin('merchandising_decisions as md', function ($join): void {
-                    $join->on('md.tenant_id', '=', 'cv.tenant_id')
-                        ->on('md.object_id', '=', 'cv.id')
-                        ->where('md.object_type', '=', 'COLLECTION_VERSION')
-                        ->where('md.decision', '=', 'APPROVE');
-                })
-                ->where('c.tenant_id', $tenantContext->tenantId())
+            'data' => $query
                 ->orderByDesc('c.created_at')
                 ->paginate(50, [
                     'c.*',
@@ -303,7 +324,6 @@ class MerchandisingPlanningController extends Controller
                 ]),
         ]);
     }
-
     public function createCollection(Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -465,25 +485,40 @@ class MerchandisingPlanningController extends Controller
         });
     }
 
-    public function rangePlans(TenantContext $tenantContext): JsonResponse
-    {
-        return response()->json([
-            'data' => DB::table('range_plans')
-                ->where('tenant_id', $tenantContext->tenantId())
-                ->orderByDesc('created_at')
-                ->paginate(50),
-        ]);
-    }
-
-    public function rangeLines(string $rangePlanId, TenantContext $tenantContext): JsonResponse
+    public function rangePlans(TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
-        $plan = DB::table('range_plans')
-            ->where('tenant_id', $tenantId)
-            ->where('id', $rangePlanId)
-            ->first();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $query = DB::table('range_plans as rp')
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'rp.tenant_id')
+                    ->on('c.id', '=', 'rp.collection_id');
+            })
+            ->where('rp.tenant_id', $tenantId);
+
+        $scopedAccess->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
+        $scopedAccess->filterMarketReadScope($query, $tenantId, $actorId, 'c.target_market');
+
+        return response()->json([
+            'data' => $query->orderByDesc('rp.created_at')->paginate(50, ['rp.*']),
+        ]);
+    }
+    public function rangeLines(string $rangePlanId, TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
+    {
+        $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $plan = DB::table('range_plans as rp')
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'rp.tenant_id')
+                    ->on('c.id', '=', 'rp.collection_id');
+            })
+            ->where('rp.tenant_id', $tenantId)
+            ->where('rp.id', $rangePlanId)
+            ->first(['rp.id', 'c.brand_id', 'c.target_market']);
 
         abort_if($plan === null, 404);
+        $scopedAccess->assertBrand($tenantId, $actorId, (string) $plan->brand_id, 'READ');
+        $scopedAccess->assertMarket($tenantId, $actorId, (string) $plan->target_market, 'READ');
 
         return response()->json([
             'data' => DB::table('range_lines')
@@ -493,34 +528,56 @@ class MerchandisingPlanningController extends Controller
                 ->paginate(100),
         ]);
     }
-
-    public function assortmentPlans(TenantContext $tenantContext): JsonResponse
-    {
-        return response()->json([
-            'data' => DB::table('assortment_plans as ap')
-                ->join('range_plans as rp', function ($join): void {
-                    $join->on('rp.tenant_id', '=', 'ap.tenant_id')
-                        ->on('rp.id', '=', 'ap.range_plan_id');
-                })
-                ->where('ap.tenant_id', $tenantContext->tenantId())
-                ->orderByDesc('ap.created_at')
-                ->paginate(50, [
-                    'ap.*',
-                    'rp.code as range_plan_code',
-                    'rp.status as range_plan_status',
-                ]),
-        ]);
-    }
-
-    public function assortmentLines(string $assortmentPlanId, TenantContext $tenantContext): JsonResponse
+    public function assortmentPlans(TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
-        $plan = DB::table('assortment_plans')
-            ->where('tenant_id', $tenantId)
-            ->where('id', $assortmentPlanId)
-            ->first();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $query = DB::table('assortment_plans as ap')
+            ->join('range_plans as rp', function ($join): void {
+                $join->on('rp.tenant_id', '=', 'ap.tenant_id')
+                    ->on('rp.id', '=', 'ap.range_plan_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'rp.tenant_id')
+                    ->on('c.id', '=', 'rp.collection_id');
+            })
+            ->where('ap.tenant_id', $tenantId);
+
+        $scopedAccess->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
+        $scopedAccess->filterMarketReadScope($query, $tenantId, $actorId, 'ap.market_scope');
+        $scopedAccess->filterSiteReadScope($query, $tenantId, $actorId, 'ap.business_site_id', true);
+
+        return response()->json([
+            'data' => $query->orderByDesc('ap.created_at')->paginate(50, [
+                'ap.*',
+                'rp.code as range_plan_code',
+                'rp.status as range_plan_status',
+            ]),
+        ]);
+    }
+    public function assortmentLines(string $assortmentPlanId, TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
+    {
+        $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $plan = DB::table('assortment_plans as ap')
+            ->join('range_plans as rp', function ($join): void {
+                $join->on('rp.tenant_id', '=', 'ap.tenant_id')
+                    ->on('rp.id', '=', 'ap.range_plan_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'rp.tenant_id')
+                    ->on('c.id', '=', 'rp.collection_id');
+            })
+            ->where('ap.tenant_id', $tenantId)
+            ->where('ap.id', $assortmentPlanId)
+            ->first(['ap.id', 'ap.market_scope', 'ap.business_site_id', 'c.brand_id']);
 
         abort_if($plan === null, 404);
+        $scopedAccess->assertBrand($tenantId, $actorId, (string) $plan->brand_id, 'READ');
+        $scopedAccess->assertMarket($tenantId, $actorId, (string) $plan->market_scope, 'READ');
+        if ($plan->business_site_id !== null) {
+            $scopedAccess->assertSite($tenantId, $actorId, (string) $plan->business_site_id, 'READ');
+        }
 
         return response()->json([
             'data' => DB::table('assortment_lines as al')
@@ -539,7 +596,6 @@ class MerchandisingPlanningController extends Controller
                 ]),
         ]);
     }
-
     public function createRangePlan(Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
