@@ -317,10 +317,21 @@ final class ExportPostgresSchemaCatalog extends Command
             $columnCount = 0;
             $constraintCount = 0;
             $indexCount = 0;
+            $tablesWithoutRls = [];
+            $tablesWithoutForcedRls = [];
 
-            foreach ($tables as $table) {
+            foreach ($tables as $tableName => $table) {
                 $tablesWithRls += $table['row_level_security']['enabled'] ? 1 : 0;
                 $tablesWithForcedRls += $table['row_level_security']['forced'] ? 1 : 0;
+
+                if (! $table['row_level_security']['enabled']) {
+                    $tablesWithoutRls[] = $tableName;
+                }
+
+                if (! $table['row_level_security']['forced']) {
+                    $tablesWithoutForcedRls[] = $tableName;
+                }
+
                 $columnCount += count($table['columns']);
                 $constraintCount += count($table['constraints']);
                 $indexCount += count($table['indexes']);
@@ -341,6 +352,10 @@ final class ExportPostgresSchemaCatalog extends Command
                     'foreign_key_relationship_count' => count($relationships),
                     'tables_with_rls_enabled' => $tablesWithRls,
                     'tables_with_rls_forced' => $tablesWithForcedRls,
+                    'tables_without_rls_enabled_count' => count($tablesWithoutRls),
+                    'tables_without_rls_enabled' => $tablesWithoutRls,
+                    'tables_without_forced_rls_count' => count($tablesWithoutForcedRls),
+                    'tables_without_forced_rls' => $tablesWithoutForcedRls,
                 ],
                 'tables' => $tables,
                 'relationships' => array_values($relationships),

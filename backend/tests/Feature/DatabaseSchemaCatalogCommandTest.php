@@ -57,6 +57,13 @@ final class DatabaseSchemaCatalogCommandTest extends TestCase
         self::assertNotEmpty($catalog['tables']['supplier_accounts']['policies']);
         self::assertNotEmpty($catalog['tables']['supplier_accounts']['indexes']);
 
+        self::assertSame([
+            'migrations',
+            'password_reset_tokens',
+            'personal_access_tokens',
+            'users',
+        ], $catalog['summary']['tables_without_forced_rls']);
+
         $purchaseOrderRelationships = array_values(array_filter(
             $catalog['relationships'],
             fn (array $relationship): bool => $relationship['source_table'] === 'purchase_order_lines'

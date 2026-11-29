@@ -421,3 +421,7 @@ See `docs/architecture/source-to-application-path-index-2026-11-28.md` for curre
 | Interpretation | **docs/database/postgresql-schema-catalog.md** | Observed current schema only; table presence does not prove business workflow acceptance or requirement implementation. Future schema is not invented. |
 
 The exporter is not exposed over HTTP. Its schema parameter is validated and bound as data. In CI it runs against the isolated migrated database using the controlled migration-role connection; normal ERP runtime remains on app_runtime. The generated artifact contains schema metadata rather than application records or credentials.
+
+
+| Security exception register | **docs/security/postgresql-rls-exception-register.md** | Classifies each observed non-forced-RLS table and specifies remaining WP-03 identity-boundary checks. |
+| RLS drift regression | `ExportPostgresSchemaCatalog.php` and `DatabaseSchemaCatalogCommandTest.php` | JSON summary emits names/counts for tables without RLS and without forced RLS; the exact current four-table list is asserted on PostgreSQL 18. |

@@ -218,3 +218,15 @@ Combined workflow review-candidate artifact: ID `15270747713`, file `modern-garm
 **CAP-004 next engineering increment:** add a CLI-only erp:database-catalog exporter that introspects the actual migrated PostgreSQL 18 schema (tables, columns, constraints, foreign-key column mappings, indexes, RLS policies/flags and visible grants). Add PostgreSQL integration tests and publish the exact-SHA JSON catalog from both ERP CI and combined WP verification. The artifact describes the clean migrated schema at that tested commit; it is not a production database dump, a Prophecy connection, or proof of workflow completion. Approved requirements still need requirement-by-requirement mapping to services, APIs, Angular journeys, events, tests, evidence and runbooks. Planned columns/tables are not fabricated.
 
 **CI attribution note:** push-triggered run #46252755767 was a pull_request check for PR #1 targeting main (base SHA adca71a053290eb768987a7644d4b13c267cf2a9), using delivery SHA 79e77a21a72097f0fc985d413eb1a38929c7d6ae as its head. Its PHP Pint failure references backend/tests/Feature/QualityInspectionReviewStateTest.php, which exists on main but not on the delivery tree. It is therefore a main-promotion merge-preview finding, not a defect in PR #37's delivery tree; do not copy that main-only test or candidate migrations into delivery to silence it. PR #1 remains draft pending its own migration/style reconciliation and final release qualification.
+
+
+## 29 November 2026 — CAP-004 schema exporter exact-head acceptance evidence
+
+PR #38 head `a2a4eb1cf6390cca98488bba40ac31154bf411b6` passed all three exact-head workflows before this final RLS-list hardening commit was prepared:
+- ERP CI #46253753400 — PASS: PHP style/syntax, PostgreSQL 18 migration, schema export, 96 Laravel tests / 1,100 assertions, Angular tests and production build.
+- Combined WP verification #46253753403 — PASS: WP-00 governance, WP-01 R3 source verification, Laravel/PostgreSQL/RLS, 96 tests / 1,100 assertions, Angular tests/build and combined candidate artifact.
+- WP-01 source verification #46253753399 — PASS: R3/GAR package, semantic disposition checks and evidence bundle.
+
+The actual schema catalog reported 134 tables, 1,943 columns, 2,595 constraints, 509 indexes and 456 foreign-key relationships. Exactly 130 tables had RLS enabled and forced. The four non-forced tables were `migrations`, `users`, `password_reset_tokens` and `personal_access_tokens`. The exporter now exposes the explicit unprotected-table names in its JSON summary, and the PostgreSQL integration test pins the expected list. The global identity/recovery/token tables are tracked as review-required boundaries rather than silently treated as approved exclusions.
+
+The verified combined-workflow artifact was `postgresql-schema-catalog-ad816309b30f2ec05e3adbb3f69dde70b458d4e7` (artifact ID `15307072316`); the combined candidate artifact ID was `15307730043`. CAP-004 schema-evidence foundation is implemented; full requirement-to-service/API/Angular/events/tests/runbook mapping and identity-table security disposition remain open work.

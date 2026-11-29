@@ -48,3 +48,35 @@ For analytics, PostgreSQL remains the transactional source of truth. A future Pr
 ## Next CAP-004 work
 
 This first implementation establishes a machine-generated baseline for schema evidence. Continue requirement-level traceability across all preserved 128 R3 records and 120 legacy GAR records: each requirement must point to its approved task, actual migration/table/columns, service/API, Angular workflow, events/workers, automated tests, evidence and operational runbook. Missing capabilities must become implementation tasks; do not infer completeness from this schema file.
+
+
+## Verified PostgreSQL 18 baseline — 29 November 2026
+
+PR #38 exact source head `a2a4eb1cf6390cca98488bba40ac31154bf411b6` passed ERP CI run #46253753400 and combined WP-00–WP-16 verification run #46253753403. The combined workflow's catalog artifact is built from GitHub's pull-request merge candidate `ad816309b30f2ec05e3adbb3f69dde70b458d4e7`.
+
+Observed migrated test-database inventory:
+
+| Measure | Observed result |
+|---|---:|
+| PostgreSQL version | 18.7 |
+| Tables | 134 |
+| Columns | 1,943 |
+| Constraints | 2,595 |
+| Indexes | 509 |
+| Foreign-key relationships | 456 |
+| Tables with RLS enabled | 130 |
+| Tables with RLS forced | 130 |
+| Tables without forced RLS | 4 |
+
+The exact non-forced list is emitted in `summary.tables_without_forced_rls` and is asserted by the PostgreSQL integration test. Current entries:
+
+| Table | Current scope classification | Security disposition |
+|---|---|---|
+| `migrations` | Laravel migration-history metadata | Platform metadata; contains no tenant business records. |
+| `users` | Global user identity (authentication root) | Review required: validate all profile and identity access against the authenticated principal and active tenant membership. |
+| `password_reset_tokens` | Global email-keyed account recovery | Review required: confirm runtime grants, hashed/expiring token handling, rate limits and recovery endpoint exposure. |
+| `personal_access_tokens` | Global Sanctum token lookup and lifecycle | Review required: confirm owner binding, ability/expiry/revocation enforcement and access before tenant context is established. |
+
+These are **observed non-RLS tables, not blanket approved exemptions**. The three identity/authentication tables are global in the current application model and are resolved before or outside some tenant-scoped requests; the dedicated register records the controls still needing assessment. Tenant-owned business tables must continue to have both RLS enabled and forced. The integration test requires this exact four-table list so a new unprotected table fails until the exception register and tests are deliberately reviewed.
+
+The catalog is from an isolated CI database migrated at the exact pull-request merge candidate. It is not a live/production database snapshot.

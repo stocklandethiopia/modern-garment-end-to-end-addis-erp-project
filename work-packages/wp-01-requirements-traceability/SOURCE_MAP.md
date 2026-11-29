@@ -70,3 +70,10 @@ PR #37, **build(WP-01/WP-10): close CAP-002 semantic reconciliation and preserve
 - Exact migrated PostgreSQL 18 schema catalog is published as a commit-bound Actions artifact, with tables, columns, constraints, composite foreign-key links, indexes, RLS flags/policies and reader-visible grants.
 - The exporter reads PostgreSQL metadata only and is not an HTTP endpoint. It does not mark an R3/GAR requirement implemented, infer WP ownership from table names, or fabricate planned schema.
 - CAP-004 remains open until every preserved requirement is mapped to its real source/schema/API/UI/events/tests/evidence/runbook and missing capability is built and verified.
+
+
+### CAP-004 implementation and observed database evidence — 29 November 2026
+
+PR #38 adds the PostgreSQL catalog CLI, deterministic new-file output, integration tests and exact-SHA Actions artifacts. Source head `a2a4eb1cf6390cca98488bba40ac31154bf411b6` passed ERP CI #46253753400, combined WP verification #46253753403 and WP-01 verification #46253753399: all successful. Laravel feature suite: 96 tests / 1,100 assertions. The actual PostgreSQL 18.7 catalog reports 134 tables, 1,943 columns, 2,595 constraints, 509 indexes and 456 foreign-key relationships.
+
+The exporter emits both counts and names for tables missing RLS or FORCE RLS. The integration test currently asserts the only four non-forced tables: `migrations`, `password_reset_tokens`, `personal_access_tokens`, and `users`. The three identity/authentication tables remain review-required global boundaries; this does not claim the identity security review is complete. See `docs/security/postgresql-rls-exception-register.md`. CAP-004's full requirement-to-runtime mapping remains in progress.
