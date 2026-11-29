@@ -24,21 +24,21 @@ INI-002,WP-04,"Business initiative, brand strategy, market insight, collection/r
 INI-003,WP-04,"Business initiative, brand strategy, market insight, collection/range planning, assortment and merchandising",AT-INI-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 INI-004,WP-04,"Business initiative, brand strategy, market insight, collection/range planning, assortment and merchandising",AT-INI-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 INI-005,WP-04,"Business initiative, brand strategy, market insight, collection/range planning, assortment and merchandising",AT-INI-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PLM-001,WP-05,"Design studio, product development, PLM, patterns, grading, samples, fit, tech packs and BOM",AT-PLM-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PLM-002,WP-05,"Design studio, product development, PLM, patterns, grading, samples, fit, tech packs and BOM",AT-PLM-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PLM-003,WP-05,"Design studio, product development, PLM, patterns, grading, samples, fit, tech packs and BOM",AT-PLM-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PLM-004,WP-05,"Design studio, product development, PLM, patterns, grading, samples, fit, tech packs and BOM",AT-PLM-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PLM-005,WP-05,"Design studio, product development, PLM, patterns, grading, samples, fit, tech packs and BOM",AT-PLM-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PLM-001,WP-05,"Design studio, product development, PLM, 2D/3D design assets, patterns, grading, sample room, fit sessions, tech packs, BOM, costing handover and revisions",AT-PLM-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PLM-002,WP-05,"Design studio, product development, PLM, 2D/3D design assets, patterns, grading, sample room, fit sessions, tech packs, BOM, costing handover and revisions",AT-PLM-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PLM-003,WP-05,"Design studio, product development, PLM, 2D/3D design assets, patterns, grading, sample room, fit sessions, tech packs, BOM, costing handover and revisions",AT-PLM-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PLM-004,WP-05,"Design studio, product development, PLM, 2D/3D design assets, patterns, grading, sample room, fit sessions, tech packs, BOM, costing handover and revisions",AT-PLM-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PLM-005,WP-05,"Design studio, product development, PLM, 2D/3D design assets, patterns, grading, sample room, fit sessions, tech packs, BOM, costing handover and revisions",AT-PLM-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 CST-001,WP-06,"Costing, pricing, margin, quotation and profitability",AT-CST-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 CST-002,WP-06,"Costing, pricing, margin, quotation and profitability",AT-CST-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 CST-003,WP-06,"Costing, pricing, margin, quotation and profitability",AT-CST-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 CST-004,WP-06,"Costing, pricing, margin, quotation and profitability",AT-CST-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 CST-005,WP-06,"Costing, pricing, margin, quotation and profitability",AT-CST-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-IEP-001,WP-06,"Industrial engineering, method/time study, SAM/SMV, capacity, line balancing and skills",AT-IEP-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-IEP-002,WP-06,"Industrial engineering, method/time study, SAM/SMV, capacity, line balancing and skills",AT-IEP-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-IEP-003,WP-06,"Industrial engineering, method/time study, SAM/SMV, capacity, line balancing and skills",AT-IEP-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-IEP-004,WP-06,"Industrial engineering, method/time study, SAM/SMV, capacity, line balancing and skills",AT-IEP-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-IEP-005,WP-06,"Industrial engineering, method/time study, SAM/SMV, capacity, line balancing and skills",AT-IEP-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+IEP-001,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, production planning, capacity optimization, line balancing, skill-based deployment and subcontracting",AT-IEP-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+IEP-002,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, production planning, capacity optimization, line balancing, skill-based deployment and subcontracting",AT-IEP-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+IEP-003,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, production planning, capacity optimization, line balancing, skill-based deployment and subcontracting",AT-IEP-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+IEP-004,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, production planning, capacity optimization, line balancing, skill-based deployment and subcontracting",AT-IEP-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+IEP-005,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, production planning, capacity optimization, line balancing, skill-based deployment and subcontracting",AT-IEP-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 PRC-001,WP-07,"Procurement, supplier sourcing, contracts, requisitions and purchase orders",AT-PRC-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 PRC-002,WP-07,"Procurement, supplier sourcing, contracts, requisitions and purchase orders",AT-PRC-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 PRC-003,WP-07,"Procurement, supplier sourcing, contracts, requisitions and purchase orders",AT-PRC-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
@@ -49,81 +49,81 @@ MRP-002,WP-07,"Materials planning, MRP, demand, reservations and shortage manage
 MRP-003,WP-07,"Materials planning, MRP, demand, reservations and shortage management",AT-MRP-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 MRP-004,WP-07,"Materials planning, MRP, demand, reservations and shortage management",AT-MRP-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 MRP-005,WP-07,"Materials planning, MRP, demand, reservations and shortage management",AT-MRP-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-MFG-001,WP-08,"Executable manufacturing routes and department SOPs",AT-MFG-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-MFG-002,WP-09,"Departmental manufacturing execution, WIP and material genealogy",AT-MFG-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-MFG-003,WP-09,"Departmental manufacturing execution, WIP and material genealogy",AT-MFG-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-MFG-004,WP-09,"Departmental manufacturing execution, WIP and material genealogy",AT-MFG-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-MFG-005,WP-09,"Departmental manufacturing execution, WIP and material genealogy",AT-MFG-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+MFG-001,WP-08,"Departmental manufacturing execution: fabric issue/cutting/bundling, separate trim issue, print/embroidery, sewing lines, optional wash/dye/special processes, finishing/pressing, packing and WIP",AT-MFG-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+MFG-002,WP-09,"Departmental manufacturing execution: fabric issue/cutting/bundling, separate trim issue, print/embroidery, sewing lines, optional wash/dye/special processes, finishing/pressing, packing and WIP",AT-MFG-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+MFG-003,WP-09,"Departmental manufacturing execution: fabric issue/cutting/bundling, separate trim issue, print/embroidery, sewing lines, optional wash/dye/special processes, finishing/pressing, packing and WIP",AT-MFG-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+MFG-004,WP-09,"Departmental manufacturing execution: fabric issue/cutting/bundling, separate trim issue, print/embroidery, sewing lines, optional wash/dye/special processes, finishing/pressing, packing and WIP",AT-MFG-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+MFG-005,WP-09,"Departmental manufacturing execution: fabric issue/cutting/bundling, separate trim issue, print/embroidery, sewing lines, optional wash/dye/special processes, finishing/pressing, packing and WIP",AT-MFG-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 MNT-001,WP-09,"Maintenance, assets, utilities, energy, calibration and facilities",AT-MNT-001,NO_RUNTIME_SOURCE_FOUND,NOT_VERIFIED,not_started
 MNT-002,WP-09,"Maintenance, assets, utilities, energy, calibration and facilities",AT-MNT-002,NO_RUNTIME_SOURCE_FOUND,NOT_VERIFIED,not_started
 MNT-003,WP-09,"Maintenance, assets, utilities, energy, calibration and facilities",AT-MNT-003,NO_RUNTIME_SOURCE_FOUND,NOT_VERIFIED,not_started
 MNT-004,WP-09,"Maintenance, assets, utilities, energy, calibration and facilities",AT-MNT-004,NO_RUNTIME_SOURCE_FOUND,NOT_VERIFIED,not_started
 MNT-005,WP-09,"Maintenance, assets, utilities, energy, calibration and facilities",AT-MNT-005,NO_RUNTIME_SOURCE_FOUND,NOT_VERIFIED,not_started
-LND-001,WP-10,"Learning and development, training catalogue, competency and certification",AT-LND-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LND-002,WP-10,"Learning and development, training catalogue, competency and certification",AT-LND-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LND-003,WP-10,"Learning and development, training catalogue, competency and certification",AT-LND-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LND-004,WP-10,"Learning and development, training catalogue, competency and certification",AT-LND-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LND-005,WP-10,"Learning and development, training catalogue, competency and certification",AT-LND-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PER-001,WP-10,"Performance, goals, appraisals, succession, engagement and occupational health",AT-PER-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PER-002,WP-10,"Performance, goals, appraisals, succession, engagement and occupational health",AT-PER-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PER-003,WP-10,"Performance, goals, appraisals, succession, engagement and occupational health",AT-PER-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PER-004,WP-10,"Performance, goals, appraisals, succession, engagement and occupational health",AT-PER-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PER-005,WP-10,"Performance, goals, appraisals, succession, engagement and occupational health",AT-PER-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LND-001,WP-10,"Learning and development, training catalogue, competency, certification, skills matrix and training effectiveness",AT-LND-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LND-002,WP-10,"Learning and development, training catalogue, competency, certification, skills matrix and training effectiveness",AT-LND-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LND-003,WP-10,"Learning and development, training catalogue, competency, certification, skills matrix and training effectiveness",AT-LND-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LND-004,WP-10,"Learning and development, training catalogue, competency, certification, skills matrix and training effectiveness",AT-LND-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LND-005,WP-10,"Learning and development, training catalogue, competency, certification, skills matrix and training effectiveness",AT-LND-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PER-001,WP-10,"Performance, goals, appraisals, succession, engagement, occupational health and safety",AT-PER-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PER-002,WP-10,"Performance, goals, appraisals, succession, engagement, occupational health and safety",AT-PER-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PER-003,WP-10,"Performance, goals, appraisals, succession, engagement, occupational health and safety",AT-PER-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PER-004,WP-10,"Performance, goals, appraisals, succession, engagement, occupational health and safety",AT-PER-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PER-005,WP-10,"Performance, goals, appraisals, succession, engagement, occupational health and safety",AT-PER-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 QLT-001,WP-11,"Quality, inspection, defects, rework, CAPA and compliance evidence",AT-QLT-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 QLT-002,WP-11,"Quality, inspection, defects, rework, CAPA and compliance evidence",AT-QLT-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 QLT-003,WP-11,"Quality, inspection, defects, rework, CAPA and compliance evidence",AT-QLT-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 QLT-004,WP-11,"Quality, inspection, defects, rework, CAPA and compliance evidence",AT-QLT-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 QLT-005,WP-11,"Quality, inspection, defects, rework, CAPA and compliance evidence",AT-QLT-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-INV-001,WP-12,"Warehouse and inventory control across raw, WIP, finished goods and stock locations",AT-INV-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-INV-002,WP-12,"Warehouse and inventory control across raw, WIP, finished goods and stock locations",AT-INV-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-INV-003,WP-12,"Warehouse and inventory control across raw, WIP, finished goods and stock locations",AT-INV-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-INV-004,WP-12,"Warehouse and inventory control across raw, WIP, finished goods and stock locations",AT-INV-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-INV-005,WP-12,"Warehouse and inventory control across raw, WIP, finished goods and stock locations",AT-INV-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DST-001,WP-12,"Distribution network, DC/depot, allocation, branch/store replenishment and transfers",AT-DST-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DST-002,WP-12,"Distribution network, DC/depot, allocation, branch/store replenishment and transfers",AT-DST-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DST-003,WP-12,"Distribution network, DC/depot, allocation, branch/store replenishment and transfers",AT-DST-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DST-004,WP-12,"Distribution network, DC/depot, allocation, branch/store replenishment and transfers",AT-DST-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DST-005,WP-12,"Distribution network, DC/depot, allocation, branch/store replenishment and transfers",AT-DST-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-OMS-001,WP-12,"Order management, ATP/CTP, wholesale, retail, POS, D2C and channel commerce",AT-OMS-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-OMS-002,WP-12,"Order management, ATP/CTP, wholesale, retail, POS, D2C and channel commerce",AT-OMS-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-OMS-003,WP-12,"Order management, ATP/CTP, wholesale, retail, POS, D2C and channel commerce",AT-OMS-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-OMS-004,WP-12,"Order management, ATP/CTP, wholesale, retail, POS, D2C and channel commerce",AT-OMS-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-OMS-005,WP-12,"Order management, ATP/CTP, wholesale, retail, POS, D2C and channel commerce",AT-OMS-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LOG-001,WP-12,"Transport, dispatch, delivery tracking, POD, export and reverse logistics",AT-LOG-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LOG-002,WP-12,"Transport, dispatch, delivery tracking, POD, export and reverse logistics",AT-LOG-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LOG-003,WP-12,"Transport, dispatch, delivery tracking, POD, export and reverse logistics",AT-LOG-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LOG-004,WP-12,"Transport, dispatch, delivery tracking, POD, export and reverse logistics",AT-LOG-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-LOG-005,WP-12,"Transport, dispatch, delivery tracking, POD, export and reverse logistics",AT-LOG-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-FIN-001,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, assets, budget and close",AT-FIN-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-FIN-002,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, assets, budget and close",AT-FIN-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-FIN-003,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, assets, budget and close",AT-FIN-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-FIN-004,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, assets, budget and close",AT-FIN-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-FIN-005,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, assets, budget and close",AT-FIN-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-HRM-001,WP-14,"Human resources, workforce planning, recruitment, onboarding and employee relations",AT-HRM-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-HRM-002,WP-14,"Human resources, workforce planning, recruitment, onboarding and employee relations",AT-HRM-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-HRM-003,WP-14,"Human resources, workforce planning, recruitment, onboarding and employee relations",AT-HRM-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-HRM-004,WP-14,"Human resources, workforce planning, recruitment, onboarding and employee relations",AT-HRM-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-HRM-005,WP-14,"Human resources, workforce planning, recruitment, onboarding and employee relations",AT-HRM-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PAY-001,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and settlement",AT-PAY-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PAY-002,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and settlement",AT-PAY-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PAY-003,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and settlement",AT-PAY-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PAY-004,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and settlement",AT-PAY-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PAY-005,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and settlement",AT-PAY-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-REG-001,WP-02,"Legal/regulatory rules, official authority sources, compliance evidence and approvals",AT-REG-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-REG-002,WP-02,"Legal/regulatory rules, official authority sources, compliance evidence and approvals",AT-REG-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-REG-003,WP-02,"Legal/regulatory rules, official authority sources, compliance evidence and approvals",AT-REG-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-REG-004,WP-02,"Legal/regulatory rules, official authority sources, compliance evidence and approvals",AT-REG-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-REG-005,WP-02,"Legal/regulatory rules, official authority sources, compliance evidence and approvals",AT-REG-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-001,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-002,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-003,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-004,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-005,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-006,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-006,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-007,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-007,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-008,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-008,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-009,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-009,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-010,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-010,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-011,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-011,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-DWR-012,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integrations",AT-DWR-012,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+INV-001,WP-12,"Warehouse and inventory control across raw materials, WIP, finished goods, central/regional DCs, depots, branch stockrooms, stores, lots/batches, ownership, custody, transfers and valuation",AT-INV-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+INV-002,WP-12,"Warehouse and inventory control across raw materials, WIP, finished goods, central/regional DCs, depots, branch stockrooms, stores, lots/batches, ownership, custody, transfers and valuation",AT-INV-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+INV-003,WP-12,"Warehouse and inventory control across raw materials, WIP, finished goods, central/regional DCs, depots, branch stockrooms, stores, lots/batches, ownership, custody, transfers and valuation",AT-INV-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+INV-004,WP-12,"Warehouse and inventory control across raw materials, WIP, finished goods, central/regional DCs, depots, branch stockrooms, stores, lots/batches, ownership, custody, transfers and valuation",AT-INV-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+INV-005,WP-12,"Warehouse and inventory control across raw materials, WIP, finished goods, central/regional DCs, depots, branch stockrooms, stores, lots/batches, ownership, custody, transfers and valuation",AT-INV-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DST-001,WP-12,"Distribution network management, DC/depot operations, stock allocation, branch/store replenishment and inter-node transfer control",AT-DST-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DST-002,WP-12,"Distribution network management, DC/depot operations, stock allocation, branch/store replenishment and inter-node transfer control",AT-DST-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DST-003,WP-12,"Distribution network management, DC/depot operations, stock allocation, branch/store replenishment and inter-node transfer control",AT-DST-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DST-004,WP-12,"Distribution network management, DC/depot operations, stock allocation, branch/store replenishment and inter-node transfer control",AT-DST-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DST-005,WP-12,"Distribution network management, DC/depot operations, stock allocation, branch/store replenishment and inter-node transfer control",AT-DST-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+OMS-001,WP-12,"Order management, ATP/CTP, wholesale, retailer/reseller accounts, company-owned retail, POS, D2C and channel commerce",AT-OMS-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+OMS-002,WP-12,"Order management, ATP/CTP, wholesale, retailer/reseller accounts, company-owned retail, POS, D2C and channel commerce",AT-OMS-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+OMS-003,WP-12,"Order management, ATP/CTP, wholesale, retailer/reseller accounts, company-owned retail, POS, D2C and channel commerce",AT-OMS-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+OMS-004,WP-12,"Order management, ATP/CTP, wholesale, retailer/reseller accounts, company-owned retail, POS, D2C and channel commerce",AT-OMS-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+OMS-005,WP-12,"Order management, ATP/CTP, wholesale, retailer/reseller accounts, company-owned retail, POS, D2C and channel commerce",AT-OMS-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LOG-001,WP-12,"Transport, dispatch, delivery tracking, proof of delivery, export documentation, RMA and reverse logistics",AT-LOG-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LOG-002,WP-12,"Transport, dispatch, delivery tracking, proof of delivery, export documentation, RMA and reverse logistics",AT-LOG-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LOG-003,WP-12,"Transport, dispatch, delivery tracking, proof of delivery, export documentation, RMA and reverse logistics",AT-LOG-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LOG-004,WP-12,"Transport, dispatch, delivery tracking, proof of delivery, export documentation, RMA and reverse logistics",AT-LOG-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+LOG-005,WP-12,"Transport, dispatch, delivery tracking, proof of delivery, export documentation, RMA and reverse logistics",AT-LOG-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+FIN-001,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, fixed assets, budgets and close",AT-FIN-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+FIN-002,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, fixed assets, budgets and close",AT-FIN-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+FIN-003,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, fixed assets, budgets and close",AT-FIN-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+FIN-004,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, fixed assets, budgets and close",AT-FIN-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+FIN-005,WP-13,"Finance, general ledger, AP, AR, cash, bank, tax, fixed assets, budgets and close",AT-FIN-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+HRM-001,WP-14,"Human resources, workforce planning, recruitment, onboarding, employee relations and separation",AT-HRM-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+HRM-002,WP-14,"Human resources, workforce planning, recruitment, onboarding, employee relations and separation",AT-HRM-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+HRM-003,WP-14,"Human resources, workforce planning, recruitment, onboarding, employee relations and separation",AT-HRM-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+HRM-004,WP-14,"Human resources, workforce planning, recruitment, onboarding, employee relations and separation",AT-HRM-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+HRM-005,WP-14,"Human resources, workforce planning, recruitment, onboarding, employee relations and separation",AT-HRM-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PAY-001,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and final settlement",AT-PAY-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PAY-002,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and final settlement",AT-PAY-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PAY-003,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and final settlement",AT-PAY-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PAY-004,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and final settlement",AT-PAY-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PAY-005,WP-14,"Time, attendance, shifts, leave, overtime, payroll, benefits, loans and final settlement",AT-PAY-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+REG-001,WP-02,"Legal/regulatory rules, authority-source register, obligation calendars, compliance evidence, legal-change monitoring and approvals",AT-REG-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+REG-002,WP-02,"Legal/regulatory rules, authority-source register, obligation calendars, compliance evidence, legal-change monitoring and approvals",AT-REG-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+REG-003,WP-02,"Legal/regulatory rules, authority-source register, obligation calendars, compliance evidence, legal-change monitoring and approvals",AT-REG-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+REG-004,WP-02,"Legal/regulatory rules, authority-source register, obligation calendars, compliance evidence, legal-change monitoring and approvals",AT-REG-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+REG-005,WP-02,"Legal/regulatory rules, authority-source register, obligation calendars, compliance evidence, legal-change monitoring and approvals",AT-REG-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-001,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-002,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-003,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-004,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-005,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-006,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-006,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-007,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-007,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-008,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-008,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-009,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-009,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-010,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-010,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-011,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-011,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+DWR-012,WP-15,"Documents, workflow, approvals, notifications, reporting, BI and integration management",AT-DWR-012,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 DWR-013,WP-16,"WP-16 release assurance and production verification",AT-DWR-013,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
