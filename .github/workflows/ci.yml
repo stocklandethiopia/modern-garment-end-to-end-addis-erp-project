@@ -1,6 +1,7 @@
 name: ERP Continuous Integration
 
 on:
+  workflow_call:
   push:
     branches:
       - main

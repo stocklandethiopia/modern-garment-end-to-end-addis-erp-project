@@ -1,6 +1,7 @@
 name: ERP WP-01–WP-16 completion verification
 
 on:
+  workflow_call:
   push:
     branches:
       - work/wp01-16-completion-2026-11-26
@@ -47,6 +48,11 @@ jobs:
 
       - name: Test governance register validator
         run: node --test tests/governance-register.test.mjs
+
+      - name: Test release evidence manifest and release gate validator
+        run: |
+          node --test tests/release-evidence.test.mjs
+          node scripts/verify-release-evidence.mjs --check-schema
 
       - name: Validate governance register and pinned source evidence
         run: node scripts/verify-wp00-governance-register.mjs
