@@ -24,9 +24,9 @@ The catalog includes:
 
 From the backend directory, after the approved migrations have run, invoke:
 
-    DB_CONNECTION=pgsql_migrator php artisan erp:database-catalog --schema=public --format=json
+    DB_CONNECTION=pgsql_migrator php artisan erp:database-catalog --schema=public --format=json --output=/secure/path/postgresql-schema-catalog.json
 
-The schema option accepts only a simple PostgreSQL identifier and rejects system schemas. Values are bound as query parameters; schema text is never concatenated into SQL. The command is CLI-only and has no HTTP route.
+The schema option accepts only a simple PostgreSQL identifier and rejects system schemas. Values are bound as query parameters; schema text is never concatenated into SQL. The optional output path is created exclusively (an existing file is never overwritten), and incomplete writes are removed. Without --output, the JSON is written to standard output. The command is CLI-only and has no HTTP route.
 
 In CI, the export is generated after the PostgreSQL 18 migration step and published as postgresql-schema-catalog-<exact-commit-sha>. The file is metadata-only; no row contents, credentials, connection strings or secrets are included.
 

@@ -16,14 +16,30 @@ final class DatabaseSchemaCatalogCommandTest extends TestCase
             $this->markTestSkipped('The database schema catalog requires PostgreSQL.');
         }
 
-        $exitCode = Artisan::call('erp:database-catalog', [
-            '--schema' => 'public',
-            '--format' => 'json',
-        ]);
+        $outputPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'erp-schema-catalog-'.bin2hex(random_bytes(12)).'.json';
 
-        self::assertSame(0, $exitCode, Artisan::output());
+        try {
+            $exitCode = Artisan::call('erp:database-catalog', [
+                '--schema' => 'public',
+                '--format' => 'json',
+                '--output' => $outputPath,
+            ]);
 
-        $catalog = json_decode(trim(Artisan::output()), true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame(0, $exitCode, Artisan::output());
+            self::assertFileExists($outputPath);
+            self::assertGreaterThan(0, filesize($outputPath));
+
+            $catalog = json_decode(
+                (string) file_get_contents($outputPath),
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            );
+        } finally {
+            if (is_file($outputPath)) {
+                unlink($outputPath);
+            }
+        }
 
         self::assertSame('public', $catalog['schema']);
         self::assertNotEmpty($catalog['postgresql_version']);

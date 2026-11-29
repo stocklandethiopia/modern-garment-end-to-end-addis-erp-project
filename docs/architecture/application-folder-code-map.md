@@ -412,7 +412,7 @@ See `docs/architecture/source-to-application-path-index-2026-11-28.md` for curre
 
 | Concern | Exact source | Runtime/verification contract |
 |---|---|---|
-| Schema metadata export | **backend/app/Console/Commands/ExportPostgresSchemaCatalog.php** | CLI command **php artisan erp:database-catalog --schema=public --format=json**; reads PostgreSQL system catalogs only and emits no business rows. |
+| Schema metadata export | **backend/app/Console/Commands/ExportPostgresSchemaCatalog.php** | CLI command **php artisan erp:database-catalog --schema=public --format=json [--output=<new-file>]**; reads PostgreSQL system catalogs only and emits no business rows. File output uses exclusive creation and removes incomplete output. |
 | Schema/column inventory | Same command | Records table/partitioned-table identity, owner, comment, ordered column types/nullability/defaults/identity/generated state and descriptions. |
 | Relational integrity | Same command | Records PK/FK/unique/check/exclusion constraints, validation/deferral state, ordered composite-FK column pairs and update/delete actions, and index definitions. |
 | Tenant security metadata | Same command | Records RLS enabled/forced flags, policy roles/commands/USING/WITH CHECK expressions and privileges visible to the catalog reader. |

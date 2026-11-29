@@ -13,7 +13,8 @@ final class ExportPostgresSchemaCatalog extends Command
 {
     protected $signature = 'erp:database-catalog
                             {--schema=public : PostgreSQL schema to inspect}
-                            {--format=json : Output format (json)}';
+                            {--format=json : Output format (json)}
+                            {--output= : Optional JSON output file path}';
 
     protected $description = 'Export PostgreSQL schema metadata, relationships and row-security controls without reading business rows';
 
@@ -349,7 +350,14 @@ final class ExportPostgresSchemaCatalog extends Command
                 JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
             );
 
-            $this->output->writeln($json);
+            $outputPath = $this->option('output');
+
+            if (is_string($outputPath) && $outputPath !== '') {
+                $this->writeCatalogFile($outputPath, $json);
+                $this->info('PostgreSQL schema catalog written.');
+            } else {
+                $this->output->writeln($json);
+            }
 
             return self::SUCCESS;
         } catch (JsonException $exception) {
@@ -363,6 +371,42 @@ final class ExportPostgresSchemaCatalog extends Command
 
             return self::FAILURE;
         }
+    }
+
+    private function writeCatalogFile(string $path, string $json): void
+    {
+        $handle = @fopen($path, 'xb');
+
+        if ($handle === false) {
+            throw new \\RuntimeException('The catalog output file could not be created. Choose a new writable path.');
+        }
+
+        $contents = $json.PHP_EOL;
+        $length = strlen($contents);
+        $written = 0;
+
+        try {
+            while ($written < $length) {
+                $count = fwrite($handle, substr($contents, $written));
+
+                if ($count === false || $count === 0) {
+                    throw new \\RuntimeException('The catalog output file could not be written completely.');
+                }
+
+                $written += $count;
+            }
+
+            if (! fflush($handle)) {
+                throw new \\RuntimeException('The catalog output file could not be flushed.');
+            }
+        } catch (Throwable $exception) {
+            fclose($handle);
+            @unlink($path);
+
+            throw $exception;
+        }
+
+        fclose($handle);
     }
 
     private function databaseBoolean(mixed $value): bool
