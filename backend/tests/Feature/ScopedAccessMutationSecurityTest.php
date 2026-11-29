@@ -456,5 +456,4 @@ class ScopedAccessMutationSecurityTest extends TestCase
                 'permission_code' => 'READ', 'grant_reason' => 'Attempt unsupported channel scope.',
             ])->assertUnprocessable();
     }
-
 }
