@@ -112,7 +112,12 @@ export function validateRelease(manifest, { tag, commit, ciVerified }) {
   if (!ciVerified) errors.push('Exact-tag ERP CI and combined WP verification have not both passed.');
   if (manifest?.release?.tag !== tag) errors.push('Manifest release.tag must equal the requested tag.');
   if (manifest?.release?.title !== tag) errors.push('Manifest release.title must equal the requested tag.');
-  if (manifest?.release?.releaseCommit !== commit) errors.push('Manifest release.releaseCommit must equal the exact tagged commit.');
+  const candidateCommit = manifest?.release?.candidateCommit;
+  if (!SHA_PATTERN.test(candidateCommit ?? '')) {
+    errors.push('Manifest release.candidateCommit must identify the fully tested source candidate.');
+  } else if (SHA_PATTERN.test(commit ?? '') && !verifyAncestor(candidateCommit, commit)) {
+    errors.push('Manifest release.candidateCommit must be an ancestor of the exact release commit.');
+  }
 
   for (const gate of manifest?.gates ?? []) {
     if (gate?.id === 'AT-REL-001') {

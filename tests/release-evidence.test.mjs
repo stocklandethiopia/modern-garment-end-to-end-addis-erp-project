@@ -6,7 +6,7 @@ function validManifest() {
   return {
     schemaVersion: 1,
     project: 'Modern Garment End-to-End Addis ERP',
-    release: { tag: 'v1.0.0', title: 'v1.0.0', releaseCommit: 'a'.repeat(40) },
+    release: { tag: 'v1.0.0', title: 'v1.0.0', candidateCommit: 'a'.repeat(40) },
     requiredGateCount: 12,
     gates: EXPECTED_GATE_IDS.map((id) => ({
       id,

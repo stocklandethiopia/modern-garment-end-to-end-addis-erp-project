@@ -4,7 +4,7 @@
   "release": {
     "tag": null,
     "title": null,
-    "releaseCommit": null
+    "candidateCommit": null
   },
   "requiredGateCount": 12,
   "gates": [
