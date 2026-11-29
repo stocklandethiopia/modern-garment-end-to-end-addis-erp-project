@@ -406,3 +406,22 @@ The current WP index and detailed source ownership maps are at `work-packages/RE
 See `docs/architecture/source-to-application-path-index-2026-11-28.md` for current domain-to-code ownership and `docs/audit/source-intake-to-wp-disposition-register-2026-11-28.md` for source provenance, runtime compatibility, candidate PR status, migration collisions and database/Memory boundaries.
 
 **Architecture guard:** the collected v0.3.0 application is a Node.js/SQLite reference runtime. The approved canonical SaaS remains Angular 22 + Laravel 13/PHP 8.5 + PostgreSQL 18 + Redis 8.2. Port verified Stockland business behavior into canonical bounded contexts; do not replace the runtime or copy the SQLite schema wholesale. The six-file X POS sample remains a limited, MIT-licensed reference, not a completed POS module.
+
+
+## WP-01 CAP-004 — machine-generated PostgreSQL schema catalogue (29 November 2026)
+
+| Concern | Exact source | Runtime/verification contract |
+|---|---|---|
+| Schema metadata export | **backend/app/Console/Commands/ExportPostgresSchemaCatalog.php** | CLI command **php artisan erp:database-catalog --schema=public --format=json [--output=<new-file>]**; reads PostgreSQL system catalogs only and emits no business rows. File output uses exclusive creation and removes incomplete output. |
+| Schema/column inventory | Same command | Records table/partitioned-table identity, owner, comment, ordered column types/nullability/defaults/identity/generated state and descriptions. |
+| Relational integrity | Same command | Records PK/FK/unique/check/exclusion constraints, validation/deferral state, ordered composite-FK column pairs and update/delete actions, and index definitions. |
+| Tenant security metadata | Same command | Records RLS enabled/forced flags, policy roles/commands/USING/WITH CHECK expressions and privileges visible to the catalog reader. |
+| Regression coverage | **backend/tests/Feature/DatabaseSchemaCatalogCommandTest.php** | PostgreSQL integration tests prove output shape, tenant/RLS metadata, material FK relationships and rejection of unsafe schema identifiers / unsupported formats. |
+| CI evidence | **.github/workflows/ci.yml**; **.github/workflows/wp01-16-completion-verification.yml** | Exports after the PostgreSQL 18 migration step and publishes a commit-bound schema-catalog artifact for 90 days. |
+| Interpretation | **docs/database/postgresql-schema-catalog.md** | Observed current schema only; table presence does not prove business workflow acceptance or requirement implementation. Future schema is not invented. |
+
+The exporter is not exposed over HTTP. Its schema parameter is validated and bound as data. In CI it runs against the isolated migrated database using the controlled migration-role connection; normal ERP runtime remains on app_runtime. The generated artifact contains schema metadata rather than application records or credentials.
+
+
+| Security exception register | **docs/security/postgresql-rls-exception-register.md** | Classifies each observed non-forced-RLS table and specifies remaining WP-03 identity-boundary checks. |
+| RLS drift regression | `ExportPostgresSchemaCatalog.php` and `DatabaseSchemaCatalogCommandTest.php` | JSON summary emits names/counts for tables without RLS and without forced RLS; the exact current four-table list is asserted on PostgreSQL 18. |

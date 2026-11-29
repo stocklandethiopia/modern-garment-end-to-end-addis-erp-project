@@ -103,6 +103,12 @@ jobs:
 
       - name: Run migrations as the restricted migration role
         run: DB_CONNECTION=pgsql_migrator MIGRATION_DB_USERNAME=erp_migrator MIGRATION_DB_PASSWORD=local-migrator-password php artisan migrate:fresh --force
+      - name: Export the exact migrated PostgreSQL schema catalog
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dist/database"
+          DB_CONNECTION=pgsql_migrator MIGRATION_DB_USERNAME=erp_migrator MIGRATION_DB_PASSWORD=local-migrator-password php artisan erp:database-catalog --schema=public --format=json --output="$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json"
+          php -r '$catalog = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR); if (($catalog["summary"]["table_count"] ?? 0) < 1) { fwrite(STDERR, "Schema catalog is empty.".PHP_EOL); exit(1); } echo "Schema catalog: ".$catalog["summary"]["table_count"]." tables, ".$catalog["summary"]["column_count"]." columns, ".$catalog["summary"]["foreign_key_relationship_count"]." foreign-key relationships.".PHP_EOL;' "$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json"
 
       - name: Run backend feature and RLS integration tests
         run: vendor/bin/phpunit --display-all-issues --columns=200
@@ -115,6 +121,14 @@ jobs:
           path: backend/composer.lock
           if-no-files-found: error
           retention-days: 14
+      - name: Publish exact-SHA PostgreSQL schema catalog
+        if: always() && hashFiles('dist/database/postgresql-schema-catalog.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgresql-schema-catalog-${{ github.sha }}
+          path: dist/database/postgresql-schema-catalog.json
+          if-no-files-found: error
+          retention-days: 90
 
   frontend:
     name: Angular 22 frontend

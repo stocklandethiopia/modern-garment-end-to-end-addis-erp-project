@@ -55,3 +55,25 @@ All 231 candidate R3↔GAR associations have been dispositioned against the pinn
 ## CAP-002 semantic/identity closeout — 29 November 2026
 
 All 231 candidate R3↔GAR edges have source-level semantic dispositions: 230 supported scope/dependency associations and one rejected unsupported pair (PER-001 → GAR-OPS-007). Both requirements remain separate and map to PROD-WP10-007 and PROD-WP10-005 respectively. The complete edge register includes the source requirement text, actors, trigger, workflow, data, controls, acceptance and evidence. Complete inverse registers preserve all 128 R3 and 120 GAR records; PLT-002 and DWR-006 remain standalone additions. R3 implementation state remains not_started. CAP-002 is complete; CAP-004 traces each record to actual code/schema/API/UI/events/tests/runbooks and builds genuine gaps.
+
+
+## CAP-002 closeout and CAP-004 implementation evidence — 29 November 2026
+
+PR #37, **build(WP-01/WP-10): close CAP-002 semantic reconciliation and preserve unmatched requirements**, merged to delivery/autonomous-wp-01-16 at 79e77a21a72097f0fc985d413eb1a38929c7d6ae. Exact candidate SHA 262f702b361c63f8e1ae7bb858215e9ed6157c2f passed its dedicated WP-01 source verification, ERP CI and combined WP-00–WP-16 verification before merge. The merged semantic register contains 231/231 source-level edge decisions (230 supported associations, one rejected unsupported association) and preserves all 128 R3 and 120 legacy GAR records. It does not assert exact equivalence or implementation.
+
+### CAP-004 schema-evidence foundation
+
+- CLI exporter: **backend/app/Console/Commands/ExportPostgresSchemaCatalog.php**.
+- Integration tests: **backend/tests/Feature/DatabaseSchemaCatalogCommandTest.php**.
+- Generated schema contract: **docs/database/postgresql-schema-catalog.md**.
+- CI jobs: **.github/workflows/ci.yml** and **.github/workflows/wp01-16-completion-verification.yml**.
+- Exact migrated PostgreSQL 18 schema catalog is published as a commit-bound Actions artifact, with tables, columns, constraints, composite foreign-key links, indexes, RLS flags/policies and reader-visible grants.
+- The exporter reads PostgreSQL metadata only and is not an HTTP endpoint. It does not mark an R3/GAR requirement implemented, infer WP ownership from table names, or fabricate planned schema.
+- CAP-004 remains open until every preserved requirement is mapped to its real source/schema/API/UI/events/tests/evidence/runbook and missing capability is built and verified.
+
+
+### CAP-004 implementation and observed database evidence — 29 November 2026
+
+PR #38 adds the PostgreSQL catalog CLI, deterministic new-file output, integration tests and exact-SHA Actions artifacts. Source head `a2a4eb1cf6390cca98488bba40ac31154bf411b6` passed ERP CI #46253753400, combined WP verification #46253753403 and WP-01 verification #46253753399: all successful. Laravel feature suite: 96 tests / 1,100 assertions. The actual PostgreSQL 18.7 catalog reports 134 tables, 1,943 columns, 2,595 constraints, 509 indexes and 456 foreign-key relationships.
+
+The exporter emits both counts and names for tables missing RLS or FORCE RLS. The integration test currently asserts the only four non-forced tables: `migrations`, `password_reset_tokens`, `personal_access_tokens`, and `users`. The three identity/authentication tables remain review-required global boundaries; this does not claim the identity security review is complete. See `docs/security/postgresql-rls-exception-register.md`. CAP-004's full requirement-to-runtime mapping remains in progress.

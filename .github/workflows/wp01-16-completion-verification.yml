@@ -154,6 +154,20 @@ jobs:
 
       - name: Run ordered database migrations as the controlled migration role
         run: DB_CONNECTION=pgsql_migrator php artisan migrate --force
+      - name: Export the exact migrated PostgreSQL schema catalog
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dist/database"
+          DB_CONNECTION=pgsql_migrator php artisan erp:database-catalog --schema=public --format=json --output="$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json"
+          php -r '$catalog = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR); if (($catalog["summary"]["table_count"] ?? 0) < 1) { fwrite(STDERR, "Schema catalog is empty.".PHP_EOL); exit(1); } echo "Schema catalog: ".$catalog["summary"]["table_count"]." tables, ".$catalog["summary"]["column_count"]." columns, ".$catalog["summary"]["foreign_key_relationship_count"]." foreign-key relationships.".PHP_EOL;' "$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json"
+
+      - name: Publish exact-SHA PostgreSQL schema catalog
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgresql-schema-catalog-${{ github.sha }}
+          path: dist/database/postgresql-schema-catalog.json
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Verify forced RLS on new tenant tables
         run: |
