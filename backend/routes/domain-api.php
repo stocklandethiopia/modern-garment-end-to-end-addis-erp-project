@@ -46,7 +46,6 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context']
         Route::post('/position-reporting-relations', [EnterpriseOrganizationController::class, 'storeReportingRelation']);
     });
 
-
     Route::prefix('enterprise/ownership')->group(function (): void {
         Route::post('/transfer', [TenantOwnershipController::class, 'transfer']);
     });
