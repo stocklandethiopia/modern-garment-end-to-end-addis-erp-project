@@ -1,16 +1,16 @@
 # Corrective Action Execution Ledger — WP-00–WP-16
 
-**Project:** Modern Garment End-to-End Addis ERP  
+**Record date:** 29 November 2026  
 **Record date:** 28 November 2026  
 **Control item:** CAP-001–CAP-030 — sequenced corrective-action execution ledger  
-**Working branch:** `work/wp00-cap-003-handover-receipt-2026-11-29` (final WP-00 closeout record; CAP-003 is merged; next dependency action is WP-01 CAP-002 semantic review)  
-**Canonical delivery after CAP-003 final handover:** `delivery/autonomous-wp-01-16` at `3f647c6936e335fa4dc42c47f288370f5910fb33`  
+**Active engineering branch:** `work/wp03-enterprise-org-migration-train-2026-11-29`, exact-head candidate `7068f5853896df384fa892e509b4cac9ca829b27` in PR #39. The migration candidates have been consolidated in this branch.  
+**Canonical delivery target:** `delivery/autonomous-wp-01-16`; PR #39 is open/draft against base `55deb5c00639aab42607decada2fd5dae2647c11`.  
 **Default branch (last observed 29 November 2026):** `main` at `4828ddcc772bd2e8606c6cae05383b054d1a6457`; main contains separate WP-11 candidate migration/test content not present on canonical delivery. CAP-003 PRs did not alter `main`.  
 **Master audit:** [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60`.
 
 ## 1. Control and evidence rules
 
-This ledger records the ordered CAP-001–CAP-030 execution sequence and is the current index for implementation, evidence and handover status. The full action definitions, exit conditions, WP-level gap details and dependency waves remain in the [WP-00–WP-16 master reconciliation audit](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/blob/audit/wp00-wp16-master-reconciliation-2026-11-28/docs/audit/wp00-wp16-master-reconciliation-audit-2026-11-28.md).
+This ledger records the ordered CAP-001–CAP-030 execution sequence and is the current index for implementation, evidence and handover status. **Superseding status as of 29 November:** CAP-002 is CLOSED; CAP-004 is IN PROGRESS; CAP-030 has one consolidated migration train 000033–000041 on PR #39. Earlier checkpoint paragraphs are dated history and are superseded by the current control table and execution receipt. The full action definitions, exit conditions, WP-level gap details and dependency waves remain in the [WP-00–WP-16 master reconciliation audit](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/blob/audit/wp00-wp16-master-reconciliation-2026-11-28/docs/audit/wp00-wp16-master-reconciliation-audit-2026-11-28.md).
 
 - A branch, PR, source file, migration or artifact is not proof that its change is integrated or accepted.
 - A CI result is bound to the exact SHA and workflow run. Never transfer a PASS to another commit.
@@ -58,19 +58,25 @@ Inventory was refreshed from GitHub on 28 November 2026. All listed PRs were ope
 
 Open PRs counted: **16**. Branch/base relationships are intentionally preserved as observed; a mergeable flag does not authorize merging and does not prove current-base correctness.
 
-### 2.2 Candidate migration collision register
+### 2.2 Candidate migration collision register — consolidated train
 
-The current integrated migration history ends at `2026_11_26_000032_add_platform_entitlements_and_tenant_lifecycle.php`. Candidate PRs reuse subsequent numeric sequence identities. Treat this as a hard integration stop:
+The canonical delivery history ended at migration 000032. The former independent candidate migrations are now consolidated on PR #39 in one dependency-ordered, forward-only sequence. Do not merge the former PR #13/#20/#23/#27/#29 candidates independently.
 
-| Candidate PR | Candidate migration path(s) | Current disposition |
-|---:|---|---|
-| #13 | `2026_11_27_000033_create_platform_operator_grant_lifecycle.php`; `2026_11_27_000034_secure_tenant_access_scope_mutations.php`; `2026_11_27_000037_isolate_identity_control_functions.php` | Candidate only; order and dependencies require consolidation |
-| #20 | `2026_11_27_000033_require_stored_statutory_source_document.php`; `2026_11_27_000034_require_payroll_line_evidence_hash.php`; `2026_11_27_000036_protect_payroll_run_line_evidence.php` | Candidate only; statutory source/activation holds remain |
-| #23 | `2026_11_27_000033_grant_agent_and_device_runtime_transition_columns.php` | Candidate only; rebase and verify runtime permissions |
-| #29 | `2026_11_27_000035_create_organization_structure_masters.php` | Candidate only; exact-head checks pass, broader acceptance still open |
-| #27 | `2026_11_27_000038_repair_quality_inspection_review_state.php` | Candidate only; exact-head checks pass, migration/upgrade integration remains open |
+| Migration | WP | Integrated responsibility | Former candidate source |
+|---|---|---|---|
+| 000033 | WP-03 | Enterprise organization structure masters | PR #29 former 000035 |
+| 000034 | WP-03 | Platform operator grant lifecycle | PR #13 former 000033 |
+| 000035 | WP-03 | Tenant access-scope mutation controls | PR #13 former 000034 |
+| 000036 | WP-03 | Privileged identity-function isolation | PR #13 former 000037 |
+| 000037 | WP-15 | Least-privilege agent/device transition grants | PR #23 former 000033 |
+| 000038 | WP-11 | Independent quality inspection review/CAPA repair | PR #27 former 000038 |
+| 000039 | WP-14 | Stored statutory source-document reference | PR #20 former 000033 |
+| 000040 | WP-14 | Payroll-line evidence hash | PR #20 former 000034 |
+| 000041 | WP-14 | Payroll run-line immutability | PR #20 former 000036 |
 
-**CAP-030 rule:** rebase candidates to a fresh delivery head, construct one dependency-ordered train with unique migration identities after 000032, test from an empty PostgreSQL 18 database and an upgrade path, verify rollback/forward recovery and least-privilege RLS/API behavior. Do not independently merge, casually rename, or rewrite migrations that may already have been applied.
+**Exact-head candidate verification:** PR #39 head `7068f5853896df384fa892e509b4cac9ca829b27`; ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) PASS; combined WP-00–WP-16 [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375) all five jobs PASS including candidate assembly. Fresh PostgreSQL 18.7 migrations and schema export passed. Catalog: 138 tables, 1,997 columns, 2,679 constraints, 528 indexes, 475 foreign keys; 134 tenant/domain tables have RLS enabled and forced. Laravel: 153 tests / 1,827 assertions. Angular: 40 tests / 12 files and production build PASS. Candidate artifact `15310663925`; schema artifact `15311272513`.
+
+**CAP-030 remaining exit actions:** rehearse upgrade from a database at 000032 through 000041; verify forward recovery and backup/restore; reconcile main/delivery migration history without replaying or rewriting applied migrations; merge PR #39 into delivery; compare merge tree and destination SHA; run post-merge ERP and combined WP checks. CI used disposable databases; no production database was migrated.
 
 ### 2.3 Branch ancestry and verification matrix
 
@@ -121,17 +127,17 @@ Compare results against delivery SHA `3438ab47240c10ce5ea5f1f772c1570cc2191134`:
 | CAP | WP | Priority | Status at this ledger revision | Dependency / next gate |
 |---|---|---:|---|---|
 | CAP-001 | WP-00 | P0 | CLOSED / MERGED — exact PR-head ERP and WP checks passed; merge SHA and identical tree recorded | Closed on delivery merge `217aa9848e1499617aeab76d77349f4bb1805066`; separate delivery push run not asserted |
-| CAP-002 | WP-00/WP-01 | P0 | STRUCTURAL IDENTIFIER RECONCILIATION INTEGRATED — PR #32 at `bc442495df842f8fb06ae8b8d540145c69155023`; PR #33 refreshed the handover at `0a12c85cbfdc6a18c1bf1b67bf0e543e513b4374`; exact ERP/WP/source checks PASS; semantic association review OPEN | Review all 231 candidate associations against full requirement statements and acceptance boundaries; preserve `DRAFT_REVIEW_REQUIRED` until each decision is recorded. CAP-004 remains dependency-held |
-| CAP-003 | WP-00 | P1 | CLOSED / VERIFIED / MERGED — PR #34 implementation and PR #35 final WP-00/WP-01 handover; PR #35 tested head `93a3251c508b6d429b4a4609c043548dbc244854`, merge SHA `3f647c6936e335fa4dc42c47f288370f5910fb33`, identical tree `7636241306cff9cfb8106e5ca775cefffbe2750e`; exact PR-head ERP/WP/WP-01 runs all PASS | Implementation PR #34 and final handover PR #35 are merged. PR #35 ERP #46164703050, combined WP #46164703040, WP-01 source #46164703071 passed; WP-00 validator 6/6 tests, WP-01 source 20/20 tests and 17/17 strict audits. CAP-002 semantic review remains open; CAP-004 stays held |
-| CAP-004 | WP-01 | P0 | NOT STARTED — dependency held | Start only after CAP-002 semantic review records accepted/rejected/partial disposition for all candidate associations; then trace each approved requirement to owners, tasks, code, data and tests |
+| CAP-002 | WP-00/WP-01 | P0 | CLOSED / VERIFIED / MERGED — PR #37 merged to delivery at `79e77a21a72097f0fc985d413eb1a38929c7d6ae` | 231/231 R3↔GAR edges dispositioned (230 supported scope/dependency associations; one unsupported PER-001→GAR-OPS-007 pair rejected); all 128 R3 and 120 GAR IDs preserved; no equivalence, retirement or implementation status change |
+| CAP-003 | WP-00 | P1 | CLOSED / VERIFIED / MERGED — PR #34 implementation and PR #35 handover merged and exact-head verified | Governance register and required CI gate integrated; CAP-002 subsequently closed by PR #37; CAP-004 is now active |
+| CAP-004 | WP-01 | P0 | IN PROGRESS — PostgreSQL catalog exporter, WP-indexed 138-table inventory, schema-drift validator and exact-SHA catalog artifact integrated | Trace each R3 requirement/acceptance scenario to real task, source/service, migration/schema/constraints/RLS, API/OpenAPI, Angular journey, events/workers, tests, evidence and runbook; build each substantiated gap |
 | CAP-005 | WP-01 | P1 | NOT STARTED | Measurable NFR catalogue and verification methods |
 | CAP-006 | WP-02 | P0 | NOT STARTED | Official primary source bytes, dates, hashes and authority inventory |
-| CAP-007 | WP-02/WP-13/WP-14 | P0 | NOT STARTED | Effective-dated configurable statutory rules; qualified Ethiopian review before activation |
-| CAP-008 | WP-03 | P0 | NOT STARTED | Tenant lifecycle, export, retention, legal hold and recovery |
-| CAP-009 | WP-03 | P0 | NOT STARTED | Two-person platform operator grant lifecycle |
-| CAP-010 | WP-03 | P0 | NOT STARTED | Same-tenant and cross-tenant authorization scopes across every endpoint/job/export |
-| CAP-011 | WP-03 | P1 | NOT STARTED | MFA/OIDC/SSO and full session/device lifecycle |
-| CAP-012 | WP-03/WP-14 | P1 | NOT STARTED | Organization/position/acting appointment/DoA and candidate #29 acceptance |
+| CAP-007 | WP-02/WP-13/WP-14 | P0 | IN PROGRESS — source-backed statutory-rule and payroll evidence controls exist; statutory and employee-master release flags remain `false` | Verify official source bytes/hashes/dates and obtain independent qualified Ethiopian review and approved rule vectors before activation; tests are not legal approval |
+| CAP-008 | WP-03 | P0 | OPEN — tenant/entity foundation exists; export, retention, legal hold and recovery lifecycle not yet accepted | Implement policy-controlled tenant export/retention/legal hold and recovery with audit and restore evidence |
+| CAP-009 | WP-03 | P0 | PARTIAL — operator grant lifecycle and privileged-function isolation are in PR #39; no real platform operator bootstrapped | Complete two-person bootstrap, expiry automation, emergency revocation and access-review evidence; do not seed a privileged identity |
+| CAP-010 | WP-03 | P0 | PARTIAL — BRAND/MARKET/SITE-scoped merchandising reads and fail-closed dashboard tested; other domains/endpoints remain open | Extend ENTITY/DEPARTMENT/WAREHOUSE/CHANNEL and target-record scope to every API/query/export/worker/dashboard/mutation; add adversarial coverage |
+| CAP-011 | WP-03 | P1 | OPEN — MFA/OIDC/SSO and complete session/device lifecycle not yet accepted | Implement identity-provider integration, MFA, session revocation/rotation and device lifecycle tests |
+| CAP-012 | WP-03/WP-14 | P1 | PARTIAL — legal entities, sites, operational nodes, org units, positions and reporting relations integrated; 126-record pagination regression passes | Complete acting appointments, delegation/DoA, effective-dated assignments, approval authorities, accessibility and load tests |
 | CAP-013 | WP-03 | P1 | NOT STARTED | Role-specific platform/operator UX and accessible journeys |
 | CAP-014 | WP-04 | P1 | NOT STARTED | Forecast/OTB/pricing/source lineage |
 | CAP-015 | WP-05 | P1 | NOT STARTED | Immutable product passport and release dependency chain |
@@ -140,16 +146,16 @@ Compare results against delivery SHA `3438ab47240c10ce5ea5f1f772c1570cc2191134`:
 | CAP-018 | WP-08 | P1 | NOT STARTED | Executable route conditions and versioned SOP |
 | CAP-019 | WP-09 | P1 | NOT STARTED | Departmental WIP and source-linked material movements |
 | CAP-020 | WP-10 | P1 | NOT STARTED | SAM-based plan/actual and workforce productivity controls |
-| CAP-021 | WP-11 | P0 | NOT STARTED — a separate PR #1 main-side synthetic-preview Pint issue (INV-004) is reproduced and assigned here; WP-11 functional quality-review/CAPA work remains open and candidate migration 000038 is held by CAP-030 | Fix the review-test format only in the controlled WP-11 migration integration; continue full independent review, hold/deviation/disposition, atomic CAPA and release-gate implementation/tests |
+| CAP-021 | WP-11 | P0 | IN PROGRESS — independent quality review/CAPA state repair and reviewer separation tests are in the verified train | Build AQL/sample-plan, incoming/inline/end-line/final/shipment QC, buyer compliance, chemical/SDS/expiry, reinspection/rework and HSE/environment workflows |
 | CAP-022 | WP-12 | P1 | NOT STARTED | WMS/POS/channel commerce/POD/returns/refunds |
 | CAP-023 | WP-13 | P0 | NOT STARTED | AP/AR/treasury/cost/valuation/FX/period close/reversals |
-| CAP-024 | WP-14 | P0 | NOT STARTED | People/workforce lifecycle and source-backed payroll controls |
-| CAP-025 | WP-15 | P1 | NOT STARTED | Private storage, extraction/import, outbox, device trust and replay |
-| CAP-026 | WP-15 | P1 | NOT STARTED | Least-privilege agents, preconditions, approvals and analytics |
-| CAP-027 | WP-16 | P1 | NOT STARTED | Reproducible installer, non-root images and SBOM/provenance |
-| CAP-028 | WP-16 | P0 | NOT STARTED | Full E2E-001–008, security, accessibility, performance, DR, UAT and release record |
+| CAP-024 | WP-14 | P0 | IN PROGRESS — evidence-bound Ethiopia calculator, statutory source linkage, payroll evidence hash and immutable run lines tested; release flags remain false | Complete employee/time/leave/benefits lifecycle, professional rule review, payslip/final settlement and payroll-to-GL/remittance; no live payroll executed |
+| CAP-025 | WP-15 | P1 | IN PROGRESS — private document storage, checksum verification, transactional metadata and compensation integrated | Complete retention/expiry, encrypted object lifecycle, content validation, tenant export/legal hold/deletion and production storage adapter restore tests |
+| CAP-026 | WP-15 | P1 | PARTIAL — agent/device grants limited to approved transition columns; append-only history and RLS tests pass | Complete capability registry, preconditions, idempotency/replay, tool contracts, approval UX and adversarial agent/device coverage |
+| CAP-027 | WP-16 | P1 | OPEN — Docker/runtime, migrations and CI exist; canonical installer, hardened non-root image, SBOM and provenance package remain | Build portable installer, environment contract, image hardening, SBOM/provenance/signature and repeatable install/upgrade tests |
+| CAP-028 | WP-16 | P0 | OPEN — exact-head component CI and combined WP assembly pass; full E2E-001–008 and operational release evidence remain | Execute E2E, adversarial security, concurrency/load/soak, accessibility, backup/restore/DR, staging/UAT and release-manifest proof |
 | CAP-029 | Cross-WP | P1 | NOT STARTED | OpenAPI, error/pagination/correlation contracts, UX/evidence consistency |
-| CAP-030 | Cross-WP | P0 | OPEN — migration collision recorded | Consolidated unique migration train; gate candidate integrations |
+| CAP-030 | Cross-WP | P0 | IN PROGRESS — migrations 000033–000041 consolidated; exact-head PG18 migration, schema/RLS gate and 153 backend tests pass on PR #39 head `7068f5853896df384fa892e509b4cac9ca829b27` | Prove upgrade from 000032, forward recovery/restore, reconcile main/delivery history, merge to delivery and verify destination SHA with post-merge workflows |
 
 ## 5. CAP-001 closeout
 
@@ -249,3 +255,14 @@ CAP-002's 231 candidate R3↔GAR associations remain `DRAFT_REVIEW_REQUIRED`; th
 | Separate promotion-preview finding | PR #1 run #46192676906 checked synthetic merge `c8eb2933a1749b267e504b34c62b374e718730b4`; Pint found one format issue in main-side WP-11 test `backend/tests/Feature/QualityInspectionReviewStateTest.php`. Main at `4828ddcc772bd2e8606c6cae05383b054d1a6457` contains that test and its paired migration 000038; canonical delivery at `3f647c6936e335fa4dc42c47f288370f5910fb33` contains neither. This remains INV-004 / CAP-021, with migration integration governed by CAP-030; it is not a CAP-003 delivery-CI failure. |
 | Validator correction cycle | Initial PR #36 head `cd7258fa200ecab1bf2651379a62d245033e6623`, combined WP run #46193390069, failed 2/6 WP-00 tests because three required handover references (artifact ID `15270747713`, ZIP SHA-256 `1db1212e48178d8045a6eedd568688ffd7ee3660b172694975db5185e333d5af`, and `QualityInspectionReviewStateTest.php`) were recorded in the execution ledger/WP map but absent from the governed register body. Added the exact review artifact identity and main-side WP-11 test path to the governance register at commit `0f9588c39d5ce5346b430457ecca6aa7d0a71509`; rerun on that exact head: ERP CI #46193487371 PASS, combined WP #46193487431 PASS (WP-00 6/6, WP-01 20/20 plus 17/17 strict audits), WP-01 source #46193487375 PASS. No validator condition was removed or weakened. |
 | Next dependency | CAP-002 WP-01 semantic review: disposition all 231 R3↔GAR associations against full requirement statements and acceptance scenarios. CAP-004 remains held until that work is complete. |
+
+
+## 29 November 2026 — consolidated corrective-action execution receipt
+
+**Candidate:** PR #39, source head `7068f5853896df384fa892e509b4cac9ca829b27`, based on delivery `55deb5c00639aab42607decada2fd5dae2647c11`. PR #39 remains open/draft; this is exact-head candidate evidence, not a delivery merge.
+
+ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) PASS; combined WP-00–WP-16 [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375) all five jobs PASS including candidate assembly. Laravel/PHP/PostgreSQL/Redis: 153 tests / 1,827 assertions PASS. Angular: 40 tests across 12 files and production build PASS. PHP Pint: 160 files PASS. Fresh PostgreSQL 18.7 migrations, catalog and forced-RLS check PASS: 138 tables, 1,997 columns, 2,679 constraints, 528 indexes, 475 foreign keys; 134 tenant/domain tables have RLS enabled and forced. Candidate artifact 15310663925; schema artifact 15311272513; WP-01 source artifact 15310149969.
+
+The integrated source includes migrations 000033–000041, schema inventory/drift check, merchandising scoped-read filters, organization pagination, operator/scope function hardening, agent/device least-privilege, independent quality review/CAPA, private document checksum/storage compensation, and evidence-bound payroll calculation draft with immutable line evidence. Employee-master release and statutory activation remain false. No production migration or real payroll was performed.
+
+Next: CAP-004 requirement-to-runtime traceability; full entity/department/warehouse/channel authorization; MFA/SSO, operator bootstrap/expiry, audit integrity, retention/legal hold/export/recovery; complete HR/HSE/quality/integration workflows; installer/SBOM/provenance; E2E-001–008, security, accessibility, load/concurrency and DR; upgrade/restore rehearsal from 000032; merge PR #39 and verify destination merge tree/SHA through post-merge CI.
