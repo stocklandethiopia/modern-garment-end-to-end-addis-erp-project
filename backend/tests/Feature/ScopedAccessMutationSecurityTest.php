@@ -392,8 +392,7 @@ class ScopedAccessMutationSecurityTest extends TestCase
         ]);
 
         $this->actAs($this->adminId);
-        $this->withHeaders($this->tenantHeader())
-            ->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
+        $this->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
                 'scope_mode' => 'SCOPED',
                 'reason' => 'Restrict this member to explicit tenant-owned enterprise dimensions.',
             ])->assertOk();
@@ -406,8 +405,7 @@ class ScopedAccessMutationSecurityTest extends TestCase
         ];
 
         foreach ($grants as $grant) {
-            $this->withHeaders($this->tenantHeader())
-                ->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', $grant)
+            $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', $grant)
                 ->assertCreated()
                 ->assertJsonPath('data.scope_type', $grant['scope_type']);
         }
@@ -445,13 +443,11 @@ class ScopedAccessMutationSecurityTest extends TestCase
         ]);
 
         $this->actAs($this->adminId);
-        $this->withHeaders($this->tenantHeader())
-            ->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
+        $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
                 'scope_type' => 'ENTITY', 'scope_id' => $otherEntityId,
                 'permission_code' => 'READ', 'grant_reason' => 'Attempt cross tenant entity scope.',
             ])->assertUnprocessable();
-        $this->withHeaders($this->tenantHeader())
-            ->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
+        $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
                 'scope_type' => 'CHANNEL', 'scope_code' => 'UNSUPPORTED',
                 'permission_code' => 'READ', 'grant_reason' => 'Attempt unsupported channel scope.',
             ])->assertUnprocessable();
