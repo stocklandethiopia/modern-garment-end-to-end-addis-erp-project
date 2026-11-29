@@ -196,3 +196,18 @@ The fixed WP-00–WP-16 sequence remains in force. All other WP-03 rows above re
 - Combined review artifact ID 15308540179; ZIP SHA-256 9ecb4f81c8e89154c54e9d6fa4620da0317c43146517d587c5109dfb51d57c5d.
 
 Candidate checks are PASS; WP-03 remains PARTIAL / OPEN. No identity-table exception, statutory activation or production approval is inferred.
+
+
+## 29 November 2026 — verified scoped-read increment (PR #39)
+
+Current tested source head `6046d02b39390210717cea1eb03048780b503d45`, based on delivery `55deb5c00639aab42607decada2fd5dae2647c11`.
+
+- ERP CI [#46261322276](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46261322276): PASS.
+- Combined WP-00–WP-16 verification [#46261322312](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46261322312): all five jobs PASS, including candidate assembly.
+- Laravel/PostgreSQL: 127 tests / 1,467 assertions PASS. The new `test_scoped_merchandising_reads_require_active_brand_and_market_grants_and_dashboard_fails_closed` passes.
+- Angular 22 tests/build PASS; WP-00 governance and WP-01 R3 source-integrity jobs PASS.
+- Exact clean PostgreSQL 18 catalog: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 foreign keys; 134 tables RLS-enabled and forced. The schema register guard passed; four relations remain unforced and three global identity/recovery tables remain review-required.
+
+**Implemented and tested:** active BRAND/MARKET READ/MANAGE filtering for brands, seasons, collections, range plans, range lines and assortment plans/lines; SITE filtering where a site is assigned; unbound brand and unmarketed season creation denied for scoped profiles; merchandising dashboard denied to scoped members until every KPI/queue is filterable. The range-freeze regression uses an independently assigned APPROVE member, preserving maker-checker separation.
+
+**Still open:** entity, department, warehouse, channel and other record-level scopes; all remaining WP API/query paths and non-merchandising dashboards; end-to-end target-resource authorization coverage; MFA/OIDC/SSO, retention/legal hold/export/recovery, audit integrity, expiry jobs, operator bootstrap, browser/accessibility/load/concurrency/restore proof and migration upgrade/recovery. This scoped-read slice does not close WP-03 or CAP-030. PR #39 remains draft/unmerged.

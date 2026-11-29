@@ -35,11 +35,26 @@ Base delivery SHA: `55deb5c00639aab42607decada2fd5dae2647c11`. Candidate branch:
 
 **Current implementation paths:** organization API/controller/service; platform administration and operator-grant controllers/services; scoped-access controller/service and four registered tenant member access-scope routes; organization Angular workbench; platform tenant/operator Angular workbenches; isolated PostgreSQL `pgsql_control` connection; Docker/CI role bootstrap; feature and component tests.
 
-**Security rule:** `app_control` is a separate non-superuser, non-CREATEROLE, non-BYPASSRLS role. It receives schema USAGE and EXECUTE only on explicitly granted fixed-search-path SECURITY DEFINER APIs; it gets no direct table DML. `app_runtime` has no execute on privileged operator/scope mutation functions. No platform operator identity is seeded. `SCOPED` domain authorization remains fail-closed until concrete target-resource scope checks are implemented.
+**Security rule:** `app_control` is a separate non-superuser, non-CREATEROLE, non-BYPASSRLS role. It receives schema USAGE and EXECUTE only on explicitly granted fixed-search-path SECURITY DEFINER APIs; it gets no direct table DML. `app_runtime` has no execute on privileged operator/scope mutation functions. No platform operator identity is seeded. `SCOPED` domain authorization remains fail-closed outside the explicitly verified merchandising BRAND/MARKET/SITE read slice; all other APIs and dashboard metrics must not be treated as resource-scoped.
 
-A new PostgreSQL test seeds 126 records in each organization list, checks both pages and checks page disjointness. This is pending consolidated exact-SHA CI. Previous candidate PR run results are not claimed as current passes. Migration 000032 remains unchanged.
+A PostgreSQL test seeds 126 records in each organization list, checks both pages and verifies page disjointness; it passed in combined exact-head verification #46261322312. Migration 000032 remains unchanged.
 
 
 ## Consolidated PR #39 exact verification — 29 November 2026
 
 Source head `0b331c7a1d3103b01180baf28756bcbec9b1898a`; tested merge candidate `af24422cdba6c17ad5ab33b07323c91d9e59988f`; base `55deb5c00639aab42607decada2fd5dae2647c11`. ERP CI #46256648275 and combined WP #46256648283 passed. Backend 126 tests / 1,418 assertions; Angular 40 tests / 12 files and production build passed; 126-record pagination regression ran. Schema catalog: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 FK relationships; 134 forced-RLS tables. Four non-forced tables are migrations, users, password_reset_tokens and personal_access_tokens; three global identity/recovery tables remain review-required. WP-03 acceptance remains PARTIAL: scoped target-resource enforcement, MFA/SSO, retention/legal hold/export/recovery, audit integrity, accessibility/browser/load/restore proof and real operator bootstrap remain open.
+
+
+## 29 November 2026 — verified scoped-read increment (PR #39)
+
+Current tested source head `6046d02b39390210717cea1eb03048780b503d45`, based on delivery `55deb5c00639aab42607decada2fd5dae2647c11`.
+
+- ERP CI [#46261322276](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46261322276): PASS.
+- Combined WP-00–WP-16 verification [#46261322312](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46261322312): all five jobs PASS, including candidate assembly.
+- Laravel/PostgreSQL: 127 tests / 1,467 assertions PASS. The new `test_scoped_merchandising_reads_require_active_brand_and_market_grants_and_dashboard_fails_closed` passes.
+- Angular 22 tests/build PASS; WP-00 governance and WP-01 R3 source-integrity jobs PASS.
+- Exact clean PostgreSQL 18 catalog: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 foreign keys; 134 tables RLS-enabled and forced. The schema register guard passed; four relations remain unforced and three global identity/recovery tables remain review-required.
+
+**Implemented and tested:** active BRAND/MARKET READ/MANAGE filtering for brands, seasons, collections, range plans, range lines and assortment plans/lines; SITE filtering where a site is assigned; unbound brand and unmarketed season creation denied for scoped profiles; merchandising dashboard denied to scoped members until every KPI/queue is filterable. The range-freeze regression uses an independently assigned APPROVE member, preserving maker-checker separation.
+
+**Still open:** entity, department, warehouse, channel and other record-level scopes; all remaining WP API/query paths and non-merchandising dashboards; end-to-end target-resource authorization coverage; MFA/OIDC/SSO, retention/legal hold/export/recovery, audit integrity, expiry jobs, operator bootstrap, browser/accessibility/load/concurrency/restore proof and migration upgrade/recovery. This scoped-read slice does not close WP-03 or CAP-030. PR #39 remains draft/unmerged.

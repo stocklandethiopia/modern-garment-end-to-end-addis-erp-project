@@ -256,3 +256,18 @@ Build actions completed on the candidate branch:
 PR #39 remains draft/unmerged. Source head `0b331c7a1d3103b01180baf28756bcbec9b1898a`; tested pull-request merge candidate `af24422cdba6c17ad5ab33b07323c91d9e59988f`; base `55deb5c00639aab42607decada2fd5dae2647c11`. ERP CI #46256648275 PASS; combined WP #46256648283 all five jobs PASS. Backend 126 tests / 1,418 assertions; Angular 40 tests / 12 files and production build PASS. Exact CI schema: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 foreign-key relationships; 134 forced-RLS tables. Four non-forced tables: migrations, users, password_reset_tokens and personal_access_tokens. WP-01 source preserved 128 R3 / 120 legacy GAR / 231 semantic dispositions; all R3 implementation statuses remain not_started. Combined artifact ID 15308540179, SHA-256 9ecb4f81c8e89154c54e9d6fa4620da0317c43146517d587c5109dfb51d57c5d.
 
 **Disposition:** candidate exact-CI PASS; WP-03 PARTIAL / OPEN. CAP-030 remains open pending delivery integration, upgrade/recovery proof and other migration-candidate reconciliation.
+
+
+## 29 November 2026 — verified scoped-read increment (PR #39)
+
+Current tested source head `6046d02b39390210717cea1eb03048780b503d45`, based on delivery `55deb5c00639aab42607decada2fd5dae2647c11`.
+
+- ERP CI [#46261322276](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46261322276): PASS.
+- Combined WP-00–WP-16 verification [#46261322312](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46261322312): all five jobs PASS, including candidate assembly.
+- Laravel/PostgreSQL: 127 tests / 1,467 assertions PASS. The new `test_scoped_merchandising_reads_require_active_brand_and_market_grants_and_dashboard_fails_closed` passes.
+- Angular 22 tests/build PASS; WP-00 governance and WP-01 R3 source-integrity jobs PASS.
+- Exact clean PostgreSQL 18 catalog: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 foreign keys; 134 tables RLS-enabled and forced. The schema register guard passed; four relations remain unforced and three global identity/recovery tables remain review-required.
+
+**Implemented and tested:** active BRAND/MARKET READ/MANAGE filtering for brands, seasons, collections, range plans, range lines and assortment plans/lines; SITE filtering where a site is assigned; unbound brand and unmarketed season creation denied for scoped profiles; merchandising dashboard denied to scoped members until every KPI/queue is filterable. The range-freeze regression uses an independently assigned APPROVE member, preserving maker-checker separation.
+
+**Still open:** entity, department, warehouse, channel and other record-level scopes; all remaining WP API/query paths and non-merchandising dashboards; end-to-end target-resource authorization coverage; MFA/OIDC/SSO, retention/legal hold/export/recovery, audit integrity, expiry jobs, operator bootstrap, browser/accessibility/load/concurrency/restore proof and migration upgrade/recovery. This scoped-read slice does not close WP-03 or CAP-030. PR #39 remains draft/unmerged.
