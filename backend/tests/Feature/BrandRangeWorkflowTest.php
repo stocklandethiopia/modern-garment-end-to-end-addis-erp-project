@@ -640,7 +640,7 @@ class BrandRangeWorkflowTest extends TestCase
         $this->withHeaders($this->tenantHeader())
             ->postJson($freezeUrl, [])
             ->assertForbidden()
-            ->assertJsonPath('message', 'The authenticated tenant member does not have the required scope for this brand, site or market action.');
+            ->assertJsonPath('message', 'The authenticated tenant member does not have the required target resource scope for this action.');
 
         $this->actAsOwner();
         $this->withHeaders($this->tenantHeader())
