@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -144,7 +145,7 @@ class PlatformAdministrationTest extends TestCase
             ['/api/v1/platform/operators/grants/00000000-0000-4000-8000-000000000001/approve', 'POST'],
             ['/api/v1/platform/operators/grants/00000000-0000-4000-8000-000000000001/revoke', 'POST'],
         ] as [$uri, $method]) {
-            $route = $routeCollection->match(\Illuminate\Http\Request::create($uri, $method));
+            $route = $routeCollection->match(Request::create($uri, $method));
 
             $this->assertContains(
                 'throttle:10,1',
@@ -153,6 +154,7 @@ class PlatformAdministrationTest extends TestCase
             );
         }
     }
+
     public function test_runtime_cannot_forge_platform_admin_context_and_execute_platform_mutations(): void
     {
         $runtime = DB::connection('pgsql');
