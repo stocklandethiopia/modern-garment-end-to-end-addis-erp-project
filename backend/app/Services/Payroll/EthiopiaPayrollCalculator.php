@@ -394,7 +394,6 @@ final class EthiopiaPayrollCalculator
         return $payload;
     }
 
-
     private function assertComponentEvidence(
         mixed $evidence,
         bool $requireApproved,
@@ -419,7 +418,6 @@ final class EthiopiaPayrollCalculator
             }
         }
     }
-
 
     private function assertPensionableSalaryRationale(
         mixed $rationale,
@@ -467,7 +465,6 @@ final class EthiopiaPayrollCalculator
             throw new InvalidArgumentException("{$field} requires a separate approver, approval date and approval/evidence reference.");
         }
     }
-
 
     private function authorizedDeductions(mixed $items, bool $requireApproved, ?string $preparedBy): int
     {
