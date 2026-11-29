@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
 use App\Services\Finance\FinanceControlService;
+use App\Services\ScopedAccessService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class FinanceControlController extends Controller
         private readonly TenantContextResolver $tenant
     ) {}
 
-    public function storeJournal(Request $request): JsonResponse
+    public function storeJournal(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('finance.create-journal');
         $data = $request->validate([
@@ -41,6 +42,8 @@ class FinanceControlController extends Controller
             'lines.*.cost_centre_code' => ['nullable', 'string', 'max:80'],
             'lines.*.source_reference' => ['nullable', 'array'],
         ]);
+
+        $scopedAccess->assertEntity($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['legal_entity_id'], 'CREATE');
 
         return response()->json(['data' => $this->finance->createJournalDraft($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data)], 201);
     }
@@ -77,7 +80,7 @@ class FinanceControlController extends Controller
         )], 201);
     }
 
-    public function storePayrollDraft(Request $request): JsonResponse
+    public function storePayrollDraft(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('payroll.prepare-draft');
         $data = $request->validate([
@@ -91,6 +94,8 @@ class FinanceControlController extends Controller
             'statutory_rule_ids.*' => ['required', 'uuid', 'distinct'],
             'calculation_snapshot' => ['nullable', 'array'],
         ]);
+
+        $scopedAccess->assertEntity($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['legal_entity_id'], 'CREATE');
 
         return response()->json(['data' => $this->finance->createPayrollDraft($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data)], 201);
     }

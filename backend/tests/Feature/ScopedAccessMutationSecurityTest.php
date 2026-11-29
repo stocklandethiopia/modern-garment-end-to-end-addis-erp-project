@@ -342,4 +342,119 @@ class ScopedAccessMutationSecurityTest extends TestCase
             'user_id' => $this->adminId,
         ], 'pgsql_test_admin');
     }
+
+    public function test_entity_department_warehouse_and_channel_scope_targets_are_tenant_owned_and_enforced(): void
+    {
+        $admin = DB::connection('pgsql_test_admin');
+        $now = now();
+        $entityId = (string) Str::uuid();
+        $siteId = (string) Str::uuid();
+        $nodeId = (string) Str::uuid();
+        $warehouseId = (string) Str::uuid();
+        $departmentId = (string) Str::uuid();
+
+        $admin->table('legal_entities')->insert([
+            'id' => $entityId, 'tenant_id' => $this->tenantId,
+            'registration_number' => 'REG-'.Str::upper(Str::random(8)),
+            'legal_name' => 'Scope Test Manufacturing PLC', 'legal_form' => 'PLC',
+            'country_code' => 'ET', 'base_currency' => 'ETB', 'status' => 'ACTIVE',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('business_sites')->insert([
+            'id' => $siteId, 'tenant_id' => $this->tenantId, 'legal_entity_id' => $entityId,
+            'code' => 'SITE-'.Str::upper(Str::random(5)), 'site_type' => 'FACTORY',
+            'name' => 'Scope Test Factory', 'country_code' => 'ET',
+            'timezone' => 'Africa/Addis_Ababa', 'status' => 'ACTIVE',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('operational_nodes')->insert([
+            'id' => $nodeId, 'tenant_id' => $this->tenantId,
+            'business_site_id' => $siteId, 'legal_entity_id' => $entityId,
+            'code' => 'NODE-'.Str::upper(Str::random(5)), 'node_type' => 'WAREHOUSE',
+            'name' => 'Scope Test Warehouse Node', 'capabilities' => json_encode(['STOCK_HOLDING' => true]),
+            'stock_holding_enabled' => true, 'status' => 'ACTIVE',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('inventory_locations')->insert([
+            'id' => $warehouseId, 'tenant_id' => $this->tenantId,
+            'operational_node_id' => $nodeId, 'parent_id' => null,
+            'code' => 'WH-'.Str::upper(Str::random(5)), 'location_type' => 'WAREHOUSE',
+            'allow_stock' => true, 'status' => 'ACTIVE', 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('org_units')->insert([
+            'id' => $departmentId, 'tenant_id' => $this->tenantId, 'parent_id' => null,
+            'legal_entity_id' => $entityId, 'business_site_id' => $siteId,
+            'unit_code' => 'CUTTING-'.Str::upper(Str::random(4)), 'unit_name' => 'Cutting Department',
+            'unit_type' => 'DEPARTMENT', 'status' => 'ACTIVE',
+            'valid_from' => now()->toDateString(), 'valid_to' => null,
+            'created_by' => $this->ownerId, 'updated_by' => null,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        $this->actAs($this->adminId);
+        $this->withHeaders($this->tenantHeader())
+            ->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
+                'scope_mode' => 'SCOPED',
+                'reason' => 'Restrict this member to explicit tenant-owned enterprise dimensions.',
+            ])->assertOk();
+
+        $grants = [
+            ['scope_type' => 'ENTITY', 'scope_id' => $entityId, 'permission_code' => 'READ', 'grant_reason' => 'Legal entity access for finance.'],
+            ['scope_type' => 'DEPARTMENT', 'scope_id' => $departmentId, 'permission_code' => 'READ', 'grant_reason' => 'Department access for manufacturing.'],
+            ['scope_type' => 'WAREHOUSE', 'scope_id' => $warehouseId, 'permission_code' => 'READ', 'grant_reason' => 'Stock location access for logistics.'],
+            ['scope_type' => 'CHANNEL', 'scope_code' => 'WHOLESALE', 'permission_code' => 'READ', 'grant_reason' => 'Wholesale channel access for commerce.'],
+        ];
+
+        foreach ($grants as $grant) {
+            $this->withHeaders($this->tenantHeader())
+                ->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', $grant)
+                ->assertCreated()
+                ->assertJsonPath('data.scope_type', $grant['scope_type']);
+        }
+
+        $this->actAs($this->memberId);
+        $runtime = DB::connection('pgsql');
+        $runtime->beginTransaction();
+        try {
+            $runtime->select("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+            $runtime->select("SELECT set_config('app.current_user_id', ?, true)", [$this->memberId]);
+            $scopes = app(ScopedAccessService::class);
+            $scopes->assertEntity($this->tenantId, $this->memberId, $entityId, 'READ');
+            $scopes->assertDepartment($this->tenantId, $this->memberId, $departmentId, 'READ');
+            $scopes->assertWarehouse($this->tenantId, $this->memberId, $warehouseId, 'READ');
+            $scopes->assertChannel($this->tenantId, $this->memberId, 'WHOLESALE', 'READ');
+            $this->expectNotToPerformAssertions();
+        } finally {
+            if ($runtime->transactionLevel() > 0) $runtime->rollBack();
+        }
+
+        $otherTenantId = (string) Str::uuid();
+        $otherEntityId = (string) Str::uuid();
+        $admin->table('tenants')->insert([
+            'id' => $otherTenantId, 'code' => 'OTHER-'.Str::upper(Str::random(6)),
+            'name' => 'Other scope tenant', 'status' => 'ACTIVE', 'locale' => 'en',
+            'timezone' => 'Africa/Addis_Ababa', 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('legal_entities')->insert([
+            'id' => $otherEntityId, 'tenant_id' => $otherTenantId,
+            'registration_number' => 'OTHER-'.Str::upper(Str::random(6)),
+            'legal_name' => 'Other Tenant PLC', 'country_code' => 'ET',
+            'base_currency' => 'ETB', 'status' => 'ACTIVE',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        $this->actAs($this->adminId);
+        $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
+                'scope_type' => 'ENTITY', 'scope_id' => $otherEntityId,
+                'permission_code' => 'READ', 'grant_reason' => 'Attempt cross tenant entity scope.',
+            ])->assertUnprocessable();
+        $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
+                'scope_type' => 'CHANNEL', 'scope_code' => 'UNSUPPORTED',
+                'permission_code' => 'READ', 'grant_reason' => 'Attempt unsupported channel scope.',
+            ])->assertUnprocessable();
+    }
+
+
 }

@@ -27,6 +27,43 @@ class ScopedAccessService
         $this->assertScope($tenantId, $userId, 'MARKET', null, trim($market), $permission);
     }
 
+    public function assertEntity(string $tenantId, string $userId, string $entityId, string $permission): void
+    {
+        $this->assertScope($tenantId, $userId, 'ENTITY', $entityId, null, $permission);
+    }
+
+    public function assertDepartment(string $tenantId, string $userId, string $departmentUnitId, string $permission): void
+    {
+        $this->assertScope($tenantId, $userId, 'DEPARTMENT', $departmentUnitId, null, $permission);
+    }
+
+    public function assertDepartmentCode(string $tenantId, string $userId, string $departmentCode, string $permission): void
+    {
+        if (! $this->isScoped($tenantId, $userId)) {
+            return;
+        }
+
+        $unitId = DB::table('org_units')
+            ->where('tenant_id', $tenantId)
+            ->where('unit_type', 'DEPARTMENT')
+            ->where('status', 'ACTIVE')
+            ->whereRaw('UPPER(unit_code) = ?', [strtoupper(trim($departmentCode))])
+            ->value('id');
+
+        abort_if($unitId === null, 403, 'The department has no active tenant organization master for scoped authorization.');
+        $this->assertDepartment($tenantId, $userId, (string) $unitId, $permission);
+    }
+
+    public function assertWarehouse(string $tenantId, string $userId, string $locationId, string $permission): void
+    {
+        $this->assertScope($tenantId, $userId, 'WAREHOUSE', $locationId, null, $permission);
+    }
+
+    public function assertChannel(string $tenantId, string $userId, string $channelCode, string $permission): void
+    {
+        $this->assertScope($tenantId, $userId, 'CHANNEL', null, trim($channelCode), $permission);
+    }
+
     public function isScoped(string $tenantId, string $userId): bool
     {
         return $this->mode($tenantId, $userId) === 'SCOPED';
@@ -56,6 +93,26 @@ class ScopedAccessService
         return $this->filterReadScope($query, $tenantId, $userId, 'SITE', $siteIdColumn, null, $allowNull);
     }
 
+    public function filterEntityReadScope(Builder $query, string $tenantId, string $userId, string $entityIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'ENTITY', $entityIdColumn, null);
+    }
+
+    public function filterDepartmentReadScope(Builder $query, string $tenantId, string $userId, string $departmentIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'DEPARTMENT', $departmentIdColumn, null);
+    }
+
+    public function filterWarehouseReadScope(Builder $query, string $tenantId, string $userId, string $locationIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'WAREHOUSE', $locationIdColumn, null);
+    }
+
+    public function filterChannelReadScope(Builder $query, string $tenantId, string $userId, string $channelColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'CHANNEL', null, $channelColumn);
+    }
+
     public function setMode(string $tenantId, string $actorId, string $targetUserId, string $mode, string $reason): array
     {
         $this->assertTenantMember($tenantId, $targetUserId);
@@ -83,8 +140,9 @@ class ScopedAccessService
         $this->assertTenantMember($tenantId, $targetUserId);
 
         $scopeType = strtoupper(trim((string) $data['scope_type']));
-        $scopeId = $scopeType === 'MARKET' ? null : ($data['scope_id'] ?? null);
-        $scopeCode = $scopeType === 'MARKET'
+        $codeScopes = ['MARKET', 'CHANNEL'];
+        $scopeId = in_array($scopeType, $codeScopes, true) ? null : ($data['scope_id'] ?? null);
+        $scopeCode = in_array($scopeType, $codeScopes, true)
             ? strtoupper(trim((string) ($data['scope_code'] ?? '')))
             : null;
 
@@ -205,7 +263,7 @@ class ScopedAccessService
             )
             ->exists();
 
-        abort_unless($allowed, 403, 'The authenticated tenant member does not have the required scope for this brand, site or market action.');
+        abort_unless($allowed, 403, 'The authenticated tenant member does not have the required target resource scope for this action.');
     }
 
     private function filterReadScope(
