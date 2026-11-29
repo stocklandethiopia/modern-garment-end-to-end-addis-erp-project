@@ -163,6 +163,16 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
 
+      - name: Rehearse in-place upgrade from canonical delivery migration 000032
+        env:
+          POSTGRES_ADMIN_PASSWORD: postgres
+          CANONICAL_UPGRADE_BASELINE_SHA: 55deb5c00639aab42607decada2fd5dae2647c11
+          UPGRADE_DB_NAME: erp_upgrade
+          MIGRATION_DB_USERNAME: erp_migrator
+          MIGRATION_DB_PASSWORD: migrator-password
+          APP_KEY: base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+        run: ../scripts/verify-postgresql-upgrade.sh
+
       - name: Run ordered database migrations as the controlled migration role
         run: DB_CONNECTION=pgsql_migrator php artisan migrate --force
       - name: Export the exact migrated PostgreSQL schema catalog
