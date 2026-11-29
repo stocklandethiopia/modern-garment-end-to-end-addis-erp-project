@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Distribution;
 
 use App\Http\Controllers\Controller;
 use App\Services\Distribution\FinishedGoodsService;
+use App\Services\ScopedAccessService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class FinishedGoodsController extends Controller
         private readonly TenantContextResolver $tenant
     ) {}
 
-    public function receiveProductionOutput(Request $request): JsonResponse
+    public function receiveProductionOutput(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('inventory.receive-finished-goods');
         $data = $request->validate([
@@ -32,6 +33,8 @@ class FinishedGoodsController extends Controller
             'received_at' => ['nullable', 'date'],
         ]);
 
+        $scopedAccess->assertWarehouse($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['quarantine_location_id'], 'CREATE');
+
         return response()->json([
             'data' => $this->finishedGoods->receiveCompletedProduction(
                 $this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data
@@ -39,7 +42,7 @@ class FinishedGoodsController extends Controller
         ], 201);
     }
 
-    public function releaseLot(Request $request, string $lotId): JsonResponse
+    public function releaseLot(Request $request, string $lotId, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('quality.release-finished-goods');
         $data = $request->validate([
@@ -51,12 +54,17 @@ class FinishedGoodsController extends Controller
             'conditions' => ['nullable', 'array'],
         ]);
 
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $scopedAccess->assertWarehouse($tenantId, $actorId, $data['source_location_id'], 'APPROVE');
+        $scopedAccess->assertWarehouse($tenantId, $actorId, $data['destination_location_id'], 'CREATE');
+
         return response()->json([
             'data' => $this->finishedGoods->releaseLot($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $lotId, $data),
         ]);
     }
 
-    public function storeCustomerOrder(Request $request): JsonResponse
+    public function storeCustomerOrder(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('commerce.create-customer-order');
         $data = $request->validate([
@@ -79,6 +87,11 @@ class FinishedGoodsController extends Controller
             'lines.*.unit_price' => ['required', 'numeric', 'gte:0'],
             'lines.*.tax_code_reference' => ['nullable', 'string', 'max:80'],
         ]);
+
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $scopedAccess->assertEntity($tenantId, $actorId, $data['legal_entity_id'], 'CREATE');
+        $scopedAccess->assertChannel($tenantId, $actorId, $data['channel_code'], 'CREATE');
 
         return response()->json([
             'data' => $this->finishedGoods->createCustomerOrder($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data),
@@ -123,7 +136,7 @@ class FinishedGoodsController extends Controller
         ]);
     }
 
-    public function reserveOrderLine(Request $request, string $lineId): JsonResponse
+    public function reserveOrderLine(Request $request, string $lineId, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('inventory.reserve-finished-goods');
         $data = $request->validate([
@@ -133,12 +146,14 @@ class FinishedGoodsController extends Controller
             'quantity' => ['required', 'numeric', 'gt:0'],
         ]);
 
+        $scopedAccess->assertWarehouse($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['location_id'], 'CREATE');
+
         return response()->json([
             'data' => $this->finishedGoods->reserveCustomerOrderLine($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $lineId, $data),
         ], 201);
     }
 
-    public function dispatchReservation(Request $request, string $reservationId): JsonResponse
+    public function dispatchReservation(Request $request, string $reservationId, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('distribution.dispatch-shipment');
         $data = $request->validate([
@@ -153,6 +168,8 @@ class FinishedGoodsController extends Controller
             'pack_reference' => ['nullable', 'string', 'max:120'],
             'reason' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $scopedAccess->assertWarehouse($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['source_location_id'], 'APPROVE');
 
         return response()->json([
             'data' => $this->finishedGoods->dispatchReservedLine($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $reservationId, $data),

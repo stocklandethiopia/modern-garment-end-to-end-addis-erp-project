@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manufacturing;
 
 use App\Http\Controllers\Controller;
 use App\Services\Manufacturing\ManufacturingExecutionService;
+use App\Services\ScopedAccessService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class ManufacturingController extends Controller
         return response()->json(['data' => $this->manufacturing->createRouteVersion($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data)], 201);
     }
 
-    public function addRouteSteps(Request $request, string $routeId): JsonResponse
+    public function addRouteSteps(Request $request, string $routeId, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('manufacturing.manage-routes');
         $data = $request->validate([
@@ -49,6 +50,10 @@ class ManufacturingController extends Controller
             'steps.*.required_skill_code' => ['nullable', 'string', 'max:80'],
             'steps.*.work_instruction_reference' => ['nullable', 'string', 'max:180'],
         ]);
+
+        foreach ($data['steps'] as $step) {
+            $scopedAccess->assertDepartmentCode($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $step['department_code'], 'CREATE');
+        }
 
         return response()->json(['data' => $this->manufacturing->addRouteSteps($this->tenant->requireTenantId(), $routeId, $data['steps'])]);
     }
@@ -71,7 +76,7 @@ class ManufacturingController extends Controller
         return response()->json(['data' => $this->manufacturing->decideRoute($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $routeId, $data['approve'], $data['reason'])]);
     }
 
-    public function storeProductionOrder(Request $request): JsonResponse
+    public function storeProductionOrder(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('manufacturing.create-production-order');
         $data = $request->validate([
@@ -85,6 +90,11 @@ class ManufacturingController extends Controller
             'planned_start_date' => ['nullable', 'date'],
             'planned_end_date' => ['nullable', 'date', 'after_or_equal:planned_start_date'],
         ]);
+
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $scopedAccess->assertEntity($tenantId, $actorId, $data['legal_entity_id'], 'CREATE');
+        $scopedAccess->assertSite($tenantId, $actorId, $data['site_id'], 'CREATE');
 
         return response()->json(['data' => $this->manufacturing->createProductionOrder($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data)], 201);
     }

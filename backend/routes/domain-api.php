@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\Agents\AgentGovernanceController;
 use App\Http\Controllers\Distribution\FinishedGoodsController;
+use App\Http\Controllers\Enterprise\AccessScopeController;
+use App\Http\Controllers\Enterprise\EnterpriseOrganizationController;
 use App\Http\Controllers\Enterprise\PlatformAdministrationController;
+use App\Http\Controllers\Enterprise\PlatformOperatorGrantController;
 use App\Http\Controllers\Enterprise\TenantDomainRoleAssignmentController;
 use App\Http\Controllers\Enterprise\TenantEntitlementController;
 use App\Http\Controllers\Enterprise\TenantOwnershipController;
@@ -17,12 +20,32 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'identity.context'])
     ->prefix('v1/platform')
     ->group(function (): void {
+        Route::get('/context', [PlatformAdministrationController::class, 'context']);
         Route::get('/tenants', [PlatformAdministrationController::class, 'index']);
         Route::patch('/tenants/{tenantId}/lifecycle', [PlatformAdministrationController::class, 'changeLifecycle']);
         Route::put('/tenants/{tenantId}/entitlements', [PlatformAdministrationController::class, 'updateEntitlements']);
+        Route::get('/operators/grants', [PlatformOperatorGrantController::class, 'index']);
+        Route::post('/operators/grants', [PlatformOperatorGrantController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('/operators/grants/{grantId}/approve', [PlatformOperatorGrantController::class, 'approve'])->middleware('throttle:10,1');
+        Route::post('/operators/grants/{grantId}/revoke', [PlatformOperatorGrantController::class, 'revoke'])->middleware('throttle:10,1');
     });
 
 Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context'])->prefix('v1')->group(function (): void {
+    Route::prefix('enterprise')->group(function (): void {
+        Route::get('/members/{userId}/access-scopes', [AccessScopeController::class, 'index']);
+        Route::put('/members/{userId}/access-scope-mode', [AccessScopeController::class, 'setMode']);
+        Route::post('/members/{userId}/access-scopes', [AccessScopeController::class, 'grant']);
+        Route::post('/members/{userId}/access-scopes/{grantId}/revoke', [AccessScopeController::class, 'revoke']);
+        Route::get('/organization-units', [EnterpriseOrganizationController::class, 'units']);
+        Route::post('/organization-units', [EnterpriseOrganizationController::class, 'storeUnit']);
+        Route::get('/organization-units/{unitId}/manager-assignments', [EnterpriseOrganizationController::class, 'managerAssignments']);
+        Route::post('/organization-units/{unitId}/manager-assignments', [EnterpriseOrganizationController::class, 'assignUnitManager']);
+        Route::get('/job-positions', [EnterpriseOrganizationController::class, 'positions']);
+        Route::post('/job-positions', [EnterpriseOrganizationController::class, 'storePosition']);
+        Route::get('/position-reporting-relations', [EnterpriseOrganizationController::class, 'reportingRelations']);
+        Route::post('/position-reporting-relations', [EnterpriseOrganizationController::class, 'storeReportingRelation']);
+    });
+
     Route::prefix('enterprise/ownership')->group(function (): void {
         Route::post('/transfer', [TenantOwnershipController::class, 'transfer']);
     });

@@ -112,3 +112,22 @@ ChatGPT Memory is conversational personalization/context, not the ERP database. 
 
 ## 8. Detailed 45-table source port map
 The exact 45 table names, source columns, canonical destination domains, analogs already present, missing schema/workflows and data conversion controls are documented in `docs/audit/stockland-v0.3-45-table-port-disposition-2026-11-28.md`. This table-level crosswalk must be used when implementing the collected schema; it prohibits a direct single-company SQLite schema clone.
+
+
+## 9. Migration collision reconciliation — WP-03 fresh-base implementation (29 November 2026)
+
+The new consolidation branch `work/wp03-enterprise-org-migration-train-2026-11-29` was created from delivery SHA `55deb5c00639aab42607decada2fd5dae2647c11`. WP-03 source was reapplied to that baseline; stale candidate ancestry is not merged.
+
+| Old candidate source | Reconciled timestamp/file in current WP-03 candidate | Disposition |
+|---|---|---|
+| PR #29: `2026_11_27_000035_create_organization_structure_masters.php` | `2026_11_29_000033_create_organization_structure_masters.php` | Ported; first in new sequence because org masters have only existing tenant/entity/site dependencies. |
+| PR #13: `2026_11_27_000033_create_platform_operator_grant_lifecycle.php` | `2026_11_29_000034_create_platform_operator_grant_lifecycle.php` | Ported after canonical operator/entitlement foundation. |
+| PR #13: `2026_11_27_000034_secure_tenant_access_scope_mutations.php` | `2026_11_29_000035_secure_tenant_access_scope_mutations.php` | Ported after existing scope tables and operator service; forward-only reference updated. |
+| PR #13: `2026_11_27_000037_isolate_identity_control_functions.php` | `2026_11_29_000036_isolate_identity_control_functions.php` | Ported last; app_control bootstrap provisioned in Docker and both CI workflows. |
+| PR #20 WP-14: old 000033 / 000034 / 000036 payroll evidence migrations | Not yet ported; unique next IDs are reserved only after dependency inspection | Do not reuse current WP-03 numbers. Validate function/table dependencies, legal evidence and exact SHA before assigning. |
+| PR #23 WP-15: old 000033 agent/device runtime grants | Not yet ported | Must be sequenced after identity/control boundary review; no duplicate 000033. |
+| PR #27 WP-11/WP-15: old 000038 quality inspection review-state migration | Not yet ported | Preserve quality reviewer separation and document storage fixes; allocate a unique later ID only after test/migration chain inspection. |
+
+The current branch explicitly does **not** modify canonical migration `2026_11_26_000032_add_platform_entitlements_and_tenant_lifecycle.php`; the required new grants/revocations are additive in `000036`. The separate `app_control` role is now created with no superuser, role-creation or RLS-bypass attributes, no schema CREATE and no direct table DML. Its credential is supplied through dedicated CONTROL_DB settings.
+
+**Acceptance remains pending:** clean empty-DB PostgreSQL 18 migration from 000001 through 000036, role privilege assertions, tenant RLS verification, route listing, backend and frontend suites, volume pagination, and exact-SHA combined workflow. Previous candidate run passes do not transfer.

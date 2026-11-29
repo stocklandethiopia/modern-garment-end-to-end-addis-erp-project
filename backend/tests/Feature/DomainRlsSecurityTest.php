@@ -33,7 +33,7 @@ class DomainRlsSecurityTest extends TestCase
             'integration_outbox_events', 'agent_run_audits', 'agent_action_proposals',
             'agent_approval_decisions', 'agent_action_events', 'device_scan_events',
             'receipt_line_material_lots', 'finished_goods_lots', 'finished_goods_transactions',
-            'finished_goods_reservations', 'finance_journal_postings', 'finance_journal_reversals', 'customer_credit_decisions', 'tenant_domain_role_assignments',
+            'finished_goods_reservations', 'finance_journal_postings', 'finance_journal_reversals', 'customer_credit_decisions', 'tenant_domain_role_assignments', 'platform_operator_grants', 'platform_tenant_entitlements', 'platform_audit_events',
         ];
 
         foreach ($tables as $table) {
@@ -94,5 +94,87 @@ class DomainRlsSecurityTest extends TestCase
             self::assertSame(0, (int) $raw->total);
             self::assertSame(0, (int) $finished->total);
         });
+    }
+
+    public function test_every_tenant_owned_table_has_forced_rls(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL RLS inventory verification requires PostgreSQL.');
+        }
+
+        $tables = DB::connection('pgsql_test_admin')->select(<<<'SQL'
+SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = 'public'
+   AND c.relkind IN ('r', 'p')
+   AND EXISTS (
+       SELECT 1
+         FROM pg_attribute a
+        WHERE a.attrelid = c.oid
+          AND a.attname = 'tenant_id'
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+   )
+ ORDER BY c.relname
+SQL);
+
+        self::assertNotEmpty($tables, 'The database must contain tenant-owned tables for the RLS inventory.');
+
+        foreach ($tables as $table) {
+            self::assertTrue((bool) $table->relrowsecurity, $table->relname.' must enable RLS.');
+            self::assertTrue((bool) $table->relforcerowsecurity, $table->relname.' must force RLS.');
+        }
+    }
+
+    public function test_agent_and_device_runtime_updates_are_limited_to_transition_columns(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL privilege verification requires PostgreSQL.');
+        }
+
+        $roles = DB::select("SELECT 1 FROM pg_roles WHERE rolname = 'app_runtime'");
+        if ($roles === []) {
+            $this->markTestSkipped('The app_runtime role is provisioned by the PostgreSQL CI environment.');
+        }
+
+        $privileges = DB::selectOne(<<<'SQL'
+SELECT
+    has_column_privilege('app_runtime', 'public.agent_run_audits', 'status', 'UPDATE') AS run_status,
+    has_column_privilege('app_runtime', 'public.agent_run_audits', 'output_sha256', 'UPDATE') AS run_output_hash,
+    has_column_privilege('app_runtime', 'public.agent_run_audits', 'token_usage', 'UPDATE') AS run_token_usage,
+    has_column_privilege('app_runtime', 'public.agent_run_audits', 'tool_trace', 'UPDATE') AS run_tool_trace,
+    has_column_privilege('app_runtime', 'public.agent_run_audits', 'completed_at', 'UPDATE') AS run_completed_at,
+    has_column_privilege('app_runtime', 'public.agent_run_audits', 'input_sha256', 'UPDATE') AS run_input_hash,
+    has_column_privilege('app_runtime', 'public.agent_run_audits', 'started_by', 'UPDATE') AS run_started_by,
+    has_column_privilege('app_runtime', 'public.agent_action_proposals', 'status', 'UPDATE') AS proposal_status,
+    has_column_privilege('app_runtime', 'public.agent_action_proposals', 'proposed_payload', 'UPDATE') AS proposal_payload,
+    has_column_privilege('app_runtime', 'public.device_scan_events', 'resolution_status', 'UPDATE') AS scan_status,
+    has_column_privilege('app_runtime', 'public.device_scan_events', 'resolution_reference_type', 'UPDATE') AS scan_reference_type,
+    has_column_privilege('app_runtime', 'public.device_scan_events', 'resolution_reference_id', 'UPDATE') AS scan_reference_id,
+    has_column_privilege('app_runtime', 'public.device_scan_events', 'raw_metadata', 'UPDATE') AS scan_raw_metadata,
+    has_column_privilege('app_runtime', 'public.device_scan_events', 'event_key', 'UPDATE') AS scan_event_key,
+    has_column_privilege('app_runtime', 'public.device_scan_events', 'scanned_value', 'UPDATE') AS scan_value,
+    has_table_privilege('app_runtime', 'public.agent_approval_decisions', 'UPDATE') AS approval_updates,
+    has_table_privilege('app_runtime', 'public.agent_action_events', 'UPDATE') AS action_event_updates,
+    has_table_privilege('app_runtime', 'public.agent_approval_decisions', 'DELETE') AS approval_deletes,
+    has_table_privilege('app_runtime', 'public.agent_action_events', 'DELETE') AS action_event_deletes
+SQL);
+
+        foreach ([
+            'run_status', 'run_output_hash', 'run_token_usage', 'run_tool_trace',
+            'run_completed_at', 'proposal_status', 'scan_status', 'scan_reference_type',
+            'scan_reference_id', 'scan_raw_metadata',
+        ] as $column) {
+            self::assertTrue((bool) $privileges->{$column}, "app_runtime cannot update required transition column {$column}.");
+        }
+
+        foreach ([
+            'run_input_hash', 'run_started_by', 'proposal_payload',
+            'scan_event_key', 'scan_value', 'approval_updates', 'action_event_updates',
+            'approval_deletes', 'action_event_deletes',
+        ] as $column) {
+            self::assertFalse((bool) $privileges->{$column}, "app_runtime has an unexpected update/delete privilege: {$column}.");
+        }
     }
 }

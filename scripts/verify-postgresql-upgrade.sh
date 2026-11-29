@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+BASELINE_SHA="${CANONICAL_UPGRADE_BASELINE_SHA:?Set canonical delivery baseline SHA}"
+UPGRADE_DB_NAME="${UPGRADE_DB_NAME:-garment_erp_upgrade}"
+ADMIN_PASSWORD="${POSTGRES_ADMIN_PASSWORD:?Set PostgreSQL administrative password}"
+MIGRATION_USER="${MIGRATION_DB_USERNAME:-erp_migrator}"
+MIGRATION_PASSWORD="${MIGRATION_DB_PASSWORD:?Set migration role password}"
+APP_KEY_VALUE="${APP_KEY:-base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}"
+PG_HOST="${PGHOST:-localhost}"
+PG_USER="${PGUSER:-postgres}"
+PG_PORT="${PGPORT:-5432}"
+BASELINE_DIR="$(mktemp -d /tmp/erp-upgrade-baseline.XXXXXX)"
+CATALOG_FILE="${RUNNER_TEMP:-/tmp}/erp-post-upgrade-catalog.json"
+
+if ! [[ "$BASELINE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "Canonical baseline must be a full 40-character Git SHA." >&2
+  exit 2
+fi
+if ! [[ "$UPGRADE_DB_NAME" =~ ^[a-z][a-z0-9_]{0,62}$ ]]; then
+  echo "Unsafe upgrade database name." >&2
+  exit 2
+fi
+if ! [[ "$MIGRATION_USER" =~ ^[a-z][a-z0-9_]{0,62}$ ]]; then
+  echo "Unsafe migration role name." >&2
+  exit 2
+fi
+
+cleanup() {
+  git -C "$REPO_ROOT" worktree remove --force "$BASELINE_DIR" >/dev/null 2>&1 || true
+  PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
+    -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$UPGRADE_DB_NAME\" WITH (FORCE)" >/dev/null 2>&1 || true
+  rm -rf "$BASELINE_DIR"
+}
+trap cleanup EXIT
+
+echo "Fetch canonical pre-train baseline $BASELINE_SHA"
+git -C "$REPO_ROOT" fetch --no-tags origin "$BASELINE_SHA"
+
+echo "Create isolated PostgreSQL upgrade database"
+PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
+  -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$UPGRADE_DB_NAME\" WITH (FORCE)"
+PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
+  -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$UPGRADE_DB_NAME\" OWNER \"$MIGRATION_USER\""
+
+echo "Create a worktree at the canonical baseline"
+git -C "$REPO_ROOT" worktree add --detach "$BASELINE_DIR" "$BASELINE_SHA"
+cp "$BASELINE_DIR/backend/.env.example" "$BASELINE_DIR/backend/.env"
+
+echo "Install the baseline application's locked dependency graph"
+(
+  cd "$BASELINE_DIR/backend"
+  composer install --no-interaction --prefer-dist --no-progress
+)
+
+echo "Migrate the disposable database using baseline code"
+(
+  cd "$BASELINE_DIR/backend"
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \
+    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$UPGRADE_DB_NAME" \
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
+    php artisan migrate:fresh --force
+)
+
+BASELINE_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
+  "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
+EXPECTED_BASELINE="2026_11_26_000032_add_platform_entitlements_and_tenant_lifecycle"
+if [[ "$BASELINE_LAST" != "$EXPECTED_BASELINE" ]]; then
+  echo "Baseline ended at '$BASELINE_LAST'; expected '$EXPECTED_BASELINE'." >&2
+  exit 1
+fi
+
+echo "Apply the candidate migration train to the existing baseline database"
+(
+  cd "$REPO_ROOT/backend"
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \
+    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$UPGRADE_DB_NAME" \
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
+    php artisan migrate --force
+)
+
+TRAIN_COUNT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
+  "SELECT count(*) FROM public.migrations WHERE migration LIKE '2026_11_29_0000%'")"
+FINAL_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
+  "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
+if [[ "$TRAIN_COUNT" != "10" || "$FINAL_LAST" != "2026_11_29_000042_extend_resource_scope_types" ]]; then
+  echo "Upgrade migration history mismatch: train-count=$TRAIN_COUNT final=$FINAL_LAST." >&2
+  exit 1
+fi
+
+echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
+(
+  cd "$REPO_ROOT/backend"
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" DB_CONNECTION=pgsql_migrator \
+    DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$UPGRADE_DB_NAME" \
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
+    php artisan erp:database-catalog --schema=public --format=json --output="$CATALOG_FILE"
+  php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-11-29.csv
+)
+
+echo "PostgreSQL upgrade rehearsal PASS: $EXPECTED_BASELINE -> $FINAL_LAST; 10 ordered migrations applied without migrate:fresh on the target database."

@@ -1,9 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ScopedAccessService
 {
@@ -22,162 +27,166 @@ class ScopedAccessService
         $this->assertScope($tenantId, $userId, 'MARKET', null, trim($market), $permission);
     }
 
-    public function setMode(string $tenantId, string $targetUserId, string $actorId, string $mode, string $reason): array
+    public function assertEntity(string $tenantId, string $userId, string $entityId, string $permission): void
     {
-        return DB::transaction(function () use ($tenantId, $targetUserId, $actorId, $mode, $reason): array {
-            $this->assertTenantMember($tenantId, $targetUserId);
-            DB::selectOne(
-                'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
-                [$tenantId.':access-mode:'.$targetUserId],
-            );
-
-            $existing = DB::table('tenant_access_scope_modes')
-                ->where('tenant_id', $tenantId)
-                ->where('user_id', $targetUserId)
-                ->lockForUpdate()
-                ->first();
-
-            $now = now();
-            if ($existing === null) {
-                DB::table('tenant_access_scope_modes')->insert([
-                    'id' => (string) Str::uuid(),
-                    'tenant_id' => $tenantId,
-                    'user_id' => $targetUserId,
-                    'scope_mode' => $mode,
-                    'changed_by' => $actorId,
-                    'change_reason' => $reason,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
-            } else {
-                DB::table('tenant_access_scope_modes')
-                    ->where('tenant_id', $tenantId)
-                    ->where('user_id', $targetUserId)
-                    ->update([
-                        'scope_mode' => $mode,
-                        'changed_by' => $actorId,
-                        'change_reason' => $reason,
-                        'updated_at' => $now,
-                    ]);
-            }
-
-            $this->audit($tenantId, $actorId, 'TENANT_MEMBER_SCOPE_MODE_CHANGED', 'TENANT_MEMBER', $targetUserId, $reason);
-
-            return [
-                'user_id' => $targetUserId,
-                'scope_mode' => $mode,
-            ];
-        });
+        $this->assertScope($tenantId, $userId, 'ENTITY', $entityId, null, $permission);
     }
 
-    public function grant(
-        string $tenantId,
-        string $targetUserId,
-        string $actorId,
-        array $data,
-    ): object {
-        return DB::transaction(function () use ($tenantId, $targetUserId, $actorId, $data): object {
-            $this->assertTenantMember($tenantId, $targetUserId);
-            $type = $data['scope_type'];
-            $scopeId = $data['scope_id'] ?? null;
-            $scopeCode = isset($data['scope_code']) ? strtoupper(trim($data['scope_code'])) : null;
-
-            if ($type === 'BRAND') {
-                abort_unless(
-                    DB::table('brands')->where('tenant_id', $tenantId)->where('id', $scopeId)->exists(),
-                    404,
-                    'Brand scope target does not exist in this tenant.',
-                );
-                $scopeCode = null;
-            } elseif ($type === 'SITE') {
-                abort_unless(
-                    DB::table('business_sites')->where('tenant_id', $tenantId)->where('id', $scopeId)->exists(),
-                    404,
-                    'Site scope target does not exist in this tenant.',
-                );
-                $scopeCode = null;
-            } elseif ($type === 'MARKET') {
-                abort_unless($scopeCode !== null && $scopeCode !== '', 422, 'Market scope code is required.');
-                $scopeId = null;
-            }
-
-            $validFrom = $data['valid_from'] ?? now()->toDateString();
-            $validTo = $data['valid_to'] ?? null;
-            DB::selectOne(
-                'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
-                [
-                    $tenantId.':access-grant:'.$targetUserId.':'.$type.':'.($scopeId ?? $scopeCode).':'.$data['permission_code'],
-                ],
-            );
-
-            $duplicate = DB::table('tenant_access_scopes')
-                ->where('tenant_id', $tenantId)
-                ->where('user_id', $targetUserId)
-                ->where('scope_type', $type)
-                ->where('permission_code', $data['permission_code'])
-                ->where('status', 'ACTIVE')
-                ->when($scopeId !== null, fn ($query) => $query->where('scope_id', $scopeId))
-                ->when($scopeCode !== null, fn ($query) => $query->whereRaw('UPPER(scope_code) = ?', [$scopeCode]))
-                ->exists();
-
-            abort_unless(! $duplicate, 422, 'An active grant for this user, scope and permission already exists.');
-
-            $id = (string) Str::uuid();
-            $now = now();
-            DB::table('tenant_access_scopes')->insert([
-                'id' => $id,
-                'tenant_id' => $tenantId,
-                'user_id' => $targetUserId,
-                'scope_type' => $type,
-                'scope_id' => $scopeId,
-                'scope_code' => $scopeCode,
-                'permission_code' => $data['permission_code'],
-                'valid_from' => $validFrom,
-                'valid_to' => $validTo,
-                'status' => 'ACTIVE',
-                'grant_reason' => $data['grant_reason'],
-                'granted_by' => $actorId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            $this->audit($tenantId, $actorId, 'TENANT_ACCESS_SCOPE_GRANTED', 'ACCESS_SCOPE', $id, $data['grant_reason']);
-
-            return DB::table('tenant_access_scopes')->where('tenant_id', $tenantId)->where('id', $id)->first();
-        });
+    public function assertDepartment(string $tenantId, string $userId, string $departmentUnitId, string $permission): void
+    {
+        $this->assertScope($tenantId, $userId, 'DEPARTMENT', $departmentUnitId, null, $permission);
     }
 
-    public function revoke(
-        string $tenantId,
-        string $scopeGrantId,
-        string $actorId,
-        string $reason,
-    ): object {
-        return DB::transaction(function () use ($tenantId, $scopeGrantId, $actorId, $reason): object {
-            $grant = DB::table('tenant_access_scopes')
-                ->where('tenant_id', $tenantId)
-                ->where('id', $scopeGrantId)
-                ->lockForUpdate()
-                ->first();
+    public function assertDepartmentCode(string $tenantId, string $userId, string $departmentCode, string $permission): void
+    {
+        if (! $this->isScoped($tenantId, $userId)) {
+            return;
+        }
 
-            abort_if($grant === null, 404);
-            abort_unless($grant->status === 'ACTIVE', 422, 'Only an active access scope can be revoked.');
+        $unitId = DB::table('org_units')
+            ->where('tenant_id', $tenantId)
+            ->where('unit_type', 'DEPARTMENT')
+            ->where('status', 'ACTIVE')
+            ->whereRaw('UPPER(unit_code) = ?', [strtoupper(trim($departmentCode))])
+            ->value('id');
 
-            DB::table('tenant_access_scopes')
-                ->where('tenant_id', $tenantId)
-                ->where('id', $scopeGrantId)
-                ->update([
-                    'status' => 'REVOKED',
-                    'revoked_by' => $actorId,
-                    'revoked_at' => now(),
-                    'revocation_reason' => $reason,
-                    'updated_at' => now(),
-                ]);
+        abort_if($unitId === null, 403, 'The department has no active tenant organization master for scoped authorization.');
+        $this->assertDepartment($tenantId, $userId, (string) $unitId, $permission);
+    }
 
-            $this->audit($tenantId, $actorId, 'TENANT_ACCESS_SCOPE_REVOKED', 'ACCESS_SCOPE', $scopeGrantId, $reason);
+    public function assertWarehouse(string $tenantId, string $userId, string $locationId, string $permission): void
+    {
+        $this->assertScope($tenantId, $userId, 'WAREHOUSE', $locationId, null, $permission);
+    }
 
-            return DB::table('tenant_access_scopes')->where('tenant_id', $tenantId)->where('id', $scopeGrantId)->first();
-        });
+    public function assertChannel(string $tenantId, string $userId, string $channelCode, string $permission): void
+    {
+        $this->assertScope($tenantId, $userId, 'CHANNEL', null, trim($channelCode), $permission);
+    }
+
+    public function isScoped(string $tenantId, string $userId): bool
+    {
+        return $this->mode($tenantId, $userId) === 'SCOPED';
+    }
+
+    public function assertTenantWideMode(string $tenantId, string $userId, string $operation): void
+    {
+        abort_unless(
+            ! $this->isScoped($tenantId, $userId),
+            403,
+            "A tenant-wide access profile is required for {$operation}; a resource scope cannot authorize creation of an unbound master.",
+        );
+    }
+
+    public function filterBrandReadScope(Builder $query, string $tenantId, string $userId, string $brandIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'BRAND', $brandIdColumn, null);
+    }
+
+    public function filterMarketReadScope(Builder $query, string $tenantId, string $userId, string $marketColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'MARKET', null, $marketColumn);
+    }
+
+    public function filterSiteReadScope(Builder $query, string $tenantId, string $userId, string $siteIdColumn, bool $allowNull = false): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'SITE', $siteIdColumn, null, $allowNull);
+    }
+
+    public function filterEntityReadScope(Builder $query, string $tenantId, string $userId, string $entityIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'ENTITY', $entityIdColumn, null);
+    }
+
+    public function filterDepartmentReadScope(Builder $query, string $tenantId, string $userId, string $departmentIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'DEPARTMENT', $departmentIdColumn, null);
+    }
+
+    public function filterWarehouseReadScope(Builder $query, string $tenantId, string $userId, string $locationIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'WAREHOUSE', $locationIdColumn, null);
+    }
+
+    public function filterChannelReadScope(Builder $query, string $tenantId, string $userId, string $channelColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'CHANNEL', null, $channelColumn);
+    }
+
+    public function setMode(string $tenantId, string $actorId, string $targetUserId, string $mode, string $reason): array
+    {
+        $this->assertTenantMember($tenantId, $targetUserId);
+
+        $result = $this->mutate(
+            $tenantId,
+            $actorId,
+            'SELECT * FROM public.set_tenant_member_scope_mode(?::uuid, ?, ?)',
+            [$targetUserId, $mode, trim($reason)],
+            'scope_mode',
+        );
+
+        if ($result === null) {
+            throw new \RuntimeException('The database did not return the updated tenant member scope mode.');
+        }
+
+        return [
+            'user_id' => (string) $result->result_user_id,
+            'scope_mode' => (string) $result->result_scope_mode,
+        ];
+    }
+
+    public function grant(string $tenantId, string $actorId, string $targetUserId, array $data): object
+    {
+        $this->assertTenantMember($tenantId, $targetUserId);
+
+        $scopeType = strtoupper(trim((string) $data['scope_type']));
+        $codeScopes = ['MARKET', 'CHANNEL'];
+        $scopeId = in_array($scopeType, $codeScopes, true) ? null : ($data['scope_id'] ?? null);
+        $scopeCode = in_array($scopeType, $codeScopes, true)
+            ? strtoupper(trim((string) ($data['scope_code'] ?? '')))
+            : null;
+
+        $result = $this->mutate(
+            $tenantId,
+            $actorId,
+            'SELECT * FROM public.grant_tenant_access_scope(
+                ?::uuid, ?, ?::uuid, ?, ?, ?::date, ?::date, ?
+            )',
+            [
+                $targetUserId,
+                $scopeType,
+                $scopeId,
+                $scopeCode,
+                strtoupper(trim((string) $data['permission_code'])),
+                $data['valid_from'] ?? now()->toDateString(),
+                $data['valid_to'] ?? null,
+                trim((string) $data['grant_reason']),
+            ],
+            'scope',
+        );
+
+        if ($result === null) {
+            throw new \RuntimeException('The database did not return the created tenant access scope.');
+        }
+
+        return $result;
+    }
+
+    public function revoke(string $tenantId, string $actorId, string $scopeGrantId, string $reason): object
+    {
+        $result = $this->mutate(
+            $tenantId,
+            $actorId,
+            'SELECT * FROM public.revoke_tenant_access_scope(?::uuid, ?)',
+            [$scopeGrantId, trim($reason)],
+            'scope',
+        );
+
+        if ($result === null) {
+            throw new \RuntimeException('The database did not return the revoked tenant access scope.');
+        }
+
+        return $result;
     }
 
     public function forMember(string $tenantId, string $targetUserId): array
@@ -193,6 +202,38 @@ class ScopedAccessService
                 ->orderByDesc('created_at')
                 ->get(),
         ];
+    }
+
+    private function mutate(string $tenantId, string $actorId, string $sql, array $bindings, string $errorField): ?object
+    {
+        try {
+            $connection = DB::connection('pgsql_control');
+
+            return $connection->transaction(function () use ($connection, $tenantId, $actorId, $sql, $bindings): ?object {
+                $connection->select("SELECT set_config('app.current_user_id', ?, true)", [$actorId]);
+                $connection->select("SELECT set_config('app.current_tenant_id', ?, true)", [$tenantId]);
+
+                return $connection->selectOne($sql, $bindings);
+            }, 3);
+        } catch (QueryException $exception) {
+            $sqlState = $exception->errorInfo[0] ?? null;
+
+            if ($sqlState === '42501') {
+                throw new AuthorizationException('Tenant owner or administrator permission is required for this scope operation.');
+            }
+
+            if ($sqlState === 'P0002') {
+                abort(404, 'The requested tenant access-scope grant does not exist or is no longer active.');
+            }
+
+            if (in_array($sqlState, ['22023', '23505', '23514'], true)) {
+                throw ValidationException::withMessages([
+                    $errorField => 'The requested scope operation is invalid or conflicts with an existing effective grant.',
+                ]);
+            }
+
+            throw $exception;
+        }
     }
 
     private function assertScope(
@@ -222,7 +263,59 @@ class ScopedAccessService
             )
             ->exists();
 
-        abort_unless($allowed, 403, 'The authenticated tenant member does not have the required scope for this brand, site or market action.');
+        abort_unless($allowed, 403, 'The authenticated tenant member does not have the required target resource scope for this action.');
+    }
+
+    private function filterReadScope(
+        Builder $query,
+        string $tenantId,
+        string $userId,
+        string $scopeType,
+        ?string $scopeIdColumn,
+        ?string $scopeCodeColumn,
+        bool $allowNull = false,
+    ): Builder {
+        if (! $this->isScoped($tenantId, $userId)) {
+            return $query;
+        }
+
+        $scopeExists = function (Builder $subquery) use (
+            $tenantId,
+            $userId,
+            $scopeType,
+            $scopeIdColumn,
+            $scopeCodeColumn,
+        ): void {
+            $subquery->selectRaw('1')
+                ->from('tenant_access_scopes as read_scope')
+                ->where('read_scope.tenant_id', $tenantId)
+                ->where('read_scope.user_id', $userId)
+                ->where('read_scope.scope_type', $scopeType)
+                ->where('read_scope.status', 'ACTIVE')
+                ->whereIn('read_scope.permission_code', ['READ', 'MANAGE'])
+                ->whereDate('read_scope.valid_from', '<=', now()->toDateString())
+                ->where(function (Builder $validity): void {
+                    $validity->whereNull('read_scope.valid_to')
+                        ->orWhereDate('read_scope.valid_to', '>=', now()->toDateString());
+                });
+
+            if ($scopeIdColumn !== null) {
+                $subquery->whereColumn('read_scope.scope_id', $scopeIdColumn);
+            }
+
+            if ($scopeCodeColumn !== null) {
+                // Column identifiers are fixed by the calling controller.
+                $subquery->whereRaw('UPPER(read_scope.scope_code) = UPPER('.$scopeCodeColumn.')');
+            }
+        };
+
+        if ($allowNull && $scopeIdColumn !== null) {
+            return $query->where(function (Builder $visible) use ($scopeIdColumn, $scopeExists): void {
+                $visible->whereNull($scopeIdColumn)->orWhereExists($scopeExists);
+            });
+        }
+
+        return $query->whereExists($scopeExists);
     }
 
     private function mode(string $tenantId, string $userId): string
@@ -245,23 +338,5 @@ class ScopedAccessService
             404,
             'Active tenant membership not found.',
         );
-    }
-
-    private function audit(string $tenantId, string $actorId, string $action, string $objectType, string $objectId, string $reason): void
-    {
-        DB::table('audit_events')->insert([
-            'id' => (string) Str::uuid(),
-            'tenant_id' => $tenantId,
-            'actor_user_id' => $actorId,
-            'action' => $action,
-            'object_type' => $objectType,
-            'object_id' => $objectId,
-            'scope' => json_encode(['module' => 'SCOPED_ACCESS'], JSON_THROW_ON_ERROR),
-            'reason' => $reason,
-            'correlation_id' => (string) Str::uuid(),
-            'occurred_at' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
     }
 }

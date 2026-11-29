@@ -1,6 +1,6 @@
 # WP-03 — enterprise SaaS, identity, organization and authorization source map
 
-**Disposition:** substantial canonical foundation exists; platform operator, scoped-access hardening and organization-structure candidates remain unmerged and must be reconciled before promotion.
+**Disposition:** substantial canonical foundation exists. Consolidated PR #39 candidate is exact-head CI-verified and remains draft/unmerged; full WP-03 acceptance is open.
 
 ## Canonical source paths on delivery
 - Controllers: `backend/app/Http/Controllers/Enterprise/{TenantController,TenantMembershipController,TenantInvitationController,TenantOwnershipController,LegalEntityController,BusinessSiteController,InventoryLocationController,TenantDomainRoleAssignmentController,AccessScopeController,PlatformAdministrationController}.php`
@@ -21,3 +21,45 @@
 
 ## Remaining build / verification
 Finish WP-03 definition of done: delegated organization structure, job/position reporting, platform operator grant lifecycle, tenant/member scope design, API/RLS/identity isolation, concurrency and recovery tests, UI, operations bootstrap, and exact-SHA handover. Re-sequence migration collisions before integration. Scope must never weaken owner succession, RLS, or app_runtime least privilege.
+
+
+## Consolidated WP-03 candidate — 29 November 2026
+
+Base delivery SHA: `55deb5c00639aab42607decada2fd5dae2647c11`. Candidate branch: `work/wp03-enterprise-org-migration-train-2026-11-29`.
+
+**Current migration order:**
+- `2026_11_29_000033_create_organization_structure_masters.php`
+- `2026_11_29_000034_create_platform_operator_grant_lifecycle.php`
+- `2026_11_29_000035_secure_tenant_access_scope_mutations.php`
+- `2026_11_29_000036_isolate_identity_control_functions.php`
+
+**Current implementation paths:** organization API/controller/service; platform administration and operator-grant controllers/services; scoped-access controller/service and four registered tenant member access-scope routes; organization Angular workbench; platform tenant/operator Angular workbenches; isolated PostgreSQL `pgsql_control` connection; Docker/CI role bootstrap; feature and component tests.
+
+**Security rule:** `app_control` is a separate non-superuser, non-CREATEROLE, non-BYPASSRLS role. It receives schema USAGE and EXECUTE only on explicitly granted fixed-search-path SECURITY DEFINER APIs; it gets no direct table DML. `app_runtime` has no execute on privileged operator/scope mutation functions. No platform operator identity is seeded. `SCOPED` domain authorization remains fail-closed outside the explicitly verified merchandising BRAND/MARKET/SITE read slice; all other APIs and dashboard metrics must not be treated as resource-scoped.
+
+A PostgreSQL test seeds 126 records in each organization list, checks both pages and verifies page disjointness; it passed in combined exact-head verification #46261322312. Migration 000032 remains unchanged.
+
+
+## Consolidated PR #39 exact verification — 29 November 2026
+
+Source head `0b331c7a1d3103b01180baf28756bcbec9b1898a`; tested merge candidate `af24422cdba6c17ad5ab33b07323c91d9e59988f`; base `55deb5c00639aab42607decada2fd5dae2647c11`. ERP CI #46256648275 and combined WP #46256648283 passed. Backend 126 tests / 1,418 assertions; Angular 40 tests / 12 files and production build passed; 126-record pagination regression ran. Schema catalog: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 FK relationships; 134 forced-RLS tables. Four non-forced tables are migrations, users, password_reset_tokens and personal_access_tokens; three global identity/recovery tables remain review-required. WP-03 acceptance remains PARTIAL: scoped target-resource enforcement, MFA/SSO, retention/legal hold/export/recovery, audit integrity, accessibility/browser/load/restore proof and real operator bootstrap remain open.
+
+
+## 29 November 2026 — verified scoped-read increment (PR #39)
+
+Current tested source head `6046d02b39390210717cea1eb03048780b503d45`, based on delivery `55deb5c00639aab42607decada2fd5dae2647c11`.
+
+- ERP CI [#46261322276](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46261322276): PASS.
+- Combined WP-00–WP-16 verification [#46261322312](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46261322312): all five jobs PASS, including candidate assembly.
+- Laravel/PostgreSQL: 127 tests / 1,467 assertions PASS. The new `test_scoped_merchandising_reads_require_active_brand_and_market_grants_and_dashboard_fails_closed` passes.
+- Angular 22 tests/build PASS; WP-00 governance and WP-01 R3 source-integrity jobs PASS.
+- Exact clean PostgreSQL 18 catalog: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 foreign keys; 134 tables RLS-enabled and forced. The schema register guard passed; four relations remain unforced and three global identity/recovery tables remain review-required.
+
+**Implemented and tested:** active BRAND/MARKET READ/MANAGE filtering for brands, seasons, collections, range plans, range lines and assortment plans/lines; SITE filtering where a site is assigned; unbound brand and unmarketed season creation denied for scoped profiles; merchandising dashboard denied to scoped members until every KPI/queue is filterable. The range-freeze regression uses an independently assigned APPROVE member, preserving maker-checker separation.
+
+**Still open:** entity, department, warehouse, channel and other record-level scopes; all remaining WP API/query paths and non-merchandising dashboards; end-to-end target-resource authorization coverage; MFA/OIDC/SSO, retention/legal hold/export/recovery, audit integrity, expiry jobs, operator bootstrap, browser/accessibility/load/concurrency/restore proof and migration upgrade/recovery. This scoped-read slice does not close WP-03 or CAP-030. PR #39 remains draft/unmerged.
+
+
+## Current corrective-action receipt — 29 November 2026
+
+PR #39 exact candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passes ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) and combined WP verification [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375). Backend 153 tests / 1,827 assertions; Angular 40 tests / 12 files and production build pass. Ordered migrations 000033–000041 cover organization structure, operator grants, scope mutation controls, privileged identity-function isolation, agent/device grants, quality review and payroll evidence/immutability. Tested merchandising brand/market/site read filtering is a partial scoped-access implementation; the merchandising dashboard remains fail-closed for scoped members until all KPIs/queues are filterable. ENTITY/DEPARTMENT/WAREHOUSE/CHANNEL and every remaining API/query/export/worker require scope coverage. MFA/SSO, retention/legal hold/export/recovery, audit integrity, operator bootstrap/expiry and migration upgrade/restore remain open. No platform operator is seeded and no production database is migrated.

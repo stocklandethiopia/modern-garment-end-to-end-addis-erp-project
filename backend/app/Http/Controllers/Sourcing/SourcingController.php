@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Sourcing;
 
 use App\Http\Controllers\Controller;
+use App\Services\ScopedAccessService;
 use App\Services\Sourcing\SourcingService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
@@ -46,7 +47,7 @@ class SourcingController extends Controller
         ]);
     }
 
-    public function storePurchaseOrder(Request $request): JsonResponse
+    public function storePurchaseOrder(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('sourcing.create-purchase-order');
         $data = $request->validate([
@@ -68,6 +69,8 @@ class SourcingController extends Controller
             'lines.*.unit_price' => ['required', 'numeric', 'gte:0'],
             'lines.*.required_delivery_date' => ['nullable', 'date'],
         ]);
+
+        $scopedAccess->assertEntity($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['legal_entity_id'], 'CREATE');
 
         return response()->json([
             'data' => $this->sourcing->createPurchaseOrder($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data),
@@ -101,7 +104,7 @@ class SourcingController extends Controller
         return response()->json(['data' => $this->sourcing->markPurchaseOrderSent($this->tenant->requireTenantId(), $orderId)]);
     }
 
-    public function recordGoodsReceipt(Request $request): JsonResponse
+    public function recordGoodsReceipt(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('inventory.receive-materials');
         $data = $request->validate([
@@ -115,6 +118,8 @@ class SourcingController extends Controller
             'lines.*.quantity_received' => ['required', 'numeric', 'gt:0'],
             'lines.*.discrepancy_reason' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $scopedAccess->assertWarehouse($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['destination_location_id'], 'CREATE');
 
         return response()->json([
             'data' => $this->sourcing->recordGoodsReceipt($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data),

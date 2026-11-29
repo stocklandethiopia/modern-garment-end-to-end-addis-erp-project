@@ -2,16 +2,22 @@
 
 namespace App\Services\Merchandising;
 
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class MerchandisingDashboardService
 {
-    public function dashboard(TenantContext $tenantContext): array
+    public function dashboard(TenantContext $tenantContext, ScopedAccessService $scopedAccess): array
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) request()->user()->getAuthIdentifier();
+        abort_unless(
+            ! $scopedAccess->isScoped($tenantId, $actorId),
+            403,
+            'The merchandising dashboard is unavailable to scoped members until every KPI, approval queue and work queue is resource-filtered.',
+        );
         $isApprover = $tenantContext->canAdministerTenant();
 
         $initiativeStatuses = DB::table('initiatives')

@@ -1,0 +1,121 @@
+name: ERP Canonical GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: erp-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exact-tag-erp-ci:
+    name: Exact-tag ERP CI
+    uses: ./.github/workflows/ci.yml
+
+  exact-tag-wp-verification:
+    name: Exact-tag WP-00–WP-16 verification
+    uses: ./.github/workflows/wp01-16-completion-verification.yml
+
+  publish-release:
+    name: Validate release evidence and publish GitHub Release
+    needs:
+      - exact-tag-erp-ci
+      - exact-tag-wp-verification
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout exact tagged commit and full ancestry
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: Verify the release tag is merged into main and canonical delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin +refs/heads/main:refs/remotes/origin/main +refs/heads/delivery/autonomous-wp-01-16:refs/remotes/origin/delivery/autonomous-wp-01-16
+          test "$(git rev-parse "${GITHUB_REF_NAME}^{commit}")" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/delivery/autonomous-wp-01-16
+
+      - name: Validate all AT-REL-001–AT-REL-012 evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/verify-release-evidence.mjs \
+            --verify-release true \
+            --tag "$GITHUB_REF_NAME" \
+            --commit "$GITHUB_SHA" \
+            --ci-verified
+
+      - name: Download exact-tag combined ERP candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: modern-garment-addis-erp-wp01-wp16-candidate
+          path: /tmp/erp-release/candidate
+
+      - name: Download exact-tag PostgreSQL schema catalogue
+        uses: actions/download-artifact@v4
+        with:
+          name: postgresql-schema-catalog-${{ github.sha }}
+          path: /tmp/erp-release/schema
+
+      - name: Download exact-tag WP-01 source evidence bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: wp01-cap002-semantic-source-${{ github.sha }}
+          path: /tmp/erp-release/wp01-source
+
+      - name: Assemble release assets and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/dist/release"
+          mkdir -p "$out"
+          cp /tmp/erp-release/candidate/modern-garment-addis-erp-wp01-wp16-candidate.tar.gz "$out/"
+          cp /tmp/erp-release/candidate/BUILD-VERIFICATION.md "$out/"
+          cp /tmp/erp-release/schema/postgresql-schema-catalog.json "$out/"
+          cp /tmp/erp-release/wp01-source/wp01-cap002-semantic-source.zip "$out/"
+          cp docs/release/release-evidence-manifest.json "$out/"
+          cp docs/release/GITHUB_RELEASE_NOTES_TEMPLATE.md "$out/RELEASE-NOTES.md"
+          {
+            echo
+            echo "Release tag: $GITHUB_REF_NAME"
+            echo "Exact release commit: $GITHUB_SHA"
+            echo "Release workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "All release evidence gates were validated by this workflow."
+          } >> "$out/RELEASE-NOTES.md"
+          (
+            cd "$out"
+            sha256sum modern-garment-addis-erp-wp01-wp16-candidate.tar.gz \
+              BUILD-VERIFICATION.md postgresql-schema-catalog.json \
+              wp01-cap002-semantic-source.zip release-evidence-manifest.json > SHA256SUMS.txt
+          )
+
+      - name: Create immutable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/release/* \
+            --title "Modern Garment End-to-End Addis ERP $GITHUB_REF_NAME" \
+            --notes-file dist/release/RELEASE-NOTES.md \
+            --target "$GITHUB_SHA" \
+            --verify-tag
+
+      - name: Verify published GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$GITHUB_REF_NAME" --json tagName,name,isDraft,isPrerelease,url

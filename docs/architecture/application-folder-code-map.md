@@ -425,3 +425,26 @@ The exporter is not exposed over HTTP. Its schema parameter is validated and bou
 
 | Security exception register | **docs/security/postgresql-rls-exception-register.md** | Classifies each observed non-forced-RLS table and specifies remaining WP-03 identity-boundary checks. |
 | RLS drift regression | `ExportPostgresSchemaCatalog.php` and `DatabaseSchemaCatalogCommandTest.php` | JSON summary emits names/counts for tables without RLS and without forced RLS; the exact current four-table list is asserted on PostgreSQL 18. |
+
+
+## Current WP-03 consolidation map — 29 November 2026
+
+**Candidate branch:** `work/wp03-enterprise-org-migration-train-2026-11-29`  
+**Base:** `delivery/autonomous-wp-01-16` at `55deb5c00639aab42607decada2fd5dae2647c11`.
+
+| Layer | Current candidate path | Purpose |
+|---|---|---|
+| Tenant organization API | `backend/app/Http/Controllers/Enterprise/EnterpriseOrganizationController.php` | Organization unit, job-position, manager assignment and reporting endpoints. |
+| Organization graph service | `backend/app/Services/Enterprise/EnterpriseOrganizationService.php` | Tenant checks, advisory-lock graph mutation, effective dating, parent/reporting cycle controls and audit/outbox. |
+| Org schema | `backend/database/migrations/2026_11_29_000033_create_organization_structure_masters.php` | Four RLS-protected tenant masters with tenant-leading keys and constrained references. |
+| Platform operator grant API | `PlatformOperatorGrantController.php`; `PlatformAdministrationController.php` | Request, independent approve, revoke, platform context, lifecycle/entitlements. |
+| Platform services | `PlatformAdministrationService.php`; `ScopedAccessService.php` | Calls fixed-search-path functions through dedicated control connection. |
+| Privilege migration train | `2026_11_29_000034`, `000035`, `000036` | Operator grant, scope mutation and isolated app_control execution. |
+| DB bootstrap | `docker/postgres/init/010-create-roles.sql` | Actually creates app_control with no elevated role/RLS flags; schema USAGE only. |
+| Config | `backend/config/database.php`; `backend/.env.example`; `backend/phpunit.xml` | Separate pgsql_control credential and host-neutral deployment template; test-only loopback values remain confined to PHPUnit/CI. |
+| APIs | `backend/routes/domain-api.php` | Eight organization and four scoped-access routes under authenticated tenant context; separate platform routes under identity context. |
+| Angular organization | `frontend/src/app/features/enterprise/organization-structure.*`; `enterprise-organization.service.ts` | Create/list workbench for units, positions, manager assignment and reporting relations. |
+| Angular platform | `frontend/src/app/features/platform/platform-{operators,tenants}.*` | Platform register, entitlement and operator-grant workbench. |
+| Regression tests | `EnterpriseOrganizationStructureTest.php`, `ScopedAccessMutationSecurityTest.php`, `PlatformAdministrationTest.php`, frontend service/component specs | Tenant boundary, two-person grant, privilege isolation, search/pagination, large-volume pagination. |
+
+The candidate intentionally retains the pre-existing integrated `2026_11_26_000032` migration unchanged. Current source presence does not prove operational acceptance; the final consolidated branch's exact-SHA checks govern.

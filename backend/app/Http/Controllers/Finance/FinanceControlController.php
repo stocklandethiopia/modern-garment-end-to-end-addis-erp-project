@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
 use App\Services\Finance\FinanceControlService;
+use App\Services\ScopedAccessService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class FinanceControlController extends Controller
         private readonly TenantContextResolver $tenant
     ) {}
 
-    public function storeJournal(Request $request): JsonResponse
+    public function storeJournal(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('finance.create-journal');
         $data = $request->validate([
@@ -41,6 +42,8 @@ class FinanceControlController extends Controller
             'lines.*.cost_centre_code' => ['nullable', 'string', 'max:80'],
             'lines.*.source_reference' => ['nullable', 'array'],
         ]);
+
+        $scopedAccess->assertEntity($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['legal_entity_id'], 'CREATE');
 
         return response()->json(['data' => $this->finance->createJournalDraft($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data)], 201);
     }
@@ -77,7 +80,7 @@ class FinanceControlController extends Controller
         )], 201);
     }
 
-    public function storePayrollDraft(Request $request): JsonResponse
+    public function storePayrollDraft(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('payroll.prepare-draft');
         $data = $request->validate([
@@ -85,12 +88,14 @@ class FinanceControlController extends Controller
             'payroll_run_code' => ['required', 'string', 'max:100'],
             'period_start' => ['required', 'date'],
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
-            'currency' => ['required', 'string', 'size:3'],
-            'jurisdiction_code' => ['required', 'string', 'max:24'],
+            'currency' => ['required', 'in:ETB'],
+            'jurisdiction_code' => ['required', 'in:ETH'],
             'statutory_rule_ids' => ['required', 'array', 'min:1'],
             'statutory_rule_ids.*' => ['required', 'uuid', 'distinct'],
             'calculation_snapshot' => ['nullable', 'array'],
         ]);
+
+        $scopedAccess->assertEntity($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data['legal_entity_id'], 'CREATE');
 
         return response()->json(['data' => $this->finance->createPayrollDraft($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data)], 201);
     }
@@ -100,11 +105,25 @@ class FinanceControlController extends Controller
         Gate::authorize('payroll.prepare-draft');
         $data = $request->validate([
             'worker_reference' => ['required', 'string', 'max:120'],
-            'earning_components' => ['nullable', 'array'],
-            'deduction_components' => ['nullable', 'array'],
-            'gross_amount' => ['required', 'numeric', 'gte:0'],
-            'total_deductions' => ['required', 'numeric', 'gte:0'],
-            'calculation_evidence' => ['required', 'array'],
+            'calculation_input' => ['required', 'array'],
+            'calculation_input.payee_type' => ['required', 'string', 'max:40'],
+            'calculation_input.service_type' => ['nullable', 'string', 'max:40'],
+            'calculation_input.currency' => ['required', 'in:ETB'],
+            'calculation_input.base_salary' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,2})?$/D'],
+            'calculation_input.pensionable_salary' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,2})?$/D'],
+            'calculation_input.earning_components' => ['present', 'array'],
+            'calculation_input.earning_components.*.code' => ['required', 'string', 'max:80'],
+            'calculation_input.earning_components.*.amount' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,2})?$/D'],
+            'calculation_input.earning_components.*.tax_treatment' => ['required', 'in:TAXABLE,EXEMPT'],
+            'calculation_input.earning_components.*.pension_treatment' => ['required', 'in:PENSIONABLE,NON_PENSIONABLE'],
+            'calculation_input.earning_components.*.exemption_evidence' => ['nullable', 'array'],
+            'calculation_input.pension_coverage' => ['required', 'array'],
+            'calculation_input.pension_coverage.status' => ['required', 'in:COVERED,NOT_COVERED'],
+            'calculation_input.other_deductions' => ['present', 'array'],
+            'calculation_input.other_deductions.*.code' => ['required', 'string', 'max:80'],
+            'calculation_input.other_deductions.*.amount' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,2})?$/D'],
+            'calculation_input.other_deductions.*.authorization_evidence' => ['required', 'array'],
+            'calculation_input.pensionable_salary_rationale' => ['nullable', 'array'],
         ]);
 
         return response()->json(['data' => $this->finance->addPayrollDraftLine($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $runId, $data)], 201);
