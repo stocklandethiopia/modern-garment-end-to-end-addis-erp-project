@@ -6,7 +6,7 @@ This directory is the **work-package index and evidence map**, not a second appl
 | WP | Map | Current disposition |
 |---|---|---|
 | 00 | `wp-00-governance-and-delivery-control/SOURCE_MAP.md` | Owner-accepted governance; maintain the sequence and evidence |
-| 01 | `wp-01-requirements-traceability/SOURCE_MAP.md` | R3 source package verified; canonical implementation trace remains open |
+| 01 | `wp-01-requirements-traceability/SOURCE_MAP.md` | R3 source verified; CAP-002 semantic/identity reconciliation complete; CAP-004 implementation trace remains open |
 | 02 | `wp-02-ethiopia-legal-localization/SOURCE_MAP.md` | Source register/design exists; qualified approval and effective-dated activation remain open |
 | 03 | `wp-03-enterprise-saas-identity-organization/SOURCE_MAP.md` | Partial canonical foundation; platform/org candidates require reconciliation and exact-head acceptance |
 | 04 | `wp-04-initiative-merchandising-range-planning/SOURCE_MAP.md` | Partial canonical workflow and tests |
@@ -15,7 +15,7 @@ This directory is the **work-package index and evidence map**, not a second appl
 | 07 | `wp-07-sourcing-procurement-material-traceability/SOURCE_MAP.md` | Partial sourcing/traceability foundation |
 | 08 | `wp-08-route-sop-work-instruction-framework/SOURCE_MAP.md` | Route/MES foundation; route/SOP graph and exception gates open |
 | 09 | `wp-09-departmental-manufacturing-execution/SOURCE_MAP.md` | Partial MES; full departmental WIP replay and genealogy open |
-| 10 | `wp-10-production-planning-workforce-skills/SOURCE_MAP.md` | Partial IE/workforce; plan/actual and skill deployment open |
+| 10 | `wp-10-production-planning-workforce-skills/SOURCE_MAP.md` | Partial IE/workforce; includes PROD-WP10-005 continuous improvement and new PROD-WP10-007 individual performance lifecycle; implementation remains open |
 | 11 | `wp-11-quality-compliance-capa-hse/SOURCE_MAP.md` | Quality/CAPA foundation; full buyer QC/compliance/HSE open |
 | 12 | `wp-12-warehouse-distribution-retail-commerce/SOURCE_MAP.md` | Finished-goods and fulfilment foundations; WMS/POS/channel commerce open |
 | 13 | `wp-13-finance-accounting-costing-treasury-tax/SOURCE_MAP.md` | Finance posting foundation; costing/treasury/tax/FX open |

@@ -30,3 +30,13 @@ node scripts/audit-quality.mjs --strict
 ```
 
 The source archive digest and embedded package checksums are both verified by the repository workflow. For downstream ERP acceptance, use the pinned toolchain and required WP-specific tests.
+
+
+## CAP-002 semantic review — 29 November 2026
+
+- 231/231 candidate R3↔GAR edges have item-level dispositions: 230 supported, 1 rejected unsupported.
+- Rejected false pair: PER-001 → GAR-OPS-007. The two records remain independent; PER-001 maps to PROD-WP10-007 and GAR-OPS-007 to PROD-WP10-005.
+- All 128 R3 and 120 legacy GAR IDs are retained; all R3 implementation statuses remain `not_started`.
+- Reproducible evidence: four complete CSV disposition registers, review method, machine-readable summary, validator and regression test.
+- Verify with `node --test tests/wp01-r3-gar-semantic-review.test.mjs` and `node scripts/verify-wp01-r3-gar-semantic-review.mjs` after the pinned R3 source archive has been reconstructed to the documented CI path.
+- CAP-002 semantic/identity review is complete. CAP-004 implementation traceability remains open.
