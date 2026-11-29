@@ -1,0 +1,79 @@
+# WP-01 — requirements and traceability source map
+
+**Disposition:** source-package integrity and package tests are verified; canonical ERP implementation is **not claimed complete**. The R3 package itself states every canonical implementation status as `not_started`.
+
+## Collected source/artifacts
+- `work-packages/wp-01-requirements-traceability/README.md`
+- `work-packages/wp-01-requirements-traceability/REPOSITORY_IMPORT_MANIFEST.md`
+- `work-packages/wp-01-requirements-traceability/source/WP01_R3_SOURCE_2026-11-26.tar.xz.b64.part-00` through `part-17`
+- `source-intake/stockland-garment-erp-local-v0.3.0/source/docs/REQUIREMENTS_TRACEABILITY.csv` — earlier local-app requirements, not a replacement for R3.
+- `source-intake/stockland-garment-erp-local-v0.3.0/CORRECTIVE_ACTION_TRACEABILITY_2026-11-24.csv` — historical corrective-action register.
+
+## Verified package facts
+R3 declares 128 requirements across 24 bounded contexts, 45 candidate-source map rows, 20 Node tests and strict audit A01–A10/F01–F07. Archive SHA-256: `44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7`. These are requirements-package results only; they do not prove downstream Laravel/Angular/PostgreSQL code is implemented.
+
+## Canonical target paths
+- `docs/requirements/requirements-traceability.md`
+- `docs/product/domain-map.md`
+- `docs/work-packages/production-execution-plan-wp00-wp16.md`
+- `backend/app/Http/Controllers/{Domain}/`
+- `backend/app/Services/{Domain}/`
+- `backend/database/migrations/`
+- `frontend/src/app/features/{domain}/`
+- `backend/tests/Feature/`, `backend/tests/Unit/`, `frontend/src/app/**/*.spec.ts`
+
+## CAP-002 — R3 ↔ legacy GAR identity reconciliation
+
+- Preserved R3 archive SHA-256: `44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7`; source facts: 128 requirements, 24 bounded contexts, 45 candidate-source mappings, 20 package tests.
+- Preserved legacy GAR inventory: 120 unique IDs across 13 prefixes. This is a distinct earlier identifier register, not a one-to-one count expectation for R3.
+- Draft candidate relationship artifact: `docs/requirements/wp01-r3-gar-crosswalk-2026-11-28.tsv.gz`; uncompressed SHA-256 `5c485ab7dc4ddf5e48a754acfa1ae5857841b4e52bf36b3f43c06bfb6b3cd628`; gzip SHA-256 `2e5f368bc6b2675269a5ca99b75ff8890954194091c880721b14a51023de0bf3`.
+- Proposal: 231 candidate edges; 101 SPLIT, 16 PARTIAL, 9 CONSOLIDATED, 2 R3_ADDITION, 0 EXACT. The labels describe provisional graph topology, not semantic equivalence approval; every edge remains draft review. All 120 GAR IDs and 128 R3 IDs are retained. PLT-002 and DWR-006 are explicit additions without a direct legacy GAR predecessor.
+- Method: `docs/requirements/wp01-r3-gar-crosswalk-method-2026-11-28.md`. Repository validator: `scripts/verify-wp01-r3-gar-crosswalk.mjs`; it is invoked by `.github/workflows/wp01-16-completion-verification.yml` in `wp01-source-package`.
+- Exact PR #32 head `6e8788be6849a78115ee138eb68a607cbaea1c03` is integrated at delivery commit `bc442495df842f8fb06ae8b8d540145c69155023`; candidate and merge trees are identical (`404363a4c89638019a6379500d95da7a89481a95`). ERP CI [#46154426395](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46154426395) PASS: 93 Laravel tests / 1,081 assertions, 27 Angular tests / 7 spec files, migrations/RLS and PHP checks. Combined WP verification [#46154426366](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46154426366) PASS: backend, Angular, WP-01 integrity/crosswalk validator and artifact assembly. Dedicated WP-01 source verification [#46154426369](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46154426369) PASS: archive/checksums, 20/20 tests and strict audits A01–A10/F01–F07.
+
+## Remaining build / verification
+The automated identity-preservation and structural-integrity implementation is integrated and verified. The 231 candidate associations remain `DRAFT_REVIEW_REQUIRED`: topology labels do not establish semantic equivalence, supersession or retirement. Review each association against both complete requirement statements, actors, triggers, workflows, controls, evidence and acceptance boundaries. All 128 R3 implementation statuses remain `not_started`; all 120 legacy GAR IDs remain preserved. CAP-002 remains open for this semantic review; CAP-004 must not treat draft associations as approved mappings. CAP-004 must subsequently link each accepted R3 requirement and scenario to accountable owner, WP task, executable workflow, data/schema, migrations, APIs, UI, events, automated tests, evidence and operational runbooks. Keep implementation statuses at `not_started` until exact code paths and passing acceptance evidence exist.
+
+## WP-00 governance hand-off dependency — 28 November 2026
+
+CAP-003's register on branch work/wp00-cap-003-governance-register-current-delivery-2026-11-28 records the cross-WP authority and source boundaries applicable to this package. CAP-002 is integrated only for structural identifier reconciliation: all 231 R3↔GAR candidate associations remain DRAFT_REVIEW_REQUIRED, and the requirement-level semantic decision is still open. The 128 R3 IDs and 120 legacy GAR IDs remain intact; all R3 implementation statuses remain not_started. CAP-004 stays held until semantic review is recorded; neither the governance register nor automated graph validation authorizes requirement retirement or marks implementation complete. See docs/governance/decision-assumption-risk-exception-register-2026-11-28.md and the WP-00 source map for the exact baseline and authority boundaries.
+
+## CAP-003 governance handover receipt — 28 November 2026
+
+PR #34 implemented and integrated the WP-00 governance register and mandatory CI gate. Exact-tested head `e42db8d4347c01000ce1b189bcc80d10a7235330` merged to delivery at `56ff9a88906f0749e5dba9883d4293d2a305c1f8`, with identical tree `3a46fd213516ad91fb5f41b680a56cdfa827537e`. The dedicated WP-01 source verification [#46164088337](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46164088337) passed: 128 R3 entries, all 120 legacy GAR IDs, 45 source mappings, 20 source-package tests and all 17 strict audits intact. The combined WP workflow [#46164088349](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46164088349) also passed WP-00 and WP-01 jobs on the same exact PR head. This validates source structure, not requirement semantics: all 231 R3↔GAR associations remain `DRAFT_REVIEW_REQUIRED`; all 128 R3 implementation statuses remain `not_started`. CAP-004 remains dependency-held pending item-by-item semantic review.
+
+## CAP-003 final governance handover — PR #35 merged — 29 November 2026
+
+PR #35 exact handover head `93a3251c508b6d429b4a4609c043548dbc244854` merged into canonical delivery at `3f647c6936e335fa4dc42c47f288370f5910fb33`; tested and merge trees are identical (`7636241306cff9cfb8106e5ca775cefffbe2750e`). ERP #46164703050, combined WP #46164703040 and dedicated WP-01 source verification #46164703071 all passed. The WP-00 gate passed 6/6 validator tests; WP-01 source verification passed 20/20 tests and 17/17 strict audits. The structural graph remains only provisional: all 231 R3↔GAR associations are still `DRAFT_REVIEW_REQUIRED`, the 128 R3 implementation statuses remain `not_started`, and CAP-004 is held until every association receives requirement-level semantic review.
+
+
+## CAP-002 semantic/identity reconciliation closeout — 29 November 2026
+
+All 231 candidate R3↔GAR associations have been dispositioned against the pinned full source statements: 230 supported scope/dependency associations and one rejected false link (`PER-001` → `GAR-OPS-007`). The rejected link is not replaced by a fabricated equivalence. PER-001 remains an R3-only requirement mapped to approved execution task `PROD-WP10-007`; GAR-OPS-007 remains a legacy-only requirement mapped to existing approved task `PROD-WP10-005`. The two R3 additions PLT-002 and DWR-006 remain explicit. All 128 R3 and 120 GAR IDs are preserved, and the 128 R3 implementation statuses remain `not_started`. CAP-002 semantic/identity reconciliation is complete; CAP-004 remains open for task-to-actual-source, migration/schema, API, UI, event, test, evidence and runbook traceability.
+
+
+## CAP-002 semantic/identity closeout — 29 November 2026
+
+All 231 candidate R3↔GAR edges have source-level semantic dispositions: 230 supported scope/dependency associations and one rejected unsupported pair (PER-001 → GAR-OPS-007). Both requirements remain separate and map to PROD-WP10-007 and PROD-WP10-005 respectively. The complete edge register includes the source requirement text, actors, trigger, workflow, data, controls, acceptance and evidence. Complete inverse registers preserve all 128 R3 and 120 GAR records; PLT-002 and DWR-006 remain standalone additions. R3 implementation state remains not_started. CAP-002 is complete; CAP-004 traces each record to actual code/schema/API/UI/events/tests/runbooks and builds genuine gaps.
+
+
+## CAP-002 closeout and CAP-004 implementation evidence — 29 November 2026
+
+PR #37, **build(WP-01/WP-10): close CAP-002 semantic reconciliation and preserve unmatched requirements**, merged to delivery/autonomous-wp-01-16 at 79e77a21a72097f0fc985d413eb1a38929c7d6ae. Exact candidate SHA 262f702b361c63f8e1ae7bb858215e9ed6157c2f passed its dedicated WP-01 source verification, ERP CI and combined WP-00–WP-16 verification before merge. The merged semantic register contains 231/231 source-level edge decisions (230 supported associations, one rejected unsupported association) and preserves all 128 R3 and 120 legacy GAR records. It does not assert exact equivalence or implementation.
+
+### CAP-004 schema-evidence foundation
+
+- CLI exporter: **backend/app/Console/Commands/ExportPostgresSchemaCatalog.php**.
+- Integration tests: **backend/tests/Feature/DatabaseSchemaCatalogCommandTest.php**.
+- Generated schema contract: **docs/database/postgresql-schema-catalog.md**.
+- CI jobs: **.github/workflows/ci.yml** and **.github/workflows/wp01-16-completion-verification.yml**.
+- Exact migrated PostgreSQL 18 schema catalog is published as a commit-bound Actions artifact, with tables, columns, constraints, composite foreign-key links, indexes, RLS flags/policies and reader-visible grants.
+- The exporter reads PostgreSQL metadata only and is not an HTTP endpoint. It does not mark an R3/GAR requirement implemented, infer WP ownership from table names, or fabricate planned schema.
+- CAP-004 remains open until every preserved requirement is mapped to its real source/schema/API/UI/events/tests/evidence/runbook and missing capability is built and verified.
+
+
+### CAP-004 implementation and observed database evidence — 29 November 2026
+
+PR #38 adds the PostgreSQL catalog CLI, deterministic new-file output, integration tests and exact-SHA Actions artifacts. Source head `a2a4eb1cf6390cca98488bba40ac31154bf411b6` passed ERP CI #46253753400, combined WP verification #46253753403 and WP-01 verification #46253753399: all successful. Laravel feature suite: 96 tests / 1,100 assertions. The actual PostgreSQL 18.7 catalog reports 134 tables, 1,943 columns, 2,595 constraints, 509 indexes and 456 foreign-key relationships.
+
+The exporter emits both counts and names for tables missing RLS or FORCE RLS. The integration test currently asserts the only four non-forced tables: `migrations`, `password_reset_tokens`, `personal_access_tokens`, and `users`. The three identity/authentication tables remain review-required global boundaries; this does not claim the identity security review is complete. See `docs/security/postgresql-rls-exception-register.md`. CAP-004's full requirement-to-runtime mapping remains in progress.
