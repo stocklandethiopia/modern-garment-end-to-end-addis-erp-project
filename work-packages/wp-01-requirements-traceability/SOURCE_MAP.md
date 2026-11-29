@@ -50,3 +50,8 @@ PR #35 exact handover head `93a3251c508b6d429b4a4609c043548dbc244854` merged int
 ## CAP-002 semantic/identity reconciliation closeout — 29 November 2026
 
 All 231 candidate R3↔GAR associations have been dispositioned against the pinned full source statements: 230 supported scope/dependency associations and one rejected false link (`PER-001` → `GAR-OPS-007`). The rejected link is not replaced by a fabricated equivalence. PER-001 remains an R3-only requirement mapped to approved execution task `PROD-WP10-007`; GAR-OPS-007 remains a legacy-only requirement mapped to existing approved task `PROD-WP10-005`. The two R3 additions PLT-002 and DWR-006 remain explicit. All 128 R3 and 120 GAR IDs are preserved, and the 128 R3 implementation statuses remain `not_started`. CAP-002 semantic/identity reconciliation is complete; CAP-004 remains open for task-to-actual-source, migration/schema, API, UI, event, test, evidence and runbook traceability.
+
+
+## CAP-002 semantic/identity closeout — 29 November 2026
+
+All 231 candidate R3↔GAR edges have source-level semantic dispositions: 230 supported scope/dependency associations and one rejected unsupported pair (PER-001 → GAR-OPS-007). Both requirements remain separate and map to PROD-WP10-007 and PROD-WP10-005 respectively. The complete edge register includes the source requirement text, actors, trigger, workflow, data, controls, acceptance and evidence. Complete inverse registers preserve all 128 R3 and 120 GAR records; PLT-002 and DWR-006 remain standalone additions. R3 implementation state remains not_started. CAP-002 is complete; CAP-004 traces each record to actual code/schema/API/UI/events/tests/runbooks and builds genuine gaps.

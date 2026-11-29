@@ -8,7 +8,7 @@ export const DELIVERY_BASELINE = '0a12c85cbfdc6a18c1bf1b67bf0e543e513b4374';
 
 export const SOURCE_PINS = [
   ['docs/agent/project-governance-agreement.md', '36d5eff9490226c3a27eddc99095ea21c02c450f'],
-  ['docs/work-packages/production-execution-plan-wp00-wp16.md', 'ce2e761071053f5acb35043f6fb176b4ddcf63e9'],
+  ['docs/work-packages/production-execution-plan-wp00-wp16.md', 'c886b3dcb4bbb5e4bc5a66f7fe73ac050bf89507'],
   ['docs/architecture/platform-standard.md', '6545f740b26226fd524ae0fa62576b2a5c1e86ba'],
   ['docs/engineering/code-quality.md', '56d48713f20e6dbd6bbb9bf3405a075d6b534356'],
   ['docs/security/saas-security.md', '305a0c34738e20607868e760cdcd976847af9781'],
@@ -167,7 +167,7 @@ export function validateRegisterText(markdown) {
     'DRAFT_REVIEW_REQUIRED',
     'not_started',
     '| CAP-001 | CLOSED',
-    '| CAP-002 | CLOSED FOR STRUCTURAL IDENTIFIER RECONCILIATION; SEMANTIC REVIEW OPEN',
+    '| CAP-002 | CLOSED — STRUCTURAL AND SEMANTIC IDENTITY RECONCILIATION COMPLETE.',
     '| CAP-003 | VERIFIED AND MERGED',
     '| CAP-004 | NEXT DEPENDENT ACTION',
     '37d88f175fffb805d4de38d108045ab8e8859825',
@@ -250,7 +250,7 @@ function run() {
     '; risks: ' + result.counts.risk + '; bounded exceptions: ' + result.counts.exception +
     '; unique IDs: ' + result.uniqueIds);
   console.log('All ' + SOURCE_PINS.length + ' cited source documents match their pinned Git blob SHAs.');
-  console.log('CAP-002 semantic review remains open; human/professional and production approval boundaries remain intact.');
+  console.log('CAP-002 semantic reconciliation is complete; CAP-004 implementation traceability is ready. Human/professional and production approval boundaries remain intact.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) run();
