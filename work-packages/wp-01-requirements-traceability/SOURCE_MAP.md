@@ -82,3 +82,19 @@ The exporter emits both counts and names for tables missing RLS or FORCE RLS. Th
 ## Current execution receipt — 29 November 2026
 
 PR #39 candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) and combined WP verification [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375). The WP-01 source-integrity job passed. Preserved identity inventory: 128 R3 and 120 GAR IDs; 231/231 semantic dispositions (230 supported, one unsupported edge rejected). All 128 R3 implementation statuses remain `not_started`. CAP-004 is the current engineering workstream; the PostgreSQL catalog is a schema-evidence foundation, not proof that each requirement is implemented.
+
+## CAP-004 candidate-source baseline — 30 November 2026
+
+### Exact scope and evidence
+- R3 archive SHA-256: 44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7.
+- The 128 R3 IDs, 24 bounded contexts, 45 candidate-source map rows and 20 source-package tests are preserved. CAP-002 independently completed 231/231 semantic dispositions (230 supported scope/dependency associations; one rejected unsupported association). All 120 legacy GAR IDs remain intact and distinct.
+- PROD-WP01-001 is checked complete based on the source-pinned 128/120 reconciliation, semantic disposition register and exact source verification. PROD-WP01-002 is not marked complete: the source decomposes actors, triggers, workflow, data, controls, owner, acceptance and evidence, but explicit precondition/output/exception/downstream-consumer decomposition still requires a requirement-by-requirement pass.
+- Initial CAP-004 candidate register: docs/requirements/wp01-r3-cap004-candidate-register-2026-11-30.csv. Its 128 rows are compared to the immutable R3 source by scripts/verify-wp01-r3-cap004-register.mjs; the validator requires the exact source archive to be reconstructed to the CI path.
+- Discovery result: 123 partial candidate-source rows; five confirmed no-runtime-source rows MNT-001–MNT-005. Zero requirements are accepted by this register. Candidate files/tables/test families are navigation leads, not proof of a successful AT scenario.
+- Evidence assessment: docs/audit/wp01-cap004-r3-runtime-evidence-assessment-2026-11-30.md. Exact source package verification ran in #46325212568; exact PR-head ERP CI #46325212471 and combined WP verification #46325212473 passed. Post-merge delivery ERP CI #46325531439 passed on 56a0b93d900f1805d8826dd15896e45cc70a2119.
+- Active work branch for detailed method-level tracing: work/wp01-cap004-source-to-runtime-trace-2026-11-30, based on verified delivery merge SHA 56a0b93d900f1805d8826dd15896e45cc70a2119.
+
+### Next verified engineering steps
+1. Method-level trace the 123 source candidates to actual routes, methods, migrations/columns/constraints/RLS, UI journeys, events/workers, exact tests, evidence and runbooks.
+2. Build and test every source gap in the fixed WP sequence. Start with the MNT gap register under WP-09 once WP-02 through WP-08 dependencies and requirement ownership are reconciled.
+3. Keep every R3 source implementation status not_started until the matching workflow is implemented and its own acceptance scenario passes on an exact SHA.
