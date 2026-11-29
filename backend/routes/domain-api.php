@@ -25,9 +25,9 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'identity.context
         Route::patch('/tenants/{tenantId}/lifecycle', [PlatformAdministrationController::class, 'changeLifecycle']);
         Route::put('/tenants/{tenantId}/entitlements', [PlatformAdministrationController::class, 'updateEntitlements']);
         Route::get('/operators/grants', [PlatformOperatorGrantController::class, 'index']);
-        Route::post('/operators/grants', [PlatformOperatorGrantController::class, 'store']);
-        Route::post('/operators/grants/{grantId}/approve', [PlatformOperatorGrantController::class, 'approve']);
-        Route::post('/operators/grants/{grantId}/revoke', [PlatformOperatorGrantController::class, 'revoke']);
+        Route::post('/operators/grants', [PlatformOperatorGrantController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('/operators/grants/{grantId}/approve', [PlatformOperatorGrantController::class, 'approve'])->middleware('throttle:10,1');
+        Route::post('/operators/grants/{grantId}/revoke', [PlatformOperatorGrantController::class, 'revoke'])->middleware('throttle:10,1');
     });
 
 Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context'])->prefix('v1')->group(function (): void {

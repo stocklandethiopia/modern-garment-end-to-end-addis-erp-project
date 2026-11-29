@@ -135,6 +135,24 @@ class PlatformAdministrationTest extends TestCase
         Sanctum::actingAs(User::query()->findOrFail($userId), ['tenant:select', 'erp:access']);
     }
 
+    public function test_platform_operator_grant_mutations_are_rate_limited(): void
+    {
+        $routeCollection = app('router')->getRoutes();
+
+        foreach ([
+            ['/api/v1/platform/operators/grants', 'POST'],
+            ['/api/v1/platform/operators/grants/00000000-0000-4000-8000-000000000001/approve', 'POST'],
+            ['/api/v1/platform/operators/grants/00000000-0000-4000-8000-000000000001/revoke', 'POST'],
+        ] as [$uri, $method]) {
+            $route = $routeCollection->match(\Illuminate\Http\Request::create($uri, $method));
+
+            $this->assertContains(
+                'throttle:10,1',
+                $route->gatherMiddleware(),
+                'Privileged operator-grant mutations must be rate limited.',
+            );
+        }
+    }
     public function test_runtime_cannot_forge_platform_admin_context_and_execute_platform_mutations(): void
     {
         $runtime = DB::connection('pgsql');
