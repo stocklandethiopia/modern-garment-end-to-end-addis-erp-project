@@ -40,3 +40,9 @@ The source archive digest and embedded package checksums are both verified by th
 - Reproducible evidence: four complete CSV disposition registers, review method, machine-readable summary, validator and regression test.
 - Verify with `node --test tests/wp01-r3-gar-semantic-review.test.mjs` and `node scripts/verify-wp01-r3-gar-semantic-review.mjs` after the pinned R3 source archive has been reconstructed to the documented CI path.
 - CAP-002 semantic/identity review is complete. CAP-004 implementation traceability remains open.
+
+## CAP-004 runtime implementation trace — 30 November 2026
+
+The immutable R3 source remains a requirements baseline, not an implementation-status register. The first candidate-source inventory is in docs/requirements/wp01-r3-cap004-candidate-register-2026-11-30.csv. It contains 128 unique requirement IDs and AT IDs, matches source work-package and bounded-context allocation, and leaves every source implementation status at not_started and every candidate acceptance at NOT_VERIFIED. Its exact source-checking validator is scripts/verify-wp01-r3-cap004-register.mjs and its test is invoked by the existing WP-01 source verification test file.  
+The accompanying assessment, docs/audit/wp01-cap004-r3-runtime-evidence-assessment-2026-11-30.md, records 123 candidate-source groups and five confirmed missing-runtime-source records (MNT-001–MNT-005). This is a discovery register only; it is not requirement acceptance, and it does not convert generic CI into an AT pass.  
+Current engineering continuation: work/wp01-cap004-source-to-runtime-trace-2026-11-30, based on delivery merge 56a0b93d900f1805d8826dd15896e45cc70a2119.
