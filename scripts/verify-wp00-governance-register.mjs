@@ -13,7 +13,7 @@ export const SOURCE_PINS = [
   ['docs/engineering/code-quality.md', '56d48713f20e6dbd6bbb9bf3405a075d6b534356'],
   ['docs/security/saas-security.md', '305a0c34738e20607868e760cdcd976847af9781'],
   ['docs/engineering/development-deployment.md', 'c77af400eb1022696c654d6e30601eaa05882757'],
-  ['docs/release/end-to-end-acceptance-security-deployment.md', 'ec0282421cad015f7a3ae113cfaba20c7db65266']
+  ['docs/release/end-to-end-acceptance-security-deployment.md', 'aa1d6616510db71536791cf1d789b57fd7707e23']
 ];
 
 const TABLES = [
