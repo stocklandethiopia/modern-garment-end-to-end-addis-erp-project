@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\ScopedAccessService;
+use App\Services\TenantProvisioningService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -428,13 +429,15 @@ class ScopedAccessMutationSecurityTest extends TestCase
             }
         }
 
-        $otherTenantId = (string) Str::uuid();
+        $otherTenant = app(TenantProvisioningService::class)->provision(
+            tenantCode: 'OTHER-'.Str::upper(Str::random(6)),
+            tenantName: 'Other scope tenant',
+            ownerEmail: 'other-scope-owner-'.Str::lower(Str::random(8)).'@example.test',
+            ownerName: 'Other Scope Owner',
+            ownerPassword: 'other-scope-owner-password-2026',
+        );
+        $otherTenantId = $otherTenant['tenant_id'];
         $otherEntityId = (string) Str::uuid();
-        $admin->table('tenants')->insert([
-            'id' => $otherTenantId, 'code' => 'OTHER-'.Str::upper(Str::random(6)),
-            'name' => 'Other scope tenant', 'status' => 'ACTIVE', 'locale' => 'en',
-            'timezone' => 'Africa/Addis_Ababa', 'created_at' => $now, 'updated_at' => $now,
-        ]);
         $admin->table('legal_entities')->insert([
             'id' => $otherEntityId, 'tenant_id' => $otherTenantId,
             'registration_number' => 'OTHER-'.Str::upper(Str::random(6)),
