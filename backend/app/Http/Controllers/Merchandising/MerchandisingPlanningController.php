@@ -47,6 +47,7 @@ class MerchandisingPlanningController extends Controller
                 ->paginate(50),
         ]);
     }
+
     public function createBrand(Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -92,6 +93,7 @@ class MerchandisingPlanningController extends Controller
             'data' => DB::table('brands')->where('tenant_id', $tenantId)->where('id', $id)->first(),
         ], 201);
     }
+
     public function createBrandStrategy(string $brandId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -234,6 +236,7 @@ class MerchandisingPlanningController extends Controller
             'data' => $query->orderByDesc('design_start')->paginate(50),
         ]);
     }
+
     public function createSeason(Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -287,6 +290,7 @@ class MerchandisingPlanningController extends Controller
 
         return response()->json(['data' => $season], 201);
     }
+
     public function collections(TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -324,6 +328,7 @@ class MerchandisingPlanningController extends Controller
                 ]),
         ]);
     }
+
     public function createCollection(Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -503,6 +508,7 @@ class MerchandisingPlanningController extends Controller
             'data' => $query->orderByDesc('rp.created_at')->paginate(50, ['rp.*']),
         ]);
     }
+
     public function rangeLines(string $rangePlanId, TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -528,6 +534,7 @@ class MerchandisingPlanningController extends Controller
                 ->paginate(100),
         ]);
     }
+
     public function assortmentPlans(TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -555,6 +562,7 @@ class MerchandisingPlanningController extends Controller
             ]),
         ]);
     }
+
     public function assortmentLines(string $assortmentPlanId, TenantContext $tenantContext, Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
@@ -596,6 +604,7 @@ class MerchandisingPlanningController extends Controller
                 ]),
         ]);
     }
+
     public function createRangePlan(Request $request, TenantContext $tenantContext, ScopedAccessService $scopedAccess): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();

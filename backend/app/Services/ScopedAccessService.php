@@ -27,7 +27,6 @@ class ScopedAccessService
         $this->assertScope($tenantId, $userId, 'MARKET', null, trim($market), $permission);
     }
 
-
     public function isScoped(string $tenantId, string $userId): bool
     {
         return $this->mode($tenantId, $userId) === 'SCOPED';
@@ -36,7 +35,7 @@ class ScopedAccessService
     public function assertTenantWideMode(string $tenantId, string $userId, string $operation): void
     {
         abort_unless(
-            ! $this->isScoped($tenantId, $userId),
+            !$this->isScoped($tenantId, $userId),
             403,
             "A tenant-wide access profile is required for {$operation}; a resource scope cannot authorize creation of an unbound master.",
         );
@@ -208,7 +207,6 @@ class ScopedAccessService
 
         abort_unless($allowed, 403, 'The authenticated tenant member does not have the required scope for this brand, site or market action.');
     }
-
 
     private function filterReadScope(
         Builder $query,
