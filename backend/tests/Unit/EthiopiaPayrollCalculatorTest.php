@@ -13,7 +13,7 @@ class EthiopiaPayrollCalculatorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->calculator = new EthiopiaPayrollCalculator();
+        $this->calculator = new EthiopiaPayrollCalculator;
     }
 
     public function test_etb_30000_pension_first_candidate_regression_is_exact(): void
@@ -282,7 +282,7 @@ class EthiopiaPayrollCalculatorTest extends TestCase
                 'reviewer_user_id' => 'tax-reviewer',
                 'reviewer_registration_reference' => 'SYNTHETIC-TAX-QUALIFICATION',
                 'opinion_document_reference' => 'synthetic://tax-opinion',
-            'opinion_document_storage_reference' => '10000000-0000-4000-8000-000000000002',
+                'opinion_document_storage_reference' => '10000000-0000-4000-8000-000000000002',
                 'opinion_sha256' => hash('sha256', 'synthetic-tax-opinion'),
                 'independence_confirmed' => true,
                 'reviewed_at' => '2026-10-31T12:00:00+03:00',
@@ -366,5 +366,4 @@ class EthiopiaPayrollCalculatorTest extends TestCase
             'review_reference' => 'SYNTHETIC-SOURCE-REVIEW',
         ];
     }
-
 }
