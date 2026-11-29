@@ -393,9 +393,9 @@ class ScopedAccessMutationSecurityTest extends TestCase
 
         $this->actAs($this->adminId);
         $this->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
-                'scope_mode' => 'SCOPED',
-                'reason' => 'Restrict this member to explicit tenant-owned enterprise dimensions.',
-            ])->assertOk();
+            'scope_mode' => 'SCOPED',
+            'reason' => 'Restrict this member to explicit tenant-owned enterprise dimensions.',
+        ])->assertOk();
 
         $grants = [
             ['scope_type' => 'ENTITY', 'scope_id' => $entityId, 'permission_code' => 'READ', 'grant_reason' => 'Legal entity access for finance.'],
@@ -444,12 +444,12 @@ class ScopedAccessMutationSecurityTest extends TestCase
 
         $this->actAs($this->adminId);
         $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
-                'scope_type' => 'ENTITY', 'scope_id' => $otherEntityId,
-                'permission_code' => 'READ', 'grant_reason' => 'Attempt cross tenant entity scope.',
-            ])->assertUnprocessable();
+            'scope_type' => 'ENTITY', 'scope_id' => $otherEntityId,
+            'permission_code' => 'READ', 'grant_reason' => 'Attempt cross tenant entity scope.',
+        ])->assertUnprocessable();
         $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
-                'scope_type' => 'CHANNEL', 'scope_code' => 'UNSUPPORTED',
-                'permission_code' => 'READ', 'grant_reason' => 'Attempt unsupported channel scope.',
-            ])->assertUnprocessable();
+            'scope_type' => 'CHANNEL', 'scope_code' => 'UNSUPPORTED',
+            'permission_code' => 'READ', 'grant_reason' => 'Attempt unsupported channel scope.',
+        ])->assertUnprocessable();
     }
 }
