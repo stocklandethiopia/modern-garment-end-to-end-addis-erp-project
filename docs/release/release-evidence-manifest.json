@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "project": "Modern Garment End-to-End Addis ERP",
+  "release": {
+    "tag": null,
+    "title": null,
+    "releaseCommit": null
+  },
+  "requiredGateCount": 12,
+  "gates": [
+    {
+      "id": "AT-REL-001",
+      "title": "Exact-tag CI and combined WP verification",
+      "status": "AUTO",
+      "evidenceRef": "Verified by the release workflow itself: ERP CI and combined WP-00–WP-16 reusable workflows run against the exact tag SHA.",
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-002",
+      "title": "E2E-001 through E2E-008 and Miret acceptance journeys",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-003",
+      "title": "Adversarial tenant isolation and complete RLS authorization",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-004",
+      "title": "Finance, stock and payroll concurrency/idempotency",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-005",
+      "title": "Statutory holds and no unapproved rule activation",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-006",
+      "title": "Security/dependency/container/secret scan release review",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-007",
+      "title": "Approved load, performance and soak profile",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-008",
+      "title": "Verified backup restore and asset-link integrity",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-009",
+      "title": "Migration upgrade rehearsal and forward-recovery plan",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-010",
+      "title": "Staging deployment, smoke tests and monitoring runbook",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-011",
+      "title": "Customer/legal/privacy configuration and operator release evidence",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    {
+      "id": "AT-REL-012",
+      "title": "Rollback/forward recovery and incident rehearsal",
+      "status": "NOT_RUN",
+      "evidenceRef": null,
+      "verifiedCommit": null,
+      "evidenceSha256": null,
+      "reviewer": null,
+      "reviewedAt": null
+    }
+  ]
+}
