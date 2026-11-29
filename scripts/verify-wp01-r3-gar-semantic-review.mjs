@@ -91,7 +91,10 @@ for(const x of edges){
  for(const field of ['legacy_gar_requirement','legacy_primary_actor_and_owner','legacy_workflow_decision_exception','legacy_core_data_event_evidence','legacy_acceptance_scenario','legacy_work_package'])if(x[field]!==g[field])fail('edge copy diverges from full GAR source register for '+key+' field '+field);
  if(x.candidate_graph_classification!==candidate.match_classification||x.review_date!=='2026-11-29'||!x.review_rationale||!x.review_basis||!x.reviewer)fail('missing review metadata '+key);
  if(!x.review_rationale.includes(r.r3_requirement)||!x.review_rationale.includes(g.legacy_gar_requirement))fail('rationale does not cite both complete source requirements '+key);
- const rel=x.semantic_disposition==='REJECTED_UNSUPPORTED'?'NO_DIRECT_SEMANTIC_LINK':(r.r3_work_package===g.legacy_work_package?'SAME_WP_SCOPE_ASSOCIATION':'CROSS_WP_SCOPE_OR_DEPENDENCY');
+ const r3Wps=new Set(r.r3_work_package.split(/[;,/ ]+/).filter(Boolean));
+ const garWps=g.legacy_work_package.split(/[;,/ ]+/).filter(Boolean);
+ const sharedWp=garWps.some(wp=>r3Wps.has(wp));
+ const rel=x.semantic_disposition==='REJECTED_UNSUPPORTED'?'NO_DIRECT_SEMANTIC_LINK':(sharedWp?'SAME_WP_SCOPE_ASSOCIATION':'CROSS_WP_SCOPE_OR_DEPENDENCY');
  if(x.relationship_type!==rel)fail('relationship type inconsistent with WPs '+key);
  reviewed.set(key,x);
 }
