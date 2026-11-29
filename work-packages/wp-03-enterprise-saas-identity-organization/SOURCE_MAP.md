@@ -21,3 +21,20 @@
 
 ## Remaining build / verification
 Finish WP-03 definition of done: delegated organization structure, job/position reporting, platform operator grant lifecycle, tenant/member scope design, API/RLS/identity isolation, concurrency and recovery tests, UI, operations bootstrap, and exact-SHA handover. Re-sequence migration collisions before integration. Scope must never weaken owner succession, RLS, or app_runtime least privilege.
+
+
+## Consolidated WP-03 candidate — 29 November 2026
+
+Base delivery SHA: `55deb5c00639aab42607decada2fd5dae2647c11`. Candidate branch: `work/wp03-enterprise-org-migration-train-2026-11-29`.
+
+**Current migration order:**
+- `2026_11_29_000033_create_organization_structure_masters.php`
+- `2026_11_29_000034_create_platform_operator_grant_lifecycle.php`
+- `2026_11_29_000035_secure_tenant_access_scope_mutations.php`
+- `2026_11_29_000036_isolate_identity_control_functions.php`
+
+**Current implementation paths:** organization API/controller/service; platform administration and operator-grant controllers/services; scoped-access controller/service and four registered tenant member access-scope routes; organization Angular workbench; platform tenant/operator Angular workbenches; isolated PostgreSQL `pgsql_control` connection; Docker/CI role bootstrap; feature and component tests.
+
+**Security rule:** `app_control` is a separate non-superuser, non-CREATEROLE, non-BYPASSRLS role. It receives schema USAGE and EXECUTE only on explicitly granted fixed-search-path SECURITY DEFINER APIs; it gets no direct table DML. `app_runtime` has no execute on privileged operator/scope mutation functions. No platform operator identity is seeded. `SCOPED` domain authorization remains fail-closed until concrete target-resource scope checks are implemented.
+
+A new PostgreSQL test seeds 126 records in each organization list, checks both pages and checks page disjointness. This is pending consolidated exact-SHA CI. Previous candidate PR run results are not claimed as current passes. Migration 000032 remains unchanged.

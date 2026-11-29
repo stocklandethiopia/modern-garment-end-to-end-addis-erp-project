@@ -230,3 +230,22 @@ PR #38 head `a2a4eb1cf6390cca98488bba40ac31154bf411b6` passed all three exact-he
 The actual schema catalog reported 134 tables, 1,943 columns, 2,595 constraints, 509 indexes and 456 foreign-key relationships. Exactly 130 tables had RLS enabled and forced. The four non-forced tables were `migrations`, `users`, `password_reset_tokens` and `personal_access_tokens`. The exporter now exposes the explicit unprotected-table names in its JSON summary, and the PostgreSQL integration test pins the expected list. The global identity/recovery/token tables are tracked as review-required boundaries rather than silently treated as approved exclusions.
 
 The verified combined-workflow artifact was `postgresql-schema-catalog-ad816309b30f2ec05e3adbb3f69dde70b458d4e7` (artifact ID `15307072316`); the combined candidate artifact ID was `15307730043`. CAP-004 schema-evidence foundation is implemented; full requirement-to-service/API/Angular/events/tests/runbook mapping and identity-table security disposition remain open work.
+
+
+## 29 November 2026 — WP-03 consolidated build on fresh canonical base
+
+**Working branch:** `work/wp03-enterprise-org-migration-train-2026-11-29`  
+**Canonical starting SHA:** `55deb5c00639aab42607decada2fd5dae2647c11`  
+**Migration train:** `000033` organization masters → `000034` platform operator lifecycle → `000035` tenant scope mutation controls → `000036` app_control function isolation. Existing `000032` remains unchanged.
+
+Build actions completed on the candidate branch:
+- Ported four tenant-owned organization masters and Laravel API/controller/service.
+- Registered all eight organization endpoints and four tenant access-scope endpoints within auth/token/tenant-context middleware.
+- Ported platform operator request/independent approval/revocation APIs and tenant lifecycle/entitlement services.
+- Ported Angular organization, platform-tenant and platform-operator workbenches; connected route/navigation and platform context handling.
+- Added `pgsql_control` connection, local Docker role bootstrap and ERP/combined-WP CI setup for the separate app_control login.
+- Added the 126-record pagination regression across all four organization registers.
+- Added regression tests for control-role privilege isolation, scope mutations and operator lifecycle.
+- Updated the WP-03 path map, acceptance matrix, security bootstrap runbook and migration collision disposition.
+
+**Pending acceptance:** exact-head PHP style/syntax, clean PostgreSQL 18 migrations, forced RLS on new org tables, all Laravel tests, Angular tests/build, governance/source verification, PR review and post-merge delivery CI. No previous PR #13/#29 pass is reused for this merged candidate. Operator real-user bootstrap, SSO/MFA, legal hold/retention/export/recovery and concrete record-level SCOPED authorization remain open.
