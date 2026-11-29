@@ -1664,8 +1664,27 @@ class BrandRangeWorkflowTest extends TestCase
 
         $this->actAsOwner();
         $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/enterprise/members/'.$this->approverId.'/access-scopes', [
+                'scope_type' => 'BRAND',
+                'scope_id' => $range['brand_id'],
+                'permission_code' => 'APPROVE',
+                'grant_reason' => 'Independent range-freeze approval for the assigned brand.',
+            ])
+            ->assertCreated();
+        $this->withHeaders($this->tenantHeader())
+            ->postJson('/api/v1/enterprise/members/'.$this->approverId.'/access-scopes', [
+                'scope_type' => 'MARKET',
+                'scope_code' => 'Ethiopia',
+                'permission_code' => 'APPROVE',
+                'grant_reason' => 'Independent range-freeze approval for the assigned market.',
+            ])
+            ->assertCreated();
+
+        $this->actAsApprover();
+        $this->withHeaders($this->tenantHeader())
             ->postJson('/api/v1/product/range-plans/'.$range['range_plan_id'].'/freeze', [])
             ->assertOk();
+        $this->actAsOwner();
         $assortment = $this->withHeaders($this->tenantHeader())
             ->postJson('/api/v1/product/assortment-plans', [
                 'range_plan_id' => $range['range_plan_id'],
