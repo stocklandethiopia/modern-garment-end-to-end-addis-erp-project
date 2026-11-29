@@ -5,7 +5,7 @@ $pgsql = [
     'url' => env('DB_URL'),
     'host' => env('DB_HOST'),
     'port' => env('DB_PORT', '5432'),
-    'database' => env('DB_DATABASE', 'garment_erp'),
+    'database' => env('DB_DATABASE'),
     'charset' => 'utf8',
     'prefix' => '',
     'prefix_indexes' => true,
@@ -23,6 +23,14 @@ return [
         'pgsql_migrator' => array_merge($pgsql, [
             'username' => env('MIGRATION_DB_USERNAME', 'erp_migrator'),
             'password' => env('MIGRATION_DB_PASSWORD', ''),
+        ]),
+        // A separate, narrowly privileged connection for SECURITY DEFINER APIs.
+        // app_runtime deliberately cannot execute identity-sensitive mutation functions.
+        'pgsql_control' => array_merge($pgsql, [
+            // Do not inherit DB_URL credentials: the normal app URL may contain app_runtime.
+            'url' => env('CONTROL_DB_URL'),
+            'username' => env('CONTROL_DB_USERNAME', 'app_control'),
+            'password' => env('CONTROL_DB_PASSWORD', ''),
         ]),
     ],
     'migrations' => [
@@ -45,7 +53,7 @@ return [
         ],
         'cache' => [
             'url' => env('REDIS_URL'),
-            'host' => env('REDIS_HOST'),
+            'host' => env('REDIS_HOST', 'localhost'),
             'username' => env('REDIS_USERNAME'),
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
