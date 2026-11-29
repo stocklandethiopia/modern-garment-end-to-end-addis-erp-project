@@ -1,6 +1,6 @@
 # WP-16 — end-to-end verification, installer and release source map
 
-**Disposition:** CI and component verification are active; full product E2E, production-scale quality and release evidence are not complete.
+**Disposition:** executable Angular/Laravel CI, PostgreSQL 18 migrations/RLS, schema evidence and combined WP candidate assembly are exact-head verified. Full product E2E, migration upgrade/recovery, operational quality and signed release evidence remain active.
 
 ## Canonical source paths
 - Workflows: `.github/workflows/ci.yml`, `.github/workflows/wp01-16-completion-verification.yml`.
@@ -20,3 +20,10 @@
 
 ## Remaining build / verification
 Exact final-SHA backend/frontend/API/E2E, migration upgrade/recovery, RLS adversarial, concurrency/race, idempotency/replay, security/dependency/secret/container, accessibility, performance/load/soak, backup/restore/PITR/DR, installer reproducibility, staging/UAT, rollback and monitoring. Record artifacts and hashes. A green component workflow is not full ERP release approval.
+
+
+## Current exact-head verification and release execution — 29 November 2026
+
+PR #39 candidate `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) and combined WP-00–WP-16 [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375); all five combined jobs passed, including candidate assembly. Exact-head evidence: 153 backend tests / 1,827 assertions; 40 Angular tests across 12 files and production build; PHP Pint 160 files; clean PostgreSQL 18.7 migrations; schema/RLS inventory 138 tables / 1,997 columns / 2,679 constraints / 528 indexes / 475 FK relationships / 134 forced-RLS tenant/domain tables. Candidate artifact ID `15310663925`; schema catalog artifact ID `15311272513`.
+
+Next WP-16 actions: upgrade rehearsal from the 000032 baseline through 000041, forward recovery and backup/restore/PITR/DR, portable reproducible installer, non-root images, SBOM/provenance/signature, E2E-001–008 and Miret journeys, concurrency/soak/load, adversarial tenant/security, accessibility, staging/UAT and monitoring/rollback. A GitHub Release must be created only from a tag whose manifest validates AT-REL-001–012 on that exact commit with required accountable approvals. Current CI evidence is candidate/component evidence, not completion of those release gates.

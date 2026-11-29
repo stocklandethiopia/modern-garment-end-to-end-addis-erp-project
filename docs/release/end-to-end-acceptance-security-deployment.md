@@ -1,16 +1,16 @@
 # WP-16 — End-to-End Acceptance, Security, Reliability, Build, Deployment and Rollback
 
 **Package:** WP-16  
-**Status:** RELEASE DESIGN COMPLETED — executable application verification is PENDING until the scaffold, CI and runtime are delivered and run  
+**Status:** APPLICATION / COMPONENT CI DELIVERED — full E2E, migration upgrade/recovery and signed release evidence remain in execution  
 **Scope:** Approved platform, code quality, security and deployment standards; acceptance journeys from WP-01; all domain packages WP-03–WP-15.
 
 ## 1. Purpose and release principle
 
 This package defines how the full ERP is verified, packaged, deployed and recovered. A release is not accepted because documentation exists or a frontend page loads. It must prove the complete critical business journeys, data integrity, tenant isolation, legal-rule safety, performance, backup/restore and operational readiness.
 
-**Truthful release status:** at the start of this execution the repository contained documentation only. WP-00–WP-15 have produced the approved delivery baseline/specifications; this does not prove an application was implemented. WP-16 therefore establishes two distinct outcomes:
+**Execution status:** the documentation-only baseline is historical. The repository now contains the Angular/Laravel application, executable PostgreSQL migrations/RLS controls, automated tests and CI. PR #39's exact-head candidate passed ERP CI #46263877381 and combined WP verification #46263877375, including 153 backend tests / 1,827 assertions and 40 Angular tests across 12 files. Component and combined-candidate verification exist; full E2E and production-release acceptance remain distinct outcomes:
 1. Release engineering and acceptance criteria are defined.
-2. Actual application build, test, deployment and production release remain unverified until executable code and workflow evidence exist.
+2. Component build/test and database-migration evidence now exists; E2E-001–008, migration upgrade/restore, adversarial security, accessibility, load/soak, staging/UAT, signed installer/image and required operator/legal approvals must still be executed and recorded.
 
 No production deployment or release claim can be made without a successful immutable artifact, authorized operator, environment evidence and operational sign-off.
 
@@ -201,7 +201,7 @@ A GitHub merge, tag or successful CI job is not itself permission for live produ
 
 **Completed:** environment separation, CI gates, test pyramid, E2E acceptance, security verification, performance/SLO method, backup/restore, migration safety, observability/incident process, immutable release and rollback procedures, release evidence model and 12 go/no-go criteria.
 
-**Current actual status:** The package is a release engineering standard. No application source scaffold, executable migrations, test suite, CI pipeline, image artifact or deployment has yet been proven on this branch at the point this specification is authored. Therefore the product is NOT RELEASED and NOT RUNNABLE based solely on documentation. The implementation programme must now create the application and obtain actual build/test evidence.
+**Current execution record — 29 November 2026:** executable application source, PostgreSQL migrations/RLS, tests, CI and combined candidate assembly exist. PR #39 candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) and combined WP verification [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375): 153 backend tests / 1,827 assertions; 40 Angular tests across 12 files; production frontend build; PHP Pint 160 files; clean PostgreSQL 18.7 migrations and forced-RLS inventory. Candidate archive 15310663925. The release process still requires AT-REL-001–012 evidence on the same exact tag SHA, migration upgrade/recovery, full E2E, staging/UAT, signed supply-chain artefacts and required accountable approvals.
 
 **Human-only gates:** production deployment, real customer data load, statutory rule activation, real payroll/banking/payment/customs execution, destructive production migrations and acceptance of legal interpretation require accountable customer/operator/professional actions. Continue all safe source, code, CI and staging work without those live actions.
 
@@ -212,3 +212,8 @@ A GitHub merge, tag or successful CI job is not itself permission for live produ
 The Miret contract in docs/product/miret-system-operating-model.md adds five exact-head acceptance journeys to the existing E2E suite: (1) initiative-to-product passport-to-sale/return identity and genealogy; (2) incoming and inline quality holds, rework and independent reinspection; (3) monthly capacity/MPS-to-daily-line-to-hourly-output reconciliation against effective SAM; (4) role/task-specific agent capability with permission, idempotency and human-approval tests; and (5) customer/branch/store feedback linked to product/CAPA/next initiative.
 
 These are required acceptance coverage, not a PASS assertion. WP-16 must link each journey to an automated test, owner/UAT evidence, source commit and exact workflow result. Factory calibration, customer-specific standards, local professional sign-off and production deployment remain separate gates.
+
+
+## 16. Release-evidence execution control
+
+The controlled release workflow must consume an immutable release-evidence manifest bound to the exact tag commit. Each AT-REL-001–012 criterion requires an explicit PASS, exact verifying SHA, durable workflow/artifact references and any required accountable reviewer evidence. Current exact-head CI supports component/CI acceptance only; it does not imply E2E journeys, adversarial isolation, concurrency, statutory approval, security closure, load/soak, verified restore, migration upgrade/recovery, staging/UAT or human-only approvals. A tag and GitHub Release may be created only after every required manifest entry validates. Production deployment and live statutory/customer operations remain explicit approval boundaries.
