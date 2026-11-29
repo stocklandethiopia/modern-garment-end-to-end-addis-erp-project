@@ -2,8 +2,8 @@
 
 namespace App\Services\Finance;
 
-use App\Services\Payroll\EthiopiaPayrollCalculator;
 use App\Services\Integration\DocumentIntegrationService;
+use App\Services\Payroll\EthiopiaPayrollCalculator;
 use App\Services\Support\DecimalQuantity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -470,7 +470,6 @@ class FinanceControlService
      * Recompute every line's evidence hash, check the embedded calculation
      * against the stored amounts, and freeze exact run control totals.
      *
-     * @param object $run
      * @return array<string, mixed>
      */
     private function calculatePayrollControlTotals(string $tenantId, string $runId, object $run): array
@@ -594,7 +593,7 @@ class FinanceControlService
      * Canonicalize payroll evidence before persistence so the stored digest is
      * stable for equivalent JSON payloads regardless of associative key order.
      *
-     * @param array<string, mixed> $value
+     * @param  array<string, mixed>  $value
      * @return array<string, mixed>
      */
     private function canonicalizePayrollEvidence(array $value): array

@@ -177,5 +177,4 @@ SQL);
             self::assertFalse((bool) $privileges->{$column}, "app_runtime has an unexpected update/delete privilege: {$column}.");
         }
     }
-
 }

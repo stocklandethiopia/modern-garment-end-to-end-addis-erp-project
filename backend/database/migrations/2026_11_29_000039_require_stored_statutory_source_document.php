@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -11,7 +13,7 @@ return new class extends Migration
             throw new RuntimeException('Statutory source evidence requires PostgreSQL.');
         }
 
-        DB::statement("ALTER TABLE statutory_rule_versions ADD COLUMN source_document_reference uuid");
+        DB::statement('ALTER TABLE statutory_rule_versions ADD COLUMN source_document_reference uuid');
 
         DB::statement(<<<'SQL'
 ALTER TABLE statutory_rule_versions

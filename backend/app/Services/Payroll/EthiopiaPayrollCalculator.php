@@ -23,9 +23,9 @@ final class EthiopiaPayrollCalculator
      * The method does not attest that the supplied legal interpretation is
      * approved or suitable for a live payroll run.
      *
-     * @param array<string, mixed> $input
-     * @param array<string, mixed> $incomeTaxRule
-     * @param array<string, mixed> $pensionRule
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $incomeTaxRule
+     * @param  array<string, mixed>  $pensionRule
      * @return array<string, mixed>
      */
     public function calculateCandidate(array $input, array $incomeTaxRule, array $pensionRule): array
@@ -36,7 +36,7 @@ final class EthiopiaPayrollCalculator
     /**
      * Calculate a payroll draft line using the rule records frozen on the run.
      *
-     * @param array<string, mixed> $input
+     * @param  array<string, mixed>  $input
      * @param array<int, array<string, mixed>> $ruleRecords
      * @return array<string, mixed>
      */
@@ -111,9 +111,9 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param array<string, mixed> $input
-     * @param array<string, mixed> $incomeTaxRule
-     * @param array<string, mixed> $pensionRule
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $incomeTaxRule
+     * @param  array<string, mixed>  $pensionRule
      * @return array<string, mixed>
      */
     private function calculate(
@@ -324,7 +324,7 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param array<string, mixed> $record
+     * @param  array<string, mixed>  $record
      */
     private function assertApprovedRuleRecord(
         array $record,
@@ -377,7 +377,7 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param array<string, mixed> $record
+     * @param  array<string, mixed>  $record
      * @return array<string, mixed>
      */
     private function decodeRulePayload(array $record): array
@@ -395,7 +395,6 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param mixed $evidence
      */
     private function assertComponentEvidence(
         mixed $evidence,
@@ -423,7 +422,6 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param mixed $rationale
      */
     private function assertPensionableSalaryRationale(
         mixed $rationale,
@@ -451,7 +449,7 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param array<string, mixed> $decision
+     * @param  array<string, mixed>  $decision
      */
     private function assertIndependentDecision(array $decision, ?string $preparedBy, string $field): void
     {
@@ -473,7 +471,6 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param mixed $items
      */
     private function authorizedDeductions(mixed $items, bool $requireApproved, ?string $preparedBy): int
     {
@@ -568,7 +565,6 @@ final class EthiopiaPayrollCalculator
     /**
      * Each supporting Ethiopian instrument is stored as reviewed source evidence.
      *
-     * @param mixed $sources
      */
     private function assertSupportingSources(mixed $sources, string $preparedBy, string $domain): void
     {
@@ -610,7 +606,7 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param array<string, mixed> $record
+     * @param  array<string, mixed>  $record
      * @return array<string, mixed>
      */
     private function sourceRecordSnapshot(array $record): array
@@ -739,7 +735,7 @@ final class EthiopiaPayrollCalculator
     }
 
     /**
-     * @param array<mixed> $value
+     * @param  array<mixed>  $value
      * @return array<mixed>
      */
     private function canonicalize(array $value): array
