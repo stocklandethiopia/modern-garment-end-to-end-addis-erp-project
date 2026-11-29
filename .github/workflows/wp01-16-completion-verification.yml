@@ -262,6 +262,13 @@ jobs:
       - name: Verify R3-to-GAR semantic crosswalk
         run: node scripts/verify-wp01-r3-gar-crosswalk.mjs
 
+      - name: Test and validate CAP-002 semantic dispositions
+        env:
+          WP01_R3_ROOT: /tmp/wp01-r3-source/wp01-r2-release/package
+        run: |
+          node --test tests/wp01-r3-gar-semantic-review.test.mjs
+          node scripts/verify-wp01-r3-gar-semantic-review.mjs
+
       - name: Bundle exact CAP-002 semantic source evidence
         shell: bash
         env:
@@ -278,8 +285,20 @@ jobs:
           cp docs/requirements/wp01-r3-gar-crosswalk-2026-11-28.tsv.gz "$bundle/"
           cp docs/requirements/wp01-r3-gar-crosswalk-method-2026-11-28.md "$bundle/"
           cp work-packages/wp-01-requirements-traceability/README.md "$bundle/"
+          cp docs/requirements/wp01-r3-gar-semantic-review-2026-11-29.csv.gz "$bundle/"
+          cp docs/requirements/wp01-r3-requirement-dispositions-2026-11-29.csv.gz "$bundle/"
+          cp docs/requirements/wp01-legacy-gar-requirement-dispositions-2026-11-29.csv.gz "$bundle/"
+          cp docs/requirements/wp01-r3-additions-disposition-2026-11-29.csv.gz "$bundle/"
+          cp docs/requirements/wp01-r3-gar-semantic-review-summary-2026-11-29.json "$bundle/"
+          cp docs/requirements/wp01-r3-gar-semantic-review-method-2026-11-29.md "$bundle/"
+          cp scripts/verify-wp01-r3-gar-semantic-review.mjs "$bundle/"
+          cp tests/wp01-r3-gar-semantic-review.test.mjs "$bundle/"
+          gunzip -c "$bundle/wp01-r3-gar-semantic-review-2026-11-29.csv.gz" > "$bundle/wp01-r3-gar-semantic-review-2026-11-29.csv"
+          gunzip -c "$bundle/wp01-r3-requirement-dispositions-2026-11-29.csv.gz" > "$bundle/wp01-r3-requirement-dispositions-2026-11-29.csv"
+          gunzip -c "$bundle/wp01-legacy-gar-requirement-dispositions-2026-11-29.csv.gz" > "$bundle/wp01-legacy-gar-requirement-dispositions-2026-11-29.csv"
+          gunzip -c "$bundle/wp01-r3-additions-disposition-2026-11-29.csv.gz" > "$bundle/wp01-r3-additions-disposition-2026-11-29.csv"
           cd "$bundle"
-          sha256sum WP01_R3_SOURCE_2026-11-26.tar.xz canonical-requirements.json canonical-requirements.csv requirements-traceability.md wp01-r3-gar-crosswalk-2026-11-28.tsv.gz wp01-r3-gar-crosswalk-method-2026-11-28.md README.md > SOURCE-SHA256SUMS.txt
+          sha256sum WP01_R3_SOURCE_2026-11-26.tar.xz canonical-requirements.json canonical-requirements.csv requirements-traceability.md wp01-r3-gar-crosswalk-2026-11-28.tsv.gz wp01-r3-gar-crosswalk-method-2026-11-28.md README.md wp01-r3-gar-semantic-review-2026-11-29.csv.gz wp01-r3-gar-semantic-review-2026-11-29.csv wp01-r3-requirement-dispositions-2026-11-29.csv.gz wp01-r3-requirement-dispositions-2026-11-29.csv wp01-legacy-gar-requirement-dispositions-2026-11-29.csv.gz wp01-legacy-gar-requirement-dispositions-2026-11-29.csv wp01-r3-additions-disposition-2026-11-29.csv.gz wp01-r3-additions-disposition-2026-11-29.csv wp01-r3-gar-semantic-review-summary-2026-11-29.json wp01-r3-gar-semantic-review-method-2026-11-29.md verify-wp01-r3-gar-semantic-review.mjs wp01-r3-gar-semantic-review.test.mjs > SOURCE-SHA256SUMS.txt
           sha256sum --check SOURCE-SHA256SUMS.txt
           printf 'CI checkout commit: %s\n' "$GITHUB_SHA" > SOURCE-MANIFEST.txt
           printf 'Exact PR head commit: %s\n' "$PR_HEAD_SHA" >> SOURCE-MANIFEST.txt

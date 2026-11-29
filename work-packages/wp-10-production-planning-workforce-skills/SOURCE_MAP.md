@@ -16,3 +16,10 @@
 
 ## Remaining build / verification
 Connect approved WP-06 methods to factory/department/line/shift/hour targets; skill/qualification matrix and certification; deployment eligibility; attendance/leave/overtime controls; production actuals; downtime/reason codes; efficiency and bottleneck analysis; training/improvement loops; fair-work and safety constraints. Test capacity calculations, approval/version snapshots, under/over target exceptions, missing skills and no target derivation from unapproved SAM.
+
+
+## WP-01 semantic closeout task mapping — 29 November 2026
+
+- `PROD-WP10-005` is the existing implementation task for legacy requirement `GAR-OPS-007`: daily huddles, 5S, Kaizen, suggestions, root-cause/countermeasure and measured effectiveness.
+- `PROD-WP10-007` is added for canonical requirement `PER-001`: individual goals, appraisals, feedback, coaching, development plans, succession readiness and engagement. It preserves employee privacy, purpose limitation, right to respond/appeal and separation from incentive/payment decisions.
+- The false proposed association between these records is rejected. Neither requirement is retired or merged; implementation and acceptance remain open.

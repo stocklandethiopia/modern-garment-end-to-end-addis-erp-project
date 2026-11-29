@@ -45,3 +45,8 @@ PR #34 implemented and integrated the WP-00 governance register and mandatory CI
 ## CAP-003 final governance handover — PR #35 merged — 29 November 2026
 
 PR #35 exact handover head `93a3251c508b6d429b4a4609c043548dbc244854` merged into canonical delivery at `3f647c6936e335fa4dc42c47f288370f5910fb33`; tested and merge trees are identical (`7636241306cff9cfb8106e5ca775cefffbe2750e`). ERP #46164703050, combined WP #46164703040 and dedicated WP-01 source verification #46164703071 all passed. The WP-00 gate passed 6/6 validator tests; WP-01 source verification passed 20/20 tests and 17/17 strict audits. The structural graph remains only provisional: all 231 R3↔GAR associations are still `DRAFT_REVIEW_REQUIRED`, the 128 R3 implementation statuses remain `not_started`, and CAP-004 is held until every association receives requirement-level semantic review.
+
+
+## CAP-002 semantic/identity reconciliation closeout — 29 November 2026
+
+All 231 candidate R3↔GAR associations have been dispositioned against the pinned full source statements: 230 supported scope/dependency associations and one rejected false link (`PER-001` → `GAR-OPS-007`). The rejected link is not replaced by a fabricated equivalence. PER-001 remains an R3-only requirement mapped to approved execution task `PROD-WP10-007`; GAR-OPS-007 remains a legacy-only requirement mapped to existing approved task `PROD-WP10-005`. The two R3 additions PLT-002 and DWR-006 remain explicit. All 128 R3 and 120 GAR IDs are preserved, and the 128 R3 implementation statuses remain `not_started`. CAP-002 semantic/identity reconciliation is complete; CAP-004 remains open for task-to-actual-source, migration/schema, API, UI, event, test, evidence and runbook traceability.

@@ -315,6 +315,9 @@ Every task that creates or changes executable source must satisfy all applicable
 - [ ] **PROD-WP10-006 — Incentive governance and factory UAT.** Build optional transparent, effective-dated incentive simulation and approval with accepted-output, quality, safety, fairness, wage and appeal controls; hand off approved result to WP-14/WP-13.
   - **Acceptance:** no unsafe/defective/skipped-QC output earns an incentive contrary to policy; factory scenarios reconcile hourly data, labour and quality.
 
+- [ ] **PROD-WP10-007 — Individual performance, coaching and succession.** Deliver the PER-001 workforce capability lifecycle for role-scoped goals, scheduled/check-in appraisals, feedback, coaching, individual development plans, succession readiness and employee engagement; preserve separation from safety/health case records and from incentive/payment decisions.
+  - **Acceptance:** employee, manager, HR and authorized successor roles see only permitted records; employees can view their own decisions and provide response/appeal; sensitive succession and engagement data are purpose-limited, audited and retained under policy; no automated punitive, discriminatory or surveillance-based ranking is introduced; changes are effective-dated and decision history is reproducible.
+
 **Exit:** daily factory plans and performance are measurable, explainable, safe and tied to actual accepted execution.
 
 ---
