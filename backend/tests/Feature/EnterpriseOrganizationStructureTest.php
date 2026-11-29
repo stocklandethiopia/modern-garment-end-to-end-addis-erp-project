@@ -699,7 +699,6 @@ class EnterpriseOrganizationStructureTest extends TestCase
         ])->assertCreated();
     }
 
-
     public function test_organization_registers_paginate_126_records_per_register(): void
     {
         $admin = DB::connection('pgsql_test_admin');

@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Agents\AgentGovernanceController;
 use App\Http\Controllers\Distribution\FinishedGoodsController;
-use App\Http\Controllers\Enterprise\EnterpriseOrganizationController;
 use App\Http\Controllers\Enterprise\AccessScopeController;
+use App\Http\Controllers\Enterprise\EnterpriseOrganizationController;
 use App\Http\Controllers\Enterprise\PlatformAdministrationController;
 use App\Http\Controllers\Enterprise\PlatformOperatorGrantController;
 use App\Http\Controllers\Enterprise\TenantDomainRoleAssignmentController;
