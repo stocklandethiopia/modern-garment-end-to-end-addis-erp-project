@@ -35,7 +35,7 @@ class ScopedAccessService
     public function assertTenantWideMode(string $tenantId, string $userId, string $operation): void
     {
         abort_unless(
-            !$this->isScoped($tenantId, $userId),
+            ! $this->isScoped($tenantId, $userId),
             403,
             "A tenant-wide access profile is required for {$operation}; a resource scope cannot authorize creation of an unbound master.",
         );

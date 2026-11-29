@@ -1696,5 +1696,4 @@ class BrandRangeWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.data');
     }
-
 }
