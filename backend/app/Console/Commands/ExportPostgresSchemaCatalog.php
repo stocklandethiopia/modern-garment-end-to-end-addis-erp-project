@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use JsonException;
+use RuntimeException;
 use Throwable;
 
 final class ExportPostgresSchemaCatalog extends Command
@@ -378,7 +379,7 @@ final class ExportPostgresSchemaCatalog extends Command
         $handle = @fopen($path, 'xb');
 
         if ($handle === false) {
-            throw new \\RuntimeException('The catalog output file could not be created. Choose a new writable path.');
+            throw new RuntimeException('The catalog output file could not be created. Choose a new writable path.');
         }
 
         $contents = $json.PHP_EOL;
@@ -390,14 +391,14 @@ final class ExportPostgresSchemaCatalog extends Command
                 $count = fwrite($handle, substr($contents, $written));
 
                 if ($count === false || $count === 0) {
-                    throw new \\RuntimeException('The catalog output file could not be written completely.');
+                    throw new RuntimeException('The catalog output file could not be written completely.');
                 }
 
                 $written += $count;
             }
 
             if (! fflush($handle)) {
-                throw new \\RuntimeException('The catalog output file could not be flushed.');
+                throw new RuntimeException('The catalog output file could not be flushed.');
             }
         } catch (Throwable $exception) {
             fclose($handle);
