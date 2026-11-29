@@ -8,9 +8,9 @@
 
 | Metric | Value |
 |---|---:|
-| Tables / columns | 138 / 1,995 |
-| Constraints / indexes | 2,676 / 528 |
-| Foreign-key relationships | 474 |
+| Tables / columns | 138 / 1,997 |
+| Constraints / indexes | 2,679 / 528 |
+| Foreign-key relationships | 475 |
 | RLS enabled and forced | 134 tables |
 | No RLS / FORCE RLS | 4 tables |
 
@@ -114,3 +114,8 @@ The companion CSV contains all 138 physical relations and primary WP navigation 
 ## Controlled schema baseline refresh after WP-11 migration 000038
 
 Exact migration train on the current corrective-action branch now includes `2026_11_29_000038_repair_quality_inspection_review_state.php`. This adds the submitted-result snapshot column and replaces one prior constraint while preserving the same 138-table inventory. The PostgreSQL 18 catalog produced during exact-head run #46262597902 recorded 1,995 columns and 2,676 constraints (528 indexes, 474 foreign keys, 134 forced-RLS tables). The table-inventory gate is refreshed to those observed totals; it still fails on any subsequent unreviewed table/metric/RLS drift. The previous 1,994-column / 2,677-constraint values are the pre-000038 baseline, not a current expected value.
+
+
+## Controlled schema baseline refresh after WP-14 evidence migrations 000039–000041
+
+The current controlled migration train now includes 000039 (stored statutory source-document reference), 000040 (payroll line evidence hash) and 000041 (payroll run-line immutability). The exact PostgreSQL 18 catalog on the resulting clean migration run recorded **138 tables, 1,997 columns, 2,679 constraints, 528 indexes and 475 foreign-key relationships**; 134 tables remain RLS-enabled and forced. Relative to the immediately prior 000038 baseline (138 / 1,995 / 2,676 / 528 / 474), this train adds two columns, three constraints and one foreign-key relationship, without changing the physical table set or the approved RLS boundary. The CI validator is refreshed to these exact observed totals; no migration or RLS gate is removed.
