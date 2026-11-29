@@ -249,3 +249,10 @@ Build actions completed on the candidate branch:
 - Updated the WP-03 path map, acceptance matrix, security bootstrap runbook and migration collision disposition.
 
 **Pending acceptance:** exact-head PHP style/syntax, clean PostgreSQL 18 migrations, forced RLS on new org tables, all Laravel tests, Angular tests/build, governance/source verification, PR review and post-merge delivery CI. No previous PR #13/#29 pass is reused for this merged candidate. Operator real-user bootstrap, SSO/MFA, legal hold/retention/export/recovery and concrete record-level SCOPED authorization remain open.
+
+
+## 29 November 2026 — WP-03 migration-train candidate verification
+
+PR #39 remains draft/unmerged. Source head `0b331c7a1d3103b01180baf28756bcbec9b1898a`; tested pull-request merge candidate `af24422cdba6c17ad5ab33b07323c91d9e59988f`; base `55deb5c00639aab42607decada2fd5dae2647c11`. ERP CI #46256648275 PASS; combined WP #46256648283 all five jobs PASS. Backend 126 tests / 1,418 assertions; Angular 40 tests / 12 files and production build PASS. Exact CI schema: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 foreign-key relationships; 134 forced-RLS tables. Four non-forced tables: migrations, users, password_reset_tokens and personal_access_tokens. WP-01 source preserved 128 R3 / 120 legacy GAR / 231 semantic dispositions; all R3 implementation statuses remain not_started. Combined artifact ID 15308540179, SHA-256 9ecb4f81c8e89154c54e9d6fa4620da0317c43146517d587c5109dfb51d57c5d.
+
+**Disposition:** candidate exact-CI PASS; WP-03 PARTIAL / OPEN. CAP-030 remains open pending delivery integration, upgrade/recovery proof and other migration-candidate reconciliation.

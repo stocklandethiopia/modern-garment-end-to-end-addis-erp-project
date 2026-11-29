@@ -1,6 +1,6 @@
 # WP-03 — enterprise SaaS, identity, organization and authorization source map
 
-**Disposition:** substantial canonical foundation exists; platform operator, scoped-access hardening and organization-structure candidates remain unmerged and must be reconciled before promotion.
+**Disposition:** substantial canonical foundation exists. Consolidated PR #39 candidate is exact-head CI-verified and remains draft/unmerged; full WP-03 acceptance is open.
 
 ## Canonical source paths on delivery
 - Controllers: `backend/app/Http/Controllers/Enterprise/{TenantController,TenantMembershipController,TenantInvitationController,TenantOwnershipController,LegalEntityController,BusinessSiteController,InventoryLocationController,TenantDomainRoleAssignmentController,AccessScopeController,PlatformAdministrationController}.php`
@@ -38,3 +38,8 @@ Base delivery SHA: `55deb5c00639aab42607decada2fd5dae2647c11`. Candidate branch:
 **Security rule:** `app_control` is a separate non-superuser, non-CREATEROLE, non-BYPASSRLS role. It receives schema USAGE and EXECUTE only on explicitly granted fixed-search-path SECURITY DEFINER APIs; it gets no direct table DML. `app_runtime` has no execute on privileged operator/scope mutation functions. No platform operator identity is seeded. `SCOPED` domain authorization remains fail-closed until concrete target-resource scope checks are implemented.
 
 A new PostgreSQL test seeds 126 records in each organization list, checks both pages and checks page disjointness. This is pending consolidated exact-SHA CI. Previous candidate PR run results are not claimed as current passes. Migration 000032 remains unchanged.
+
+
+## Consolidated PR #39 exact verification — 29 November 2026
+
+Source head `0b331c7a1d3103b01180baf28756bcbec9b1898a`; tested merge candidate `af24422cdba6c17ad5ab33b07323c91d9e59988f`; base `55deb5c00639aab42607decada2fd5dae2647c11`. ERP CI #46256648275 and combined WP #46256648283 passed. Backend 126 tests / 1,418 assertions; Angular 40 tests / 12 files and production build passed; 126-record pagination regression ran. Schema catalog: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 FK relationships; 134 forced-RLS tables. Four non-forced tables are migrations, users, password_reset_tokens and personal_access_tokens; three global identity/recovery tables remain review-required. WP-03 acceptance remains PARTIAL: scoped target-resource enforcement, MFA/SSO, retention/legal hold/export/recovery, audit integrity, accessibility/browser/load/restore proof and real operator bootstrap remain open.

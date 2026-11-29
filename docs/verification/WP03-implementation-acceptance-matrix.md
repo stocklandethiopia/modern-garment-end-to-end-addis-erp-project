@@ -157,7 +157,7 @@ The fixed WP-00–WP-16 sequence remains in force. All other WP-03 rows above re
 
 **Candidate base:** canonical delivery `55deb5c00639aab42607decada2fd5dae2647c11`.  
 **Current candidate branch:** `work/wp03-enterprise-org-migration-train-2026-11-29`.  
-**Exact final-SHA verification:** PENDING; do not reuse old candidate PASS claims.
+**Exact candidate verification:** PR head `0b331c7a1d3103b01180baf28756bcbec9b1898a`; tested PR merge candidate `af24422cdba6c17ad5ab33b07323c91d9e59988f`; ERP CI #46256648275 and combined WP verification #46256648283 PASS. PR #39 remains unmerged/draft; this is candidate evidence, not WP-03 acceptance.
 
 ### Integrated source and migration map
 
@@ -172,7 +172,7 @@ The fixed WP-00–WP-16 sequence remains in force. All other WP-03 rows above re
 
 ### New scale regression
 
-`EnterpriseOrganizationStructureTest::test_organization_registers_paginate_126_records_per_register` creates 126 organizational units, 127 positions, 126 manager assignments and 126 reporting relations, then verifies page-one/page-two counts and no duplicate IDs across pages. The test is added; it remains unverified until the consolidated PostgreSQL test run completes. The older 3-record pagination test is retained for query/search and tenant-isolation behavior.
+`EnterpriseOrganizationStructureTest::test_organization_registers_paginate_126_records_per_register` creates 126 organizational units, 127 positions, 126 manager assignments and 126 reporting relations, then verifies page-one/page-two counts and no duplicate IDs across pages. PASS in the exact PR #39 PostgreSQL suite #46256648283; 126 tests / 1,418 assertions passed. The older 3-record pagination test is retained for query/search and tenant-isolation behavior.
 
 ### Current dispositions
 
@@ -185,3 +185,14 @@ The fixed WP-00–WP-16 sequence remains in force. All other WP-03 rows above re
 ### Re-sequenced migration train
 
 `000033` organization masters → `000034` platform operator grants → `000035` scoped-access mutation controls → `000036` app_control function isolation. The previously integrated `000032` migration is not edited. Payroll, agent/device and quality candidate migrations are not part of this WP-03 increment and require their own forward-only sequence allocations.
+
+
+## Exact candidate verification receipt — 29 November 2026
+
+- ERP CI #46256648275 PASS; combined WP verification #46256648283 all five jobs PASS.
+- Laravel/PostgreSQL 126 tests / 1,418 assertions; Angular 40 tests / 12 files and production build PASS.
+- Schema: 138 tables, 1,994 columns, 2,677 constraints, 528 indexes, 474 foreign keys; 134 tables have RLS enabled and forced.
+- WP-01 source: 128 R3 IDs, 120 legacy GAR IDs, 231 dispositions; all R3 implementation statuses remain not_started.
+- Combined review artifact ID 15308540179; ZIP SHA-256 9ecb4f81c8e89154c54e9d6fa4620da0317c43146517d587c5109dfb51d57c5d.
+
+Candidate checks are PASS; WP-03 remains PARTIAL / OPEN. No identity-table exception, statutory activation or production approval is inferred.
