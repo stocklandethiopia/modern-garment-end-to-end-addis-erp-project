@@ -8,12 +8,18 @@ use App\Http\Controllers\Controller;
 use App\Services\PlatformAdministrationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class PlatformAdministrationController extends Controller
 {
-    public function index(PlatformAdministrationService $platform): JsonResponse
+    public function context(Request $request, PlatformAdministrationService $platform): JsonResponse
     {
-        return response()->json(['data' => $platform->tenants()]);
+        return response()->json(['data' => ['roles' => $platform->currentOperatorRoles((string) $request->user()->getAuthIdentifier())]]);
+    }
+
+    public function index(Request $request, PlatformAdministrationService $platform): JsonResponse
+    {
+        return response()->json(['data' => $platform->tenants((string) $request->user()->getAuthIdentifier())]);
     }
 
     public function changeLifecycle(
@@ -21,13 +27,15 @@ class PlatformAdministrationController extends Controller
         string $tenantId,
         PlatformAdministrationService $platform,
     ): JsonResponse {
+        abort_unless(Str::isUuid($tenantId), 404);
+
         $data = $request->validate([
             'status' => ['required', 'string', 'in:ACTIVE,SUSPENDED,CLOSED'],
             'reason' => ['required', 'string', 'min:10', 'max:500'],
         ]);
 
         return response()->json([
-            'data' => $platform->changeTenantStatus($tenantId, $data['status'], trim($data['reason'])),
+            'data' => $platform->changeTenantStatus((string) $request->user()->getAuthIdentifier(), $tenantId, $data['status'], trim($data['reason'])),
         ]);
     }
 
@@ -36,6 +44,8 @@ class PlatformAdministrationController extends Controller
         string $tenantId,
         PlatformAdministrationService $platform,
     ): JsonResponse {
+        abort_unless(Str::isUuid($tenantId), 404);
+
         $data = $request->validate([
             'plan_code' => ['required', 'string', 'in:STARTER,BUSINESS,ENTERPRISE,CUSTOM'],
             'status' => ['required', 'string', 'in:ACTIVE,REVIEW_REQUIRED,SUSPENDED,EXPIRED'],
@@ -50,6 +60,7 @@ class PlatformAdministrationController extends Controller
 
         return response()->json([
             'data' => $platform->setTenantEntitlements(
+                (string) $request->user()->getAuthIdentifier(),
                 $tenantId,
                 $data['plan_code'],
                 $data['status'],
