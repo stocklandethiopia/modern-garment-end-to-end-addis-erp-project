@@ -561,7 +561,6 @@ final class EthiopiaPayrollCalculator
 
     /**
      * Each supporting Ethiopian instrument is stored as reviewed source evidence.
-     *
      */
     private function assertSupportingSources(mixed $sources, string $preparedBy, string $domain): void
     {
@@ -639,7 +638,7 @@ final class EthiopiaPayrollCalculator
 
     private function isDate(string $value): bool
     {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $date = \DateTimeImmutable::createFromFormat('! Y-m-d', $value);
 
         return $date !== false && $date->format('Y-m-d') === $value;
     }
