@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Sourcing;
 
 use App\Http\Controllers\Controller;
-use App\Services\Sourcing\SourcingService;
 use App\Services\ScopedAccessService;
+use App\Services\Sourcing\SourcingService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

@@ -423,9 +423,10 @@ class ScopedAccessMutationSecurityTest extends TestCase
             $scopes->assertDepartment($this->tenantId, $this->memberId, $departmentId, 'READ');
             $scopes->assertWarehouse($this->tenantId, $this->memberId, $warehouseId, 'READ');
             $scopes->assertChannel($this->tenantId, $this->memberId, 'WHOLESALE', 'READ');
-            $this->expectNotToPerformAssertions();
         } finally {
-            if ($runtime->transactionLevel() > 0) $runtime->rollBack();
+            if ($runtime->transactionLevel() > 0) {
+                $runtime->rollBack();
+            }
         }
 
         $otherTenantId = (string) Str::uuid();
@@ -455,6 +456,5 @@ class ScopedAccessMutationSecurityTest extends TestCase
                 'permission_code' => 'READ', 'grant_reason' => 'Attempt unsupported channel scope.',
             ])->assertUnprocessable();
     }
-
 
 }
