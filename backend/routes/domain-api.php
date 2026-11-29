@@ -3,6 +3,7 @@
 use App\Http\Controllers\Agents\AgentGovernanceController;
 use App\Http\Controllers\Distribution\FinishedGoodsController;
 use App\Http\Controllers\Enterprise\EnterpriseOrganizationController;
+use App\Http\Controllers\Enterprise\AccessScopeController;
 use App\Http\Controllers\Enterprise\EnterpriseOrganizationController;
 use App\Http\Controllers\Enterprise\PlatformAdministrationController;
 use App\Http\Controllers\Enterprise\TenantDomainRoleAssignmentController;
@@ -26,6 +27,10 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'identity.context
 
 Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context'])->prefix('v1')->group(function (): void {
     Route::prefix('enterprise')->group(function (): void {
+        Route::get('/members/{userId}/access-scopes', [AccessScopeController::class, 'index']);
+        Route::put('/members/{userId}/access-scope-mode', [AccessScopeController::class, 'setMode']);
+        Route::post('/members/{userId}/access-scopes', [AccessScopeController::class, 'grant']);
+        Route::post('/members/{userId}/access-scopes/{grantId}/revoke', [AccessScopeController::class, 'revoke']);
         Route::get('/organization-units', [EnterpriseOrganizationController::class, 'units']);
         Route::post('/organization-units', [EnterpriseOrganizationController::class, 'storeUnit']);
         Route::get('/organization-units/{unitId}/manager-assignments', [EnterpriseOrganizationController::class, 'managerAssignments']);
