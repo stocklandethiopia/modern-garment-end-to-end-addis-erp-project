@@ -112,7 +112,7 @@ jobs:
           MIGRATION_DB_USERNAME: erp_migrator
           MIGRATION_DB_PASSWORD: local-migrator-password
           APP_KEY: base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
-        run: ../scripts/verify-postgresql-upgrade.sh
+        run: bash ../scripts/verify-postgresql-upgrade.sh
 
       - name: Run migrations as the restricted migration role
         run: DB_CONNECTION=pgsql_migrator MIGRATION_DB_USERNAME=erp_migrator MIGRATION_DB_PASSWORD=local-migrator-password php artisan migrate:fresh --force
