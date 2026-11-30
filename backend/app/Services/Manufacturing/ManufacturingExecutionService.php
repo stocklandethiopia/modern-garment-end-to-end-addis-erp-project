@@ -9,6 +9,10 @@ use Illuminate\Validation\ValidationException;
 
 class ManufacturingExecutionService
 {
+    public function __construct(private readonly RouteConditionEvaluator $routeConditionEvaluator)
+    {
+    }
+
     public function createRouteVersion(string $tenantId, string $actorId, array $data): object
     {
         $id = (string) Str::uuid();
@@ -48,9 +52,10 @@ class ManufacturingExecutionService
                 if ($predecessor !== null && ($predecessor < 1 || $predecessor >= $stepNo)) {
                     throw ValidationException::withMessages(['predecessor_step_no' => 'A route dependency must reference an earlier step in this version.']);
                 }
-                if (($step['is_optional'] ?? false) && empty($step['condition_expression'])) {
-                    throw ValidationException::withMessages(['condition_expression' => 'Optional route steps require an explicit condition.']);
-                }
+                $this->routeConditionEvaluator->validateStepExpression(
+                    $step['condition_expression'] ?? null,
+                    (bool) ($step['is_optional'] ?? false)
+                );
                 if (($step['department_code'] ?? null) === 'SUBCONTRACT' && ! ($step['subcontract_allowed'] ?? false)) {
                     throw ValidationException::withMessages(['subcontract_allowed' => 'A subcontract step must explicitly enable subcontract execution.']);
                 }
@@ -140,35 +145,169 @@ class ManufacturingExecutionService
     public function createProductionOrder(string $tenantId, string $actorId, array $data): object
     {
         return DB::transaction(function () use ($tenantId, $actorId, $data): object {
-            $techPack = DB::table('tech_pack_versions')->where('tenant_id', $tenantId)->where('id', $data['tech_pack_version_id'])->first();
+            $techPack = DB::table('tech_pack_versions')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $data['tech_pack_version_id'])
+                ->first();
             if ($techPack === null || ! in_array($techPack->status, ['APPROVED', 'RELEASED'], true)) {
                 throw ValidationException::withMessages(['tech_pack_version_id' => 'Production requires an approved, released technical pack version.']);
             }
 
-            $route = DB::table('process_route_versions')->where('tenant_id', $tenantId)
+            $route = DB::table('process_route_versions')
+                ->where('tenant_id', $tenantId)
                 ->where('id', $data['route_version_id'])
                 ->where('style_id', $techPack->style_id)
                 ->where('style_revision_no', $techPack->style_revision_no)
                 ->where('status', 'APPROVED')
                 ->first();
-
             if ($route === null) {
                 throw ValidationException::withMessages(['route_version_id' => 'Production requires an approved route for the same style revision as the technical pack.']);
             }
 
-            $steps = DB::table('process_route_steps')->where('tenant_id', $tenantId)
-                ->where('route_version_id', $route->id)->orderBy('step_no')->get();
+            $site = DB::table('business_sites')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $data['site_id'])
+                ->where('legal_entity_id', $data['legal_entity_id'])
+                ->where('status', 'ACTIVE')
+                ->first();
+            if ($site === null) {
+                throw ValidationException::withMessages(['site_id' => 'Production requires an active site belonging to the selected legal entity.']);
+            }
 
+            $style = DB::table('styles')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $techPack->style_id)
+                ->first();
+            $revision = DB::table('style_revisions')
+                ->where('tenant_id', $tenantId)
+                ->where('style_id', $techPack->style_id)
+                ->where('revision_no', $techPack->style_revision_no)
+                ->first();
+            $bom = DB::table('style_bom_versions')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $techPack->bom_version_id)
+                ->where('style_id', $techPack->style_id)
+                ->where('style_revision_no', $techPack->style_revision_no)
+                ->first();
+
+            if ($style === null || $revision === null || $bom === null || $bom->status !== 'APPROVED') {
+                throw ValidationException::withMessages([
+                    'technical_context' => 'The approved technical pack must reference an approved BOM for the same style revision.',
+                ]);
+            }
+
+            $effectiveDate = $data['planned_start_date'] ?? now('Africa/Addis_Ababa')->toDateString();
+            if (($route->effective_from !== null && $effectiveDate < $route->effective_from)
+                || ($route->effective_to !== null && $effectiveDate > $route->effective_to)) {
+                throw ValidationException::withMessages([
+                    'route_version_id' => 'The approved route is not effective on the planned production start date.',
+                ]);
+            }
+
+            $materialDirection = json_decode(
+                (string) ($revision->material_direction ?? '{}'),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+            if (! is_array($materialDirection)) {
+                throw ValidationException::withMessages([
+                    'technical_context' => 'The approved style revision has invalid material-direction data.',
+                ]);
+            }
+
+            $componentTypes = DB::table('style_bom_lines')
+                ->where('tenant_id', $tenantId)
+                ->where('bom_version_id', $bom->id)
+                ->orderBy('component_type')
+                ->distinct()
+                ->pluck('component_type')
+                ->all();
+
+            $conditionContext = [
+                'style' => [
+                    'category_code' => $style->category_code,
+                ],
+                'style_revision' => [
+                    'silhouette' => $revision->silhouette,
+                    'construction_intent' => $revision->construction_intent,
+                    'material_direction' => $materialDirection,
+                ],
+                'bom' => [
+                    'component_types' => array_values($componentTypes),
+                ],
+                'site' => [
+                    'id' => $site->id,
+                    'site_type' => $site->site_type,
+                    'legal_entity_id' => $site->legal_entity_id,
+                    'country_code' => $site->country_code,
+                    'region' => $site->region,
+                    'city' => $site->city,
+                ],
+            ];
+
+            $steps = DB::table('process_route_steps')
+                ->where('tenant_id', $tenantId)
+                ->where('route_version_id', $route->id)
+                ->orderBy('step_no')
+                ->get();
             if ($steps->isEmpty()) {
                 throw ValidationException::withMessages(['route_version_id' => 'The approved route contains no released process steps.']);
             }
 
+            $evaluations = [];
+            foreach ($steps as $step) {
+                $conditionExpression = json_decode(
+                    (string) $step->condition_expression,
+                    true,
+                    512,
+                    JSON_THROW_ON_ERROR
+                );
+                if (! is_array($conditionExpression)) {
+                    throw ValidationException::withMessages([
+                        'route_version_id' => "Route step {$step->step_code} has an invalid condition expression.",
+                    ]);
+                }
+
+                $isOptional = (bool) $step->is_optional;
+                $this->routeConditionEvaluator->validateStepExpression(
+                    $conditionExpression === [] ? null : $conditionExpression,
+                    $isOptional
+                );
+
+                if ($conditionExpression === []) {
+                    $evidence = [
+                        'language_version' => 1,
+                        'kind' => 'UNCONDITIONAL',
+                        'matches' => true,
+                    ];
+                    $evidence['sha256'] = hash('sha256', json_encode($evidence, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+                    $evaluation = ['matches' => true, 'evidence' => $evidence];
+                    $decision = 'UNCONDITIONAL';
+                } else {
+                    $evaluation = $this->routeConditionEvaluator->evaluate($conditionExpression, $conditionContext);
+                    $decision = $evaluation['matches'] ? 'APPLICABLE' : 'NOT_APPLICABLE';
+                }
+
+                if (! $evaluation['matches'] && ! $isOptional) {
+                    throw ValidationException::withMessages([
+                        'route_version_id' => "Mandatory route step {$step->step_code} does not apply to the persisted product/site context.",
+                    ]);
+                }
+
+                $evaluations[$step->step_no] = [
+                    'decision' => $decision,
+                    'evidence' => $evaluation['evidence'],
+                ];
+            }
+
             $id = (string) Str::uuid();
+            $now = now();
             DB::table('production_orders')->insert([
                 'id' => $id,
                 'tenant_id' => $tenantId,
                 'legal_entity_id' => $data['legal_entity_id'],
-                'site_id' => $data['site_id'],
+                'site_id' => $site->id,
                 'order_code' => $data['order_code'],
                 'style_id' => $techPack->style_id,
                 'style_revision_no' => $techPack->style_revision_no,
@@ -180,13 +319,17 @@ class ManufacturingExecutionService
                 'planned_end_date' => $data['planned_end_date'] ?? null,
                 'status' => 'DRAFT',
                 'created_by' => $actorId,
-                'created_at' => now(),
-                'updated_at' => now(),
+                'created_at' => $now,
+                'updated_at' => $now,
             ]);
 
             foreach ($steps as $step) {
+                $evaluation = $evaluations[$step->step_no];
+                $notApplicable = $evaluation['decision'] === 'NOT_APPLICABLE';
+                $operationId = (string) Str::uuid();
+
                 DB::table('production_order_operations')->insert([
-                    'id' => (string) Str::uuid(),
+                    'id' => $operationId,
                     'tenant_id' => $tenantId,
                     'production_order_id' => $id,
                     'route_version_id' => $route->id,
@@ -198,10 +341,33 @@ class ManufacturingExecutionService
                     'planned_quantity' => $data['planned_quantity'],
                     'good_quantity' => 0,
                     'defective_quantity' => 0,
-                    'status' => 'QUEUED',
-                    'created_at' => now(),
-                    'updated_at' => now(),
+                    'status' => $notApplicable ? 'SKIPPED' : 'QUEUED',
+                    'condition_decision' => $evaluation['decision'],
+                    'condition_evidence' => json_encode($evaluation['evidence'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+                    'condition_evaluated_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
                 ]);
+
+                if ($notApplicable) {
+                    $evidenceHash = $evaluation['evidence']['sha256'];
+                    DB::table('production_execution_events')->insert([
+                        'id' => (string) Str::uuid(),
+                        'tenant_id' => $tenantId,
+                        'production_order_id' => $id,
+                        'operation_id' => $operationId,
+                        'event_type' => 'SKIP',
+                        'event_key' => 'route-condition-skip:'.$id.':'.$operationId,
+                        'good_quantity' => 0,
+                        'defective_quantity' => 0,
+                        'downtime_minutes' => 0,
+                        'reason_code' => 'CONDITION_NOT_MET',
+                        'reason_detail' => 'Optional route step was deterministically skipped. Condition evidence SHA-256: '.$evidenceHash,
+                        'recorded_by' => $actorId,
+                        'occurred_at' => $now,
+                        'created_at' => $now,
+                    ]);
+                }
             }
 
             return DB::table('production_orders')->where('tenant_id', $tenantId)->where('id', $id)->first();
@@ -220,9 +386,22 @@ class ManufacturingExecutionService
             if ($route === null || $route->status !== 'APPROVED' || $techPack === null || ! in_array($techPack->status, ['APPROVED', 'RELEASED'], true)) {
                 throw ValidationException::withMessages(['readiness' => 'Approved route and technical pack versions are required for production release.']);
             }
-            $operationCount = DB::table('production_order_operations')->where('tenant_id', $tenantId)->where('production_order_id', $orderId)->count();
+            $operationQuery = DB::table('production_order_operations')
+                ->where('tenant_id', $tenantId)
+                ->where('production_order_id', $orderId);
+            $operationCount = (clone $operationQuery)->count();
             if ($operationCount === 0) {
                 throw ValidationException::withMessages(['operations' => 'Production order contains no route operations.']);
+            }
+            if ((clone $operationQuery)->where('condition_decision', 'LEGACY_UNEVALUATED')->exists()) {
+                throw ValidationException::withMessages([
+                    'operations' => 'Production order route conditions have not been evaluated. Recreate the order from the approved route using the current evaluator.',
+                ]);
+            }
+            if ((clone $operationQuery)->whereNotIn('status', ['SKIPPED'])->doesntExist()) {
+                throw ValidationException::withMessages([
+                    'operations' => 'Every route operation was excluded by its condition; an empty production process cannot be released.',
+                ]);
             }
 
             DB::table('production_orders')->where('tenant_id', $tenantId)->where('id', $orderId)->update([
@@ -361,8 +540,10 @@ class ManufacturingExecutionService
                     'status' => 'COMPLETED', 'completed_at' => now(), 'updated_at' => now(),
                 ]);
             } elseif ($eventType === 'SKIP') {
-                if (! $routeStep->is_optional || ! in_array($operation->status, ['QUEUED', 'READY'], true)) {
-                    throw ValidationException::withMessages(['operation' => 'Only an optional queued operation can be skipped.']);
+                if (! $routeStep->is_optional
+                    || $operation->condition_decision === 'NOT_APPLICABLE'
+                    || ! in_array($operation->status, ['QUEUED', 'READY'], true)) {
+                    throw ValidationException::withMessages(['operation' => 'Only an applicable optional queued operation can be manually skipped.']);
                 }
                 if (trim((string) ($data['reason_code'] ?? '')) === '') {
                     throw ValidationException::withMessages(['reason_code' => 'Optional route skipping requires a reason.']);
