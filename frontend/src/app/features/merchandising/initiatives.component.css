@@ -38,3 +38,6 @@
 .condition-event{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #edf0f4}
 .condition-event strong,.condition-event small{font-size:8px;color:#64748b}
 @media(max-width:600px){.condition-heading{display:grid}.condition-form .form-actions{align-items:stretch;flex-direction:column}}
+
+
+.initiative-version-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
