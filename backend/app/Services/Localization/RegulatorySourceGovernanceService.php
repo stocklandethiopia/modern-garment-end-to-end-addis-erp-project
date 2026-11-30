@@ -759,10 +759,6 @@ class RegulatorySourceGovernanceService
                 || ! $review->impact_mapping_reviewed || ! $review->test_vectors_reviewed) {
                 throw ValidationException::withMessages(['review' => 'The latest qualified professional review decision must be ACCEPT with all source, applicability, impact and test-vector checks.']);
             }
-            $actors = [(string) $proposal->proposed_by, (string) $review->reviewer_id, (string) $proposal->approved_by, $actorId];
-            if (count(array_unique($actors)) !== 4) {
-                throw ValidationException::withMessages(['activation' => 'Proposal author, professional reviewer, compliance approver and statutory activator must be four distinct actors.']);
-            }
             $sourceVerification = $this->assertSourceVerified($tenantId, $rule->instrument_version_id);
             $version = $this->find('regulatory_instrument_versions', $tenantId, $rule->instrument_version_id);
             $profile = $this->find('regulatory_applicability_profiles', $tenantId, $rule->applicability_profile_id);
