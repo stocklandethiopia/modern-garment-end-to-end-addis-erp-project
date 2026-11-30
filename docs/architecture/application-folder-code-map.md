@@ -448,3 +448,11 @@ The exporter is not exposed over HTTP. Its schema parameter is validated and bou
 | Regression tests | `EnterpriseOrganizationStructureTest.php`, `ScopedAccessMutationSecurityTest.php`, `PlatformAdministrationTest.php`, frontend service/component specs | Tenant boundary, two-person grant, privilege isolation, search/pagination, large-volume pagination. |
 
 The candidate intentionally retains the pre-existing integrated `2026_11_26_000032` migration unchanged. Current source presence does not prove operational acceptance; the final consolidated branch's exact-SHA checks govern.
+
+## 30 November 2026 — WP-01 CAP-004 evidence and validator locations
+
+- Candidate requirement register: docs/requirements/wp01-r3-cap004-candidate-register-2026-11-30.csv (128 R3 requirement IDs and acceptance IDs; all canonical source implementation statuses remain not_started; acceptance is explicitly NOT_VERIFIED).
+- Candidate evidence assessment: docs/audit/wp01-cap004-r3-runtime-evidence-assessment-2026-11-30.md.
+- Validator: scripts/verify-wp01-r3-cap004-register.mjs (compares candidate IDs, work packages, bounded contexts, AT identifiers and source implementation status with the reassembled immutable WP-01 R3 package).
+- Test: tests/wp01-r3-cap004-register.test.mjs; also invoked from tests/wp01-r3-gar-semantic-review.test.mjs so the existing WP-01 source verification step executes it.
+- The register currently identifies 123 groups with candidate paths and 5 MNT records without a dedicated runtime source path. It does not claim method-level trace, API/UI acceptance or test acceptance. No application-runtime directory was changed by this evidence-index addition.

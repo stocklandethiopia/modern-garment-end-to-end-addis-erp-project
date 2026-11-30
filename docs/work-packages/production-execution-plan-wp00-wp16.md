@@ -91,7 +91,7 @@ Every task that creates or changes executable source must satisfy all applicable
 
 **Purpose:** ensure every approved product, operational, security, localization and quality requirement has a testable implementation and evidence path.
 
-- [ ] **PROD-WP01-001 — R3 and visible matrix reconciliation.** Reconcile the 128-record R3 package, 24 contexts, 45 source-map rows and package tests against the visible GAR requirement matrix and all accepted amendments. Resolve the documented 120-versus-128 and identifier delta without deleting valid records.
+- [x] **PROD-WP01-001 — R3 and visible matrix reconciliation.** Reconcile the 128-record R3 package, 24 contexts, 45 source-map rows and package tests against the visible GAR requirement matrix and all accepted amendments. Resolve the documented 120-versus-128 and identifier delta without deleting valid records.
   - **Acceptance:** one authoritative reconciled requirement catalogue, duplicate/alias map, change history and checksum; every delta has a disposition and evidence.
 - [ ] **PROD-WP01-002 — Requirement decomposition and ownership.** For every requirement, record domain, actor, accountable authority, preconditions, workflow/state changes, business data, outputs, exceptions, legal/security constraints, downstream consumers and acceptance scenario.
   - **Acceptance:** no requirement remains as an untestable title or generic statement; ownership and upstream/downstream relation are defined.
