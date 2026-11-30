@@ -220,6 +220,35 @@ All applicable scenarios require executable tests or independently reviewable op
 
 Technology is not a package that waits until the end; it is designed and verified as each domain is built. Agent use is not compulsory for every task: use deterministic software where it is more reliable, explainable and economical. Introduce an agent only when it improves a real, measured workflow within policy.
 
+### 12.1 Process-completeness boundary
+
+The product is to implement the full approved operating process end-to-end. Do not create generic ERP workflow states such as PARTIAL, DRAFT, INACTIVE or SKIPPED to represent missing implementation, reduced scope or a deliberately omitted business process. Those terms may appear in engineering evidence/status records only, never as a substitute for the required operational workflow. A domain may have a transaction state named DRAFT, ACTIVE or INACTIVE only where its own approved business lifecycle explicitly requires it and its full transitions, authority and controls are implemented; it must not mean that the product workflow itself is unfinished. A disabled provider/connector is an administrative connectivity control, not an inactive or skipped business process. Core non-AI workflows must remain fully usable if all external model providers are disabled.
+
+### 12.2 Existing task traceability for the acceptance catalogue
+
+TAP-001–TAP-016 are acceptance scenario identifiers, not additional work packages or replacements for existing task IDs. The following map places them into the existing execution plan; the owning WP must add exact GAR/AT/requirement and source/test references in its handover:
+
+| TAP scenarios | Existing task IDs (primary; add affected domain tasks as applicable) |
+|---|---|
+| TAP-001 provider substitution | PROD-WP15-005, PROD-WP15-008, PROD-WP16-006 |
+| TAP-002 forged identity/scope | PROD-WP03-003–008, PROD-WP15-008, PROD-WP16-007 |
+| TAP-003 secret rotation/revocation | PROD-WP15-005, PROD-WP16-005/007 |
+| TAP-004 invalid or unknown capability contract | PROD-WP15-003/005/008, PROD-WP16-006 |
+| TAP-005 forbidden tool execution | PROD-WP15-005/008, PROD-WP16-007 |
+| TAP-006 prompt injection and unsafe document content | PROD-WP15-002–004, PROD-WP16-007 |
+| TAP-007 cross-tenant and resource isolation | PROD-WP03-004–007, PROD-WP15-008, PROD-WP16-007 |
+| TAP-008 consequential action and changed proposal | PROD-WP15-008 plus the owning domain task, PROD-WP16-007/010 |
+| TAP-009 approved proposal via domain command | PROD-WP15-008 plus the owning domain task, PROD-WP16-010 |
+| TAP-010 exactly-once effects and idempotency | PROD-WP15-006/008 plus affected finance/inventory/payroll domain tasks, PROD-WP16-008 |
+| TAP-011 provider/outbox failure and recovery | PROD-WP15-005/006, PROD-WP16-008/009 |
+| TAP-012 model/prompt version evaluation | PROD-WP15-003/008, PROD-WP16-006/007 |
+| TAP-013 internal development-agent restrictions | PROD-WP00-001/003/005, PROD-WP16-001/006/007 |
+| TAP-014 capability/provider disable and retirement | PROD-WP15-005/006/008, PROD-WP16-008/009 |
+| TAP-015 KPI/data freshness and reconciliation | PROD-WP15-006/008, PROD-WP16-008 |
+| TAP-016 retention, export, legal hold and deletion | PROD-WP02-008, PROD-WP15-001/002/005/008, PROD-WP16-005/009 |
+
+This crosswalk does not close or renumber a task. The relevant owner must reconcile each scenario to the authoritative requirement and prove it with exact-SHA evidence.
+
 ## 13. Current repository evidence and remaining implementation
 
 This standard is not evidence that every capability is implemented.
