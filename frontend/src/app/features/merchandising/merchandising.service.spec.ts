@@ -121,5 +121,26 @@ describe('MerchandisingService', () => {
     }).subscribe((response) => {
       expect(response.version).toBe(2);
       expect(response.data.current_version).toBe(2);
+    });
+
+    const request = http.expectOne('/api/v1/product/initiatives/initiative-1/revisions');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.expected_version).toBe(1);
+    request.flush({ data: { id: 'initiative-1', current_version: 2 }, version: 2 });
+  });
+
+  it('posts an independent reopening request for a parked or rejected initiative', () => {
+    service.reopenInitiative('initiative-1', {
+      expected_version: 2,
+      reason: 'A new source-backed opportunity supports reconsideration.',
+    }).subscribe((response) => {
+      expect(response.version).toBe(3);
+      expect(response.data.status).toBe('DRAFT');
+    });
+
+    const request = http.expectOne('/api/v1/product/initiatives/initiative-1/reopen');
+    expect(request.request.method).toBe('POST');
+    request.flush({ data: { id: 'initiative-1', current_version: 3, status: 'DRAFT' }, version: 3 });
+  });
 
 });

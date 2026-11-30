@@ -73,6 +73,7 @@ class InitiativeController extends Controller
         $decisions = DB::table('initiative_decisions')
             ->where('tenant_id', $tenantId)
             ->where('initiative_id', $initiativeId)
+            ->orderByDesc('initiative_version')
             ->orderByDesc('decided_at')
             ->get();
 
@@ -588,6 +589,7 @@ class InitiativeController extends Controller
             $lastDecision = DB::table('initiative_decisions')
                 ->where('tenant_id', $tenantId)
                 ->where('initiative_id', $initiativeId)
+                ->orderByDesc('initiative_version')
                 ->orderByDesc('decided_at')
                 ->orderByDesc('id')
                 ->first();
