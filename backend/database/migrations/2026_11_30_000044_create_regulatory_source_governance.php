@@ -774,6 +774,38 @@ BEGIN
                 USING ERRCODE = '23514';
         END IF;
 
+        IF (
+            SELECT COUNT(DISTINCT actor_id)
+              FROM unnest(ARRAY[
+                  (SELECT v.recorded_by
+                     FROM public.regulatory_instrument_versions v
+                    WHERE v.tenant_id = NEW.tenant_id
+                      AND v.id = NEW.instrument_version_id),
+                  (SELECT v.verified_by
+                     FROM public.regulatory_source_verifications v
+                    WHERE v.tenant_id = NEW.tenant_id
+                      AND v.instrument_version_id = NEW.instrument_version_id
+                    ORDER BY v.verified_at DESC, v.id DESC
+                    LIMIT 1),
+                  (SELECT c.recorded_by
+                     FROM public.regulatory_clauses c
+                    WHERE c.tenant_id = NEW.tenant_id
+                      AND c.id = NEW.clause_id),
+                  (SELECT a.reviewed_by
+                     FROM public.regulatory_applicability_profiles a
+                    WHERE a.tenant_id = NEW.tenant_id
+                      AND a.id = NEW.applicability_profile_id),
+                  proposal_row.proposed_by,
+                  review_row.reviewer_id,
+                  proposal_row.approved_by,
+                  event_row.activated_by
+              ]::uuid[]) AS actors(actor_id)
+             WHERE actor_id IS NOT NULL
+        ) <> 8 THEN
+            RAISE EXCEPTION 'Source capture, source verification, clause transcription, applicability assessment, proposal authorship, professional review, compliance approval and statutory activation require eight distinct actors.'
+                USING ERRCODE = '23514';
+        END IF;
+
         IF EXISTS (
             SELECT 1
               FROM public.statutory_rule_versions existing
