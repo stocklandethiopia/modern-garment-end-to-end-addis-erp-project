@@ -26,6 +26,7 @@ Exact supported patch versions are recorded in the platform standard and must be
 
 - Strict project scope, express change approval, numbered work packages and handover rules: [Project Governance Agreement](docs/agent/project-governance-agreement.md).
 - Agent instructions: [AGENTS.md](AGENTS.md). All contributors and coding agents must read these before work.
+- Cross-cutting technology and ERP-owned agent architecture: [Enterprise Technology and Agent Platform Standard](docs/architecture/enterprise-technology-and-agent-platform-standard.md).
 
 ## Start here
 

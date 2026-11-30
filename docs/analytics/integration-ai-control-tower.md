@@ -4,6 +4,8 @@
 **Status:** DESIGN COMPLETED — specific connectors/models require source credentials, data agreements and validation  
 **Scope:** Approved Domain L, modular architecture, governance, privacy and end-to-end value streams. This package adds cross-domain decision support; it does not create a second transaction platform or allow AI to post consequential transactions.
 
+**Cross-cutting platform rule:** WP-15 implements detailed agent, integration, analytics and intelligent-operations capabilities, but technology and agent platform standards apply throughout WP-00–WP-16. The [Enterprise Technology and Agent Platform Standard](../architecture/enterprise-technology-and-agent-platform-standard.md) governs the ERP-owned control plane, provider replacement, developer-agent boundaries, shared security and common acceptance tests. WP-15 cannot override domain ownership, tenancy/RLS, human approval or WP-16 release controls.
+
 ## 1. Purpose
 
 The intelligence layer makes the ERP a decision-supporting and improving operating system. It joins reliable operational facts into consistent KPI definitions, detects risk/constraint early, forecasts and optimizes within explicit constraints, and routes actions to accountable owners.

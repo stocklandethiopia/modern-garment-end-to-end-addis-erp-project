@@ -217,3 +217,23 @@ These are required acceptance coverage, not a PASS assertion. WP-16 must link ea
 ## 16. Release-evidence execution control
 
 The controlled release workflow must consume an immutable release-evidence manifest bound to the exact tag commit. Each AT-REL-001–012 criterion requires an explicit PASS, exact verifying SHA, durable workflow/artifact references and any required accountable reviewer evidence. Current exact-head CI supports component/CI acceptance only; it does not imply E2E journeys, adversarial isolation, concurrency, statutory approval, security closure, load/soak, verified restore, migration upgrade/recovery, staging/UAT or human-only approvals. A tag and GitHub Release may be created only after every required manifest entry validates. Production deployment and live statutory/customer operations remain explicit approval boundaries.
+
+## 17. Cross-cutting technology and agent platform acceptance
+
+The [Enterprise Technology and Agent Platform Standard](../architecture/enterprise-technology-and-agent-platform-standard.md) applies to every package. WP-16 verifies its critical security, reliability, replacement and operational scenarios as part of existing release evidence; this does not create a separate release or waive AT-REL/E2E requirements.
+
+At minimum, final acceptance must demonstrate:
+
+- Provider/model replacement through a versioned adapter without changing domain transaction ownership or business schemas; include contract, evaluation, security/privacy and rollback evidence.
+- Tenant, entity, site and resource authorization for agent reads, tools, workers, exports and analytics under forced RLS and least-privilege service roles.
+- Tool registry enforcement: unknown tools, invalid schemas, privilege escalation, arbitrary SQL, shell, unrestricted HTTP and unapproved file access are denied.
+- Prompt-injection resistance for uploaded documents, source records and connector responses; model output and retrieved text remain untrusted.
+- A2/A3 approval and segregation-of-duties behavior, A4 advisory-only behavior and no automatic consequential mutation. Existing WP-15 risk-tier meanings remain authoritative.
+- Accepted proposals invoke normal Laravel domain commands and produce one audit-linked effect. Retries, duplicate events and worker restarts do not duplicate postings, payments, payroll, orders or stock movements.
+- Provider outage, throttling, timeout, invalid response, credential rotation/revocation and dead-letter recovery preserve committed ERP state and do not mark unexecuted actions successful.
+- Run provenance is retained: actor, tenant, policy/capability version, provider/model version, source/input/output hashes, tool trace, approval, outcome, correlation and usage.
+- Developer agents use dedicated-branch and PR workflow; they cannot access production secrets/data, bypass checks, directly change main/delivery or self-approve.
+- Usage, latency, task quality, data freshness, queue lag, connector reconciliation and alerts are observable; disabling external AI leaves non-AI ERP operation available.
+- Retention, export, legal hold, deletion, provider data-processing and rollback controls are evidenced for applicable records and artifacts.
+
+Each applicable scenario must be an automated test or independently reviewable rehearsal on the exact release-candidate SHA, with evidence in the release manifest. A design statement, historical CI run, partial mock or unexecuted workflow is not a pass. Failed/NOT RUN gates retain their true status and are remediated through the existing release workflow.

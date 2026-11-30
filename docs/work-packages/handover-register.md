@@ -291,3 +291,39 @@ Current tested source head `6046d02b39390210717cea1eb03048780b503d45`, based on 
 PR #39 consolidated WP-03/WP-11/WP-14/WP-15/WP-16 corrective work. Exact tested head 3f1eef3a0a331666b4d44a02f9b32cfd3e97f8c5 merged to delivery/autonomous-wp-01-16 at 56a0b93d900f1805d8826dd15896e45cc70a2119. PR-head ERP CI #46325212471, combined WP-00–WP-16 #46325212473 and WP-01 source verification #46325212568 passed. The post-merge delivery ERP CI #46325531439 also passed. main remains unchanged at the then-observed 4828ddcc772bd2e8606c6cae05383b054d1a6457.
   
 WP-01 CAP-004 is now the active engineering task on work/wp01-cap004-source-to-runtime-trace-2026-11-30, created from the verified delivery merge SHA. The 128-row R3 candidate register and assessment are in docs/requirements/wp01-r3-cap004-candidate-register-2026-11-30.csv and docs/audit/wp01-cap004-r3-runtime-evidence-assessment-2026-11-30.md. The register is a discovery index only: 123 partial candidate-source rows, five no-runtime-source findings (MNT-001–MNT-005), zero accepted requirement scenarios. The original 128 R3 implementation statuses remain not_started; all 120 legacy GAR IDs remain distinct and preserved. PROD-WP01-001 is closed; PROD-WP01-002 and PROD-WP01-004 onward remain open until their full decomposition and method-level acceptance evidence is complete.
+
+## 30 November 2026 — Cross-cutting technology and ERP-owned agent platform standard
+
+**Starting delivery baseline:** df7ac5acaee69e1cb9eaf0e7197c41d027b4842e on delivery/autonomous-wp-01-16.  
+**Working branch:** docs/technology-agent-platform-standard-2026-11-30  
+**Scope:** documentation and governance alignment only; no application runtime source, schema migration, provider connection or production behavior changed.
+
+The cross-cutting standard is recorded in [Enterprise Technology and Agent Platform Standard](../architecture/enterprise-technology-and-agent-platform-standard.md). It is linked from README, AGENTS.md, the Project Governance Agreement, platform standard, WP-15 control-tower specification, WP-15 source map and WP-16 release acceptance.
+
+**Decision:** the technology foundation and agent control plane are first-class components of the same ERP. Their requirements apply across relevant WPs; WP-15 owns detailed agent/integration/analytics build, not sole ownership of technology and agent considerations. The approved modular-monolith stack and WP-00–WP-16 sequence remain unchanged. External model/tool providers are optional, versioned and replaceable adapters. The ERP remains authoritative for identity, permissions, domain records, approvals and transactions.
+
+**Code evidence reviewed:** AgentGovernanceService, AgentGovernanceController and migration 000021 provide run, proposal, approval, audit, connector registry and outbox foundations. The inspected controller allows three specific draft-creation capabilities. The WP-15 source map identifies connector lifecycle, provider runtime, inbox/retry/replay/reconciliation, device trust, KPI implementation and end-to-end agent governance as remaining work. A connector-type enum does not constitute an operational provider/tool runtime.
+
+**Disposition:** architecture/documentation consistency updated; implementation acceptance has not advanced. WP statuses, task counts, CAP dispositions and release status are unchanged. New cross-cutting tests map to existing WP-01 requirements, WP-15 task/acceptance records and WP-16 release evidence. This standard is not evidence of a production-ready agent runtime or provider integration.
+
+## 30 November 2026 — WP-00 source-pin correction evidence for PR #42
+
+The initial PR-head combined WP verification run 46334806107 failed in the WP-00 governance-register job at the pinned-source SHA assertion. The other five assertions in that job passed; later steps in that job were skipped. The Angular job and WP-01 source-integrity job passed. The failure was caused by stale source pins after three controlled documents changed blob identity—not by an application runtime or database defect.
+
+**Corrective commits on the same PR branch:**
+- WP-00 validator source-pin array: 95ba74085fc0726bc477a2cf8464c909a415040d.
+- Governance register source inventory/version 1.1: a14649f705d9bc92ca73a6399cb3d9e2b1d2f287.
+- WP-00 source map: 6e19dfe58e4582dfa8e2dfb98ba3fe974cb5111e.
+
+The updated pin set contains eight sources, including the new technology/agent platform standard. Current exact blob identities are Project Governance Agreement b91b7ef666602551f96f1311a1136c0c269953b4, Platform Architecture Standard b1e4b49d97fbc48c4053d369314d5dca8e981a0a, WP-16 acceptance e6294e6f694186b997d4b5ebd62f66af4323f387 and Enterprise Technology/Agent Platform Standard d73223dc6da9438cf686793ee056fd1a52b953f5. The updated exact-head WP-00 and full CI results must be read from the rerun before this correction is considered verified. No WP completion, release status or production approval has changed.
+
+## 30 November 2026 — Process completeness and task-ID crosswalk added
+
+The production execution plan now makes the technology/agent standard a governing baseline, includes QG-13/QG-14, and enriches the existing PROD-WP15-005/-006/-008 descriptions and acceptance. TAP-001–016 now map to existing PROD-WP task IDs without creating a new package or renumbering the existing plan. A process-completeness boundary distinguishes engineering evidence statuses from actual domain transaction states and clarifies provider disablement as an administrative connector control, not an omitted or inactive ERP process.
+
+The standard is version 1.0.1. The WP-00 GARE source inventory is version 1.2 and the validator's pinned source set is synchronized to the exact updated standard and production-plan blobs. The latest PR head must pass the full exact-SHA WP-00, WP-01, backend/PostgreSQL, frontend and release-manifest checks before this documentation increment can be considered verified.
+
+## 30 November 2026 — WP-00 source-map status reconciliation
+
+The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 November CAP-002 closeout and current handover: CAP-001/002/003 are closed; CAP-004 is the active WP-01 source-to-runtime traceability/build task. The older PR #35 checkpoint is explicitly identified as historical (its 28 November state preceded the 29 November semantic closeout). The original 128 R3 and 120 GAR identifiers remain distinct; all R3 implementation statuses remain not_started; no requirement implementation acceptance is inferred from source indexes alone. WP-16 release evidence remains outstanding.
+
