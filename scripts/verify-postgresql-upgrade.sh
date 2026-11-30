@@ -112,4 +112,4 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
   php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-11-29.csv
 )
 
-echo "PostgreSQL upgrade rehearsal PASS: $EXPECTED_BASELINE -> $FINAL_LAST; 11 ordered migrations applied without migrate:fresh on the target database."
+echo "PostgreSQL upgrade rehearsal PASS: $EXPECTED_BASELINE -> $FINAL_LAST; 12 ordered migrations applied without migrate:fresh on the target database."
