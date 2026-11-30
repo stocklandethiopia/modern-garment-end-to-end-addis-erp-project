@@ -7,6 +7,8 @@
 **Task-ID prefix:** PROD-WPnn-nnn. These are execution-plan identifiers; approved GAR/AT/requirement identifiers remain authoritative and must be cross-linked, not renamed or replaced.  
 **Status rule:** Every task starts by reconciling current code, migrations, tests, branches and prior evidence. Existing work is reused and completed; it is never counted as accepted only because a file exists. The handover register remains the evidence-backed status source.
 
+**Current integrated status and dependency register:** [WP-00–WP-16 Integrated Baseline Reconciliation](../audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md) records the current task totals, source-map alignment, cross-package contracts, technology/agent responsibilities, exact GitHub evidence and release gates. It is an evidence index; this plan remains the authoritative source for the existing PROD-WP task IDs, order, descriptions and checkbox state.
+
 ---
 
 ## 1. Production objective and boundary

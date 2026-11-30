@@ -1,7 +1,7 @@
 # Governance decision, assumption, risk and exception register
 
 **Register ID:** GARE-WP00-2026-11-28  
-**Version:** 1.2  
+**Version:** 1.3  
 **Record date:** 28 November 2026  
 **Canonical baseline:** `delivery/autonomous-wp-01-16` at `0a12c85cbfdc6a18c1bf1b67bf0e543e513b4374`  
 **Execution authority:** WP-00 owner acceptance and autonomous sequential execution authorization recorded on 22 November 2026; standing amendments recorded in the governance agreement  
@@ -137,7 +137,7 @@ A PR may be internally engineering-accepted without routine owner acceptance whe
 | Source | Exact evidence |
 |---|---|
 | Governance / delegation | `docs/agent/project-governance-agreement.md`, blob SHA `b91b7ef666602551f96f1311a1136c0c269953b4` |
-| Product/build plan | `docs/work-packages/production-execution-plan-wp00-wp16.md`, blob SHA `af7e9762c8524fae6eb4c1b7811e7e4f7fd1add2` |
+| Product/build plan | `docs/work-packages/production-execution-plan-wp00-wp16.md`, blob SHA `e71153d6f62c38acd1f75b88f2e93352dd95feae` |
 | Platform architecture | `docs/architecture/platform-standard.md`, blob SHA `b1e4b49d97fbc48c4053d369314d5dca8e981a0a` |
 | Technology and agent platform | `docs/architecture/enterprise-technology-and-agent-platform-standard.md`, blob SHA `c3728de10d99d26a307e50f95a4fa2d8244552af` |
 | Code quality | `docs/engineering/code-quality.md`, blob SHA `56d48713f20e6dbd6bbb9bf3405a075d6b534356` |
@@ -147,6 +147,7 @@ A PR may be internally engineering-accepted without routine owner acceptance whe
 | CAP master audit | [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60` |
 | CAP execution ledger | `docs/audit/corrective-action-execution-ledger-2026-11-28.md` |
 | WP handover register | `docs/work-packages/handover-register.md` |
+| Integrated WP-00–WP-16 baseline | `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`, Git blob `08748db10236f225f068deacdbabe7c8e9fd4237`, inspected delivery baseline SHA `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d` |
 
 **Register review:** at the next scope or architecture decision, legal/statutory update, candidate migration integration, security model change, or WP16 release-readiness review.
 ## 10. Exact delivery and candidate-branch observation — 28 November 2026
@@ -177,3 +178,16 @@ These PR states and SHAs are an observation snapshot, not a permanent property; 
 - All 128 R3 implementation states remain `not_started`; no ID, requirement or work-package sequence is retired or renamed.
 - Unmatched requirements remain separate: `PER-001` → `PROD-WP10-007`; `GAR-OPS-007` → `PROD-WP10-005`.
 - CAP-002 is closed. CAP-004 is the active next engineering action: trace approved requirements to actual source, schema, APIs, UI, events, tests, exact evidence and runbooks, and build genuine gaps.
+
+
+## 11. Integrated WP-00–WP-16 baseline reconciliation — 30 November 2026
+
+The current cross-package source of truth is `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`, linked from the execution plan and all 17 per-WP source maps. It reconciles the existing **126** PROD-WP tasks, cross-WP source/consumer contracts, approved technology/agent responsibilities, exact delivery evidence and WP-16 release criteria. It adds no task, package, product requirement or approval gate.
+
+PR #47 merged into canonical `delivery/autonomous-wp-01-16` at `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`. Its exact candidate head `19a02d64f9161f132dec27f201637a72cc5d1bff` passed ERP CI #46478346980, combined WP-00–WP-16 verification #46478347064, dedicated WP-01 source verification #46478347066 and migration static integrity #46478347021. Destination push CI #46479052332 and migration static integrity #46479052348 both passed on the merge SHA.
+
+The integrated CAP-004 trace register preserves 128 R3 records and all 21 source disposition fields. Trace documentation is classified as 55 identifier-level candidates, 68 domain-summary-only records and five explicit no-runtime MNT findings. The register keeps all 128 implementation states `not_started` and all 128 acceptance states `NOT_VERIFIED`. It is supporting WP-01 traceability evidence, not a WP-01 completion or business acceptance claim.
+
+Current task-plan checkboxes: **1 of 126 complete; 125 remain open**. The separate Product Owner acceptance of WP-00 governance/delegation on 22 November does not silently check its five task rows. WP-02 PR #44 remains draft/unmerged because WP-01 is the active predecessor. WP-16 production qualification remains governed by the full E2E, security, NFR, recovery, installer, staging/UAT, AT-REL and accountable approval requirements; no production GitHub Release is claimed.
+
+Older PR/branch/status references in the preceding historical sections remain historical evidence. The dated integrated baseline is authoritative for current cross-WP relationships and branch/PR state and must be refreshed against GitHub before subsequent integration.

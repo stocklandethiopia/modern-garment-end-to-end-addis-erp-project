@@ -1,5 +1,53 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+## Current authoritative snapshot — 30 November 2026 (supersedes earlier snapshots below)
+
+**Canonical integration branch:** `delivery/autonomous-wp-01-16`  
+**Canonical delivery SHA:** `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`  
+**Integrated reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`  
+**Master execution plan:** `docs/work-packages/production-execution-plan-wp00-wp16.md` — 126 existing PROD-WP task IDs; 1 checked complete and 125 open in the plan.
+
+### Current task/package position
+
+- WP-00: owner accepted the governance/delegation baseline on 22 November; 5 execution-plan tasks remain unchecked.
+- WP-01: `PROD-WP01-001` checked; tasks 002–006 remain open. PR #47 merged; 128-row CAP-004 trace register and its combined-WP integrity validator are now in delivery. All 128 acceptance states remain `NOT_VERIFIED`.
+- WP-02–WP-16: all existing task checkboxes remain open. Existing migrations, service/UI slices and merged correction PRs are reused as foundations, but do not themselves accept a whole package.
+
+### Exact PR #47 integration evidence
+
+PR [#47](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/47) source head `19a02d64f9161f132dec27f201637a72cc5d1bff` passed:
+- ERP CI [#46478346980](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478346980) — PASS.
+- Combined WP-00–WP-16 [#46478347064](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347064) — PASS; includes WP-00, WP-01 trace, backend, frontend and candidate assembly.
+- Dedicated WP-01 source integrity [#46478347066](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347066) — PASS.
+- Migration static integrity [#46478347021](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347021) — PASS.
+
+PR #47 merged at canonical SHA `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`. Destination push ERP CI [#46479052332](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46479052332) — PASS; destination migration static integrity [#46479052348](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46479052348) — PASS.
+
+The register preserves all 128 R3 identities and 21 disposition fields; trace depth is 55 identifier-level candidates, 68 domain-summary-only and 5 explicit no-runtime-source findings (MNT-001–005). All 128 implementation states remain `not_started`; all 128 acceptance states remain `NOT_VERIFIED`. This is traceability-integrity evidence, not a requirement-completion result.
+
+### Current PR and branch disposition
+
+| PR | State / disposition |
+|---|---|
+| #39 | Merged into delivery at `56a0b93d900f1805d8826dd15896e45cc70a2119`; foundations integrated, WPs remain open |
+| #40 | Merged at `044f788bb02445845038a2ee654fc1d0db29acd8`; WP-01 evidence only |
+| #41 | Merged at `df7ac5acaee69e1cb9eaf0e7197c41d027b4842e`; route evaluator foundation |
+| #42 | Merged at `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`; cross-cutting technology/agent standard |
+| #43 | Merged at `33ea873e7f59c4321609165b79d1ee5004301f57`; migration static guard |
+| #47 | Merged at `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`; WP-01 CAP-004 trace register |
+| #44 | Open/draft/unmerged; WP-02 candidate at `27a3760ab35e3489973ec8d2e8ecf43e8b8577c9`; do not promote ahead of WP-01 |
+| #46 | Open/unmerged documentation-only certification/product-quality roadmap; refresh base and exact-SHA gates before integration |
+
+PR #44 exact-head ERP/combined-WP/migration checks passed on its candidate SHA, but it is not merged or package-accepted; legal-source and statutory controls remain. PR #46 is not an implementation or certificate.
+
+### Cross-cutting architecture and release boundary
+
+The approved technology and ERP-owned agent platform apply across all WPs; WP-15 owns detailed runtime integration, not exclusive responsibility. Keep Angular 22 / TypeScript 6 / Node 26; Laravel 13 / PHP 8.5; PostgreSQL 18 with forced RLS; Redis 8.2; isolated Python 3.15; Docker/Compose v2; versioned OpenAPI 3.1/JSON Schema; outbox/inbox; provider-neutral private storage. No hard-coded host/domain/localhost/vendor dependency. No direct model/provider DB access, self-authorization, unrestricted tool execution or agent-initiated consequential business action.
+
+Full E2E-001–008, AT-REL-001–012, security/penetration, measured NFR/load/soak, migration recovery, backup/restore/DR, installer reproducibility, signed SBOM/provenance, staging/UAT and required human/legal/business approvals remain release gates. No production GitHub Release or deployment is established at this snapshot. The known main-only malformed/conflicting migration 000038 remains a separate promotion/reconciliation issue; do not combine it into delivery without the governed migration-history check.
+
+---
+
 ## Current authoritative snapshot — 30 November 2026
 
 **Canonical delivery head:** `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8` (`delivery/autonomous-wp-01-16`).

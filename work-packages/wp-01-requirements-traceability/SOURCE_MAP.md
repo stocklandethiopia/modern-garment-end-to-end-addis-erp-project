@@ -111,3 +111,12 @@ PR #39 candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [
 - The register is additive traceability evidence for existing PROD-WP01-002 through PROD-WP01-006. It creates no new WP, task ID, acceptance result, owner-acceptance gate or change to WP-00→WP-16 sequence.
 - Source baseline remains the immutable R3 archive SHA-256 `44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7`; original 120-record legacy GAR identity system remains separate and unchanged.
 
+## Current integrated baseline — 30 November 2026
+
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
+
+- Existing task inventory for this package: **6** PROD-WP task IDs; checked complete in the execution plan: **1**; remaining open there: **5**.
+- Current package disposition: PR #47 merged at a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d. The 128-row CAP-004 register/validator is integrated; 55 ID-level candidate traces, 68 domain-summary-only traces, 5 no-runtime MNT findings; all 128 acceptance states remain NOT_VERIFIED. PROD-WP01-002–006 remain open.
+- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
+- The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.

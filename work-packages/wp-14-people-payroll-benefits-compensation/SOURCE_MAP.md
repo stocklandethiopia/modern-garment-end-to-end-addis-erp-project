@@ -23,3 +23,13 @@ PR #20 head `4b89e9f7cbbc939d3080b70e3fc48b247e72abb5` remains stale/diverged ag
 ## Verified corrective-action receipt — 29 November 2026
 
 PR #39 exact candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI #46263877381 and combined WP verification #46263877375. The 153-test / 1,827-assertion suite includes EthiopiaPayrollCalculatorTest and PostgreSQL payroll run-line integrity tests. Migrations 000039–000041 bind source documents, line hashes and immutable run-line controls. Candidate calculation remains draft-only; `employee_master_release_ready=false` and `statutory_activation_enabled=false` remain unchanged. No legal/professional approval, actual payroll run, statutory remittance or bank payment is claimed. Remaining: person/employment/contracts, onboarding/offboarding, attendance/rosters/leave/overtime, benefits/loans/pension, approved rule vectors, payslip/final settlement and payroll-to-GL/remittance reconciliation.
+
+## Current integrated baseline — 30 November 2026
+
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
+
+- Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
+- Current package disposition: PR #39 payroll calculation/provenance foundations are integrated; HR lifecycle, official Ethiopian legal validation, approved employee/time/benefit/payroll workflows and statutory/bank execution remain open and human-controlled.
+- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
+- The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.

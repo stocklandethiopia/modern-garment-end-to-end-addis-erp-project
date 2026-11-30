@@ -22,3 +22,13 @@ Build AQL/sample plan versioning and qualified approval, incoming fabric/trim/ch
 ## Superseding integrated migration-train evidence — 29 November 2026
 
 The former PR #27 quality-state candidate and its test are integrated into PR #39 as migration 000038. ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) and combined WP verification [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375) passed on exact head `7068f5853896df384fa892e509b4cac9ca829b27`; backend 153 tests / 1,827 assertions passed, including `QualityInspectionReviewStateTest`, reviewer-scope and RLS suites. The old PR #1→main preview formatting finding was corrected by the consolidated import and formatter run. Remaining work is complete AQL/sample-plan versioning, incoming/inline/end-line/final/shipment inspections, buyer compliance, chemical/SDS/expiry, reinspection/rework, full CAPA effectiveness, worker HSE and environmental workflows. WP-11 remains active implementation.
+
+## Current integrated baseline — 30 November 2026
+
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
+
+- Existing task inventory for this package: **7** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **7**.
+- Current package disposition: PR #39 quality-state/migration work is integrated; inspection/NC/CAPA foundations exist. Full incoming/inline/end-line/final/shipment/AQL, rework, compliance and HSE/SDS workflows plus independent UAT remain open.
+- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
+- The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
