@@ -1,5 +1,21 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+## Current active engineering checkpoint — 1 December 2026 (WP-02 / CAP-036)
+
+**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `5dca0c86885bef33c8dd6348daee0dbf816026a0`.  
+**Active branch:** `work/wp02-cap036-regulatory-source-governance-2026-12-01`.  
+**CAP:** CAP-036 — tenant-isolated regulatory source governance, partial implementation for existing PROD-WP02-001/002/003/008.
+
+- The previous WP-02 PR #44 branch was stale and used migration 000044, which is already occupied by the merged WP-04 initiative conditional-approval migration. Its reusable source code and tests are being ported to this fresh current-delivery branch; regulatory migration is renumbered to 000045. No applied migration is renamed, removed or rewritten.
+- The candidate adds fourteen forced-RLS tenant tables, scoped grants, immutable source/version/verification/clause/review/activation evidence, a protected source-to-rule-to-payroll provenance chain, and the independent eight-actor activation check. No Ethiopian source document, legal rate or applicability has been inserted or activated.
+- REG-001→PROD-WP02-001; REG-002→PROD-WP02-002; REG-003/004→PROD-WP02-008; REG-005→PROD-WP02-003. Cross-WP payroll/finance consumers still depend on WP-13/WP-14 and other business modules. All five R3 acceptance states remain NOT_VERIFIED; canonical implementation status remains not_started.
+- The API/service, PostgreSQL migration, role gates and three dedicated regulatory workflow tests are present. **The authorized legal review Angular workbench, Ethiopia calendar/locale implementation, full authority/source inventory and qualified local legal/payroll/tax/customs review are still outstanding.**
+- Observed PostgreSQL 18 catalog at PR #59 head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`: 154 tables, 2,252 columns, 3,083 constraints, 594 indexes, 553 foreign-key relationships and 150 forced-RLS tables; four global/framework boundaries retained. Upgrade 000032→000045 (13 migrations), restricted-role migration and 000045 rollback/reapply PASS.
+- PR #54 (WP-04 CAP-032/034) and PR #57 (WP-04 CAP-035) remain separate draft candidates and do not supersede the fixed WP-02 predecessor sequence. PR #48 CAP-031 (WP-12/WP-15) also remains out of sequence.
+- Exact-head evidence at PR #59 head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`: ERP CI #46528320478, combined WP-00–WP-16 #46528320497 and migration static integrity #46528320474 all PASS. Backend 176 tests / 2,146 assertions; Angular tests/build PASS; WP-00 and WP-01 integrity PASS; combined candidate assembly PASS. Artifact 15430143951; schema catalog artifact 15430148873.
+
+---
+
 ## Current authoritative snapshot — 30 November 2026 (supersedes earlier snapshots below)
 
 **Canonical integration branch:** `delivery/autonomous-wp-01-16`  

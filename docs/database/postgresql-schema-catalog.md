@@ -80,3 +80,24 @@ The exact non-forced list is emitted in `summary.tables_without_forced_rls` and 
 These are **observed non-RLS tables, not blanket approved exemptions**. The three identity/authentication tables are global in the current application model and are resolved before or outside some tenant-scoped requests; the dedicated register records the controls still needing assessment. Tenant-owned business tables must continue to have both RLS enabled and forced. The integration test requires this exact four-table list so a new unprotected table fails until the exception register and tests are deliberately reviewed.
 
 The catalog is from an isolated CI database migrated at the exact pull-request merge candidate. It is not a live/production database snapshot.
+
+
+## Observed PostgreSQL 18 catalog — CAP-036 exact PR head (1 December 2026)
+
+The PostgreSQL 18 catalog was exported by ERP CI #46528320478 and combined WP verification #46528320497 from the exact PR #59 head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`. Inventory validator and forced-RLS checks passed against `docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv`.
+
+| Measure | Observed result |
+|---|---:|
+| PostgreSQL version | 18.x (CI image `postgres:18`) |
+| Tables | 154 |
+| Columns | 2,252 |
+| Constraints | 3,083 |
+| Indexes | 594 |
+| Foreign-key relationships | 553 |
+| Tables with RLS enabled | 150 |
+| Tables with RLS forced | 150 |
+| Tables without forced RLS | 4 |
+
+The four global/framework review boundaries remain `migrations`, `users`, `password_reset_tokens` and `personal_access_tokens`. Every new regulatory table and both WP-04 conditional-approval tables are tenant-scoped and RLS-enabled/forced. The CI inventory validator passed; PostgreSQL 18 upgrade from 000032 to 000045 applied 13 ordered migrations, and migration 000045 rollback/reapply passed on its isolated clone.
+
+Artifact receipts: PostgreSQL schema catalog `15430148873`; combined WP candidate `15430143951`. This is an isolated CI database candidate schema, not a production/live-database snapshot. It does not accept any REG requirement or authorize legal interpretation, statutory activation, payroll execution, filing or payment.

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -28,7 +30,7 @@ class DomainRlsSecurityTest extends TestCase
             'production_plan_versions', 'production_plan_lines', 'workforce_skill_records',
             'workforce_assignments', 'incentive_policy_versions', 'incentive_calculation_drafts',
             'finance_periods', 'finance_accounts', 'finance_journals', 'finance_journal_lines',
-            'statutory_rule_versions', 'payroll_run_drafts', 'payroll_run_lines',
+            'statutory_rule_versions', 'regulatory_authorities', 'regulatory_instruments', 'regulatory_instrument_versions', 'regulatory_source_verifications', 'regulatory_clauses', 'regulatory_instrument_relationships', 'regulatory_applicability_profiles', 'regulatory_change_proposals', 'regulatory_proposal_impacts', 'regulatory_review_decisions', 'regulatory_rule_activation_events', 'regulatory_obligations', 'regulatory_obligation_occurrences', 'regulatory_transaction_rule_snapshots', 'payroll_run_drafts', 'payroll_run_lines',
             'document_assets', 'document_extraction_runs', 'integration_endpoint_registry',
             'integration_outbox_events', 'agent_run_audits', 'agent_action_proposals',
             'agent_approval_decisions', 'agent_action_events', 'device_scan_events',
@@ -175,6 +177,128 @@ SQL);
             'approval_deletes', 'action_event_deletes',
         ] as $column) {
             self::assertFalse((bool) $privileges->{$column}, "app_runtime has an unexpected update/delete privilege: {$column}.");
+        }
+    }
+
+    public function test_regulatory_runtime_mutations_are_column_scoped(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL privilege verification requires PostgreSQL.');
+        }
+
+        $roles = DB::select("SELECT 1 FROM pg_roles WHERE rolname = 'app_runtime'");
+        if ($roles === []) {
+            $this->markTestSkipped('The app_runtime role is provisioned by the PostgreSQL CI environment.');
+        }
+
+        $privileges = DB::connection('pgsql')->selectOne(<<<'SQL'
+SELECT
+    has_table_privilege('app_runtime', 'public.regulatory_change_proposals', 'UPDATE') AS proposal_table_update,
+    has_table_privilege('app_runtime', 'public.regulatory_change_proposals', 'DELETE') AS proposal_delete,
+    has_column_privilege('app_runtime', 'public.regulatory_change_proposals', 'status', 'UPDATE') AS proposal_status_update,
+    has_column_privilege('app_runtime', 'public.regulatory_change_proposals', 'title', 'UPDATE') AS proposal_title_update,
+    has_table_privilege('app_runtime', 'public.statutory_rule_versions', 'UPDATE') AS statutory_table_update,
+    has_column_privilege('app_runtime', 'public.statutory_rule_versions', 'activation_status', 'UPDATE') AS statutory_activation_update,
+    has_column_privilege('app_runtime', 'public.statutory_rule_versions', 'source_title', 'UPDATE') AS statutory_source_title_update
+SQL);
+
+        self::assertFalse((bool) $privileges->proposal_table_update, 'Proposal content must not have table-wide UPDATE permission.');
+        self::assertFalse((bool) $privileges->proposal_delete, 'Proposal records must not be deleted by the runtime role.');
+        self::assertTrue((bool) $privileges->proposal_status_update, 'The runtime role must be able to perform approved proposal state transitions.');
+        self::assertFalse((bool) $privileges->proposal_title_update, 'Submitted proposal content must remain immutable.');
+        self::assertFalse((bool) $privileges->statutory_table_update, 'Statutory source and rule content must not have table-wide UPDATE permission.');
+        self::assertTrue((bool) $privileges->statutory_activation_update, 'The activation workflow must be able to request an audited activation transition.');
+        self::assertFalse((bool) $privileges->statutory_source_title_update, 'Statutory source provenance must not be editable by runtime users.');
+    }
+
+    public function test_statutory_rule_cannot_be_inserted_already_approved_or_active(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('The statutory activation guard requires PostgreSQL.');
+        }
+
+        $runtime = DB::connection('pgsql');
+        $tenantId = (string) Str::uuid();
+        $userId = (string) Str::uuid();
+
+        foreach ([
+            ['verification_status' => 'UNVERIFIED', 'activation_status' => 'ACTIVE'],
+            ['verification_status' => 'PROFESSIONAL_APPROVED', 'activation_status' => 'INACTIVE'],
+        ] as $state) {
+            try {
+                $runtime->transaction(function () use ($runtime, $tenantId, $userId, $state): void {
+                    $runtime->statement('SET LOCAL ROLE app_runtime');
+                    $runtime->selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$tenantId]);
+                    $runtime->table('statutory_rule_versions')->insert([
+                        'id' => (string) Str::uuid(),
+                        'tenant_id' => $tenantId,
+                        'jurisdiction_code' => 'ET',
+                        'rule_domain' => 'OTHER',
+                        'rule_code' => 'TEST-UNAPPROVED-'.strtoupper(Str::random(6)),
+                        'source_authority' => 'Test Authority',
+                        'source_title' => 'Test source title',
+                        'source_reference' => 'TEST-SOURCE-REFERENCE',
+                        'source_sha256' => str_repeat('a', 64),
+                        'source_document_reference' => (string) Str::uuid(),
+                        'effective_from' => '2026-01-01',
+                        'rule_payload' => json_encode(['test' => true], JSON_THROW_ON_ERROR),
+                        'verification_status' => $state['verification_status'],
+                        'verified_by' => null,
+                        'verified_at' => null,
+                        'professional_approval_reference' => null,
+                        'created_by' => $userId,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'activation_status' => $state['activation_status'],
+                        'activation_sha256' => null,
+                    ]);
+                });
+                self::fail('The database accepted a statutory rule inserted outside the approved source/review/activation workflow.');
+            } catch (QueryException $exception) {
+                self::assertStringContainsString(
+                    'statutory rule must be inserted unverified and inactive',
+                    strtolower($exception->getMessage()),
+                );
+            }
+        }
+    }
+
+    public function test_regulatory_governance_tables_have_forced_tenant_rls(): void
+    {
+        $tables = [
+            'regulatory_authorities',
+            'regulatory_instruments',
+            'regulatory_instrument_versions',
+            'regulatory_source_verifications',
+            'regulatory_clauses',
+            'regulatory_instrument_relationships',
+            'regulatory_applicability_profiles',
+            'regulatory_change_proposals',
+            'regulatory_proposal_impacts',
+            'regulatory_review_decisions',
+            'regulatory_rule_activation_events',
+            'regulatory_obligations',
+            'regulatory_obligation_occurrences',
+            'regulatory_transaction_rule_snapshots',
+        ];
+
+        $rows = DB::connection('pgsql')->table('pg_class as c')
+            ->join('pg_namespace as n', 'n.oid', '=', 'c.relnamespace')
+            ->where('n.nspname', 'public')
+            ->whereIn('c.relname', $tables)
+            ->selectRaw(
+                "c.relname, c.relrowsecurity, c.relforcerowsecurity, EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation') AS has_tenant_policy"
+            )
+            ->get()
+            ->keyBy('relname');
+
+        $this->assertCount(count($tables), $rows, 'Every regulatory governance table must exist.');
+        foreach ($tables as $table) {
+            $row = $rows->get($table);
+            $this->assertNotNull($row, "Missing regulatory table {$table}.");
+            $this->assertTrue((bool) $row->relrowsecurity, "{$table} must enable RLS.");
+            $this->assertTrue((bool) $row->relforcerowsecurity, "{$table} must force RLS.");
+            $this->assertTrue((bool) $row->has_tenant_policy, "{$table} must have tenant isolation policy.");
         }
     }
 }
