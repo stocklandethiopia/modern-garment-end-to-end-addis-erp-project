@@ -9,6 +9,7 @@ export const DELIVERY_BASELINE = '0a12c85cbfdc6a18c1bf1b67bf0e543e513b4374';
 export const SOURCE_PINS = [
   ['docs/agent/project-governance-agreement.md', 'b91b7ef666602551f96f1311a1136c0c269953b4'],
   ['docs/work-packages/production-execution-plan-wp00-wp16.md', 'e71153d6f62c38acd1f75b88f2e93352dd95feae'],
+  ['docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md', '08748db10236f225f068deacdbabe7c8e9fd4237'],
   ['docs/architecture/platform-standard.md', 'b1e4b49d97fbc48c4053d369314d5dca8e981a0a'],
   ['docs/architecture/enterprise-technology-and-agent-platform-standard.md', 'c3728de10d99d26a307e50f95a4fa2d8244552af'],
   ['docs/engineering/code-quality.md', '56d48713f20e6dbd6bbb9bf3405a075d6b534356'],
