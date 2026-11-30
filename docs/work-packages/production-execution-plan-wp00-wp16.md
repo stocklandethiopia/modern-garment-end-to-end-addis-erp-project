@@ -2,7 +2,7 @@
 
 **Project:** Modern Garment End-to-End Addis ERP  
 **Purpose:** Single strict execution register for completing the approved customer-neutral, enterprise garment ERP and reproducible master installer.  
-**Governing baseline:** Project Governance Agreement, AGENTS.md, approved product/domain specifications, platform standard, Ethiopia localization standard and WP-01 requirements package.  
+**Governing baseline:** Project Governance Agreement, AGENTS.md, approved product/domain specifications, [Platform Standard](../architecture/platform-standard.md), [Enterprise Technology and Agent Platform Standard](../architecture/enterprise-technology-and-agent-platform-standard.md), Ethiopia localization standard and WP-01 requirements package.  
 **Package order:** WP-00 → WP-01 → WP-02 → WP-03 → WP-04 → WP-05 → WP-06 → WP-07 → WP-08 → WP-09 → WP-10 → WP-11 → WP-12 → WP-13 → WP-14 → WP-15 → WP-16.  
 **Task-ID prefix:** PROD-WPnn-nnn. These are execution-plan identifiers; approved GAR/AT/requirement identifiers remain authoritative and must be cross-linked, not renamed or replaced.  
 **Status rule:** Every task starts by reconciling current code, migrations, tests, branches and prior evidence. Existing work is reused and completed; it is never counted as accepted only because a file exists. The handover register remains the evidence-backed status source.
@@ -28,6 +28,7 @@ This plan is bounded by the approved scope. It does not authorize a replacement 
 - Docker multi-stage images, pinned dependencies/digests, Compose v2 for reproducible development and immutable-image production delivery.
 - Provider-neutral object storage through the approved S3-compatible contract.
 - One authoritative code location and one canonical integration branch; no competing Node business API, parallel product architecture or untracked ZIP source.
+- The ERP-owned agent control plane and all provider/tool adapters are governed by the cross-cutting technology/agent standard. WP-15 builds the detailed runtime; every WP applies its own identity, data, security, workflow and evidence responsibilities.
 
 ### 1.2 Cross-package quality gates
 
@@ -56,6 +57,12 @@ Every task that creates or changes executable source must satisfy all applicable
 **QG-11 — End-to-end business proof.** Every vertical slice is exercised from its authoritative upstream source through downstream transaction and reconciliation, including negative/exception cases. Package completion requires its full accepted scenario set, not just component tests.
 
 **QG-12 — Operations and release.** Applicable tasks include build reproducibility, upgrade/rollback, health checks, monitoring, backup/restore, recovery, load/soak, security review, staging/UAT and approved deployment evidence.
+
+**QG-13 — Agent, model and tool governance.** Where an agent/model/tool is used, enforce the ERP-owned registry, versioned typed capability allowlist, verified actor/tenant/resource scope, risk tier, domain authority, prompt-injection controls, immutable run/tool/approval trace and required human decision. Model output is untrusted input; an agent cannot bypass Laravel authorization, PostgreSQL RLS, SoD, legal, finance, quality or safety controls. Internal coding agents use dedicated branches, PRs and exact-SHA verification only.
+
+**QG-14 — Provider replaceability and non-AI continuity.** Provider/model adapters must be contract-tested and replaceable without changing domain schemas or authority. Credential rotation/revocation, data-transfer controls, disablement, bounded retry, dead-letter/replay, monitoring and rollback must be verified. Core ERP workflows continue without any external AI provider. Connector disablement is an administrative integration state, not a skipped/inactive business process.
+
+**Process completeness rule.** No approved business process may be deliberately omitted, skipped or delivered as a generic partial/draft/inactive capability. Generic engineering status labels belong only in the handover evidence; domain transaction statuses exist only when explicitly required by the approved business lifecycle and with full transitions/controls.
 
 ### 1.3 Constraint and approval handling
 
@@ -432,14 +439,14 @@ Every task that creates or changes executable source must satisfy all applicable
   - **Acceptance:** extracted values are proposals only until a human-authorized domain import command succeeds; exact input/output/model is reproducible.
 - [ ] **PROD-WP15-004 — Domain import and evidence lineage.** Complete typed mapping from approved extraction to supplier, material, PO, invoice, employee, quality or product domain; review, correction, import replay and source linkage.
   - **Acceptance:** approval alone never implies import; one source document maps to explicit resulting records and a duplicate import does not duplicate transactions.
-- [ ] **PROD-WP15-005 — Integration endpoint and adapter framework.** Complete tenant/entity scope, provider, secret-vault reference, event allow-list, schema/version, auth/signature, rate limit, timeout, activation/suspension and credential rotation.
-  - **Acceptance:** outbox cannot deliver to inactive/unapproved endpoint or unauthorized event; secrets never appear in logs or source.
-- [ ] **PROD-WP15-006 — Outbox/inbox and worker runtime.** Complete transactional enqueue, claim lease, worker identity/fencing, lease expiry/recovery, payload hash, retries/backoff/dead letter, inbox/webhook signature/replay protection and operator replay.
-  - **Acceptance:** timeout-after-remote-success, worker crash, expired lease, duplicate/conflicting payload and dead-letter replay are deterministic and tested.
+- [ ] **PROD-WP15-005 — Integration endpoint and adapter framework.** Complete tenant/entity scope, provider and model adapter registry, provider-neutral contracts, secret-vault references, data classification/approved purpose, event and tool allow-lists, JSON Schema/OpenAPI versioning, auth/signature, rate limits, timeouts, activation/suspension, rotation and provider substitution.
+  - **Acceptance:** a configured provider can be replaced using the same domain contract; outbox cannot deliver to an inactive/unapproved endpoint or unauthorized event; data egress and secret handling fail closed; no secret appears in logs or source.
+- [ ] **PROD-WP15-006 — Outbox/inbox and worker runtime.** Complete transactional enqueue, claim lease, worker identity/fencing, lease expiry/recovery, payload hash, idempotency, bounded retries/backoff, dead-letter quarantine, durable inbox, signed webhook/replay protection, operator replay, source/projection reconciliation, health metrics and alerts.
+  - **Acceptance:** timeout-after-remote-success, worker crash, expired lease, duplicate/conflicting payload, provider outage and dead-letter replay are deterministic, observable and tested with exactly-one-effect proof.
 - [ ] **PROD-WP15-007 — Device identity and offline scan.** Complete registered device, tenant/site/work-centre binding, device credential, time/sequence validation, signed raw envelope, offline queue, scan resolution and explicit domain command.
   - **Acceptance:** device reference is not authentication; revoked device/clock skew/replay/conflicting scan are rejected; resolution by itself never mutates stock or production.
-- [ ] **PROD-WP15-008 — Governed agents and analytics.** Complete approved capability registry, risk tier, proposal/precondition snapshot, human approval, revision/request-changes, runtime identity, execution, token/tool trace, finalization and rollback/compensation. Deliver cross-domain analytics from authoritative data.
-  - **Acceptance:** agent cannot exceed its allow-list, stale preconditions block execution, REQUEST_CHANGES is accurately represented, run ownership is enforced and recommendation is not confused with approval or transaction.
+- [ ] **PROD-WP15-008 — ERP-owned agent control plane, governed agents and analytics.** Complete agent/workflow and provider/model registries; tenant-scoped connection and secret references; typed tool/capability schemas and allowlists; risk-tier and policy enforcement; actor/resource scope; proposal/precondition snapshots; independent human approval; revision/request-changes; provider-neutral adapter selection and replacement; run/action/tool/approval ledger; prompt-injection defenses; versioned evaluation suite; usage/quality/latency monitoring; disable/rollback/retirement; repository-agent policy; and cross-domain analytics from authoritative data.
+  - **Acceptance:** agents cannot exceed their allowlists or select their own identity/tenant/approval; stale preconditions and changed payloads block execution; no material action bypasses the normal domain command and maker-checker; A4 stays advisory-only; run and tool history is auditable; providers are replaceable; core ERP workflows work with AI disabled; analytics disclose freshness and source lineage.
 
 **Exit:** document, integration, device, analytics and agent workflows are secure, durable, observable, replay-safe and human-governed.
 
