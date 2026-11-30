@@ -1,7 +1,7 @@
 # Enterprise Technology and Agent Platform Standard
 
 **Product:** Modern Garment End-to-End Addis ERP  
-**Document version:** 1.0.0  
+**Document version:** 1.0.1  
 **Recorded:** 30 November 2026  
 **Status:** Cross-cutting engineering standard; implementation evidence remains governed by the work-package handovers  
 **Authority:** Project Governance Agreement, approved product baseline, Platform Architecture Standard, WP-01 requirements and WP-00–WP-16 execution plan
@@ -284,3 +284,4 @@ The WP-15 source map remains the detailed implementation handover. Update the ap
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 30 November 2026 | Establish cross-cutting technology and ERP-owned agent platform standard; provider replacement, business authority, developer-agent controls and WP-15/WP-16 responsibilities. |
+| 1.0.1 | 30 November 2026 | Add the full-process completeness boundary and explicit TAP-001–016 crosswalk to existing PROD-WP tasks; no new work package or task IDs. |
