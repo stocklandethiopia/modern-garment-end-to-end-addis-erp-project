@@ -321,3 +321,12 @@ CAP-004 is the active next WP-01 engineering task. The 128-row candidate registe
 - Status: open, task-mapping decision required.
 - R3 `CRM-001–CRM-005` cover cross-domain party, buyer, supplier and partner masters, supplier due diligence, RFQ/quotation, terms and restricted contract/bank/compliance history. WP-04 product scope expressly excludes generic CRM and the existing WP-04 tasks do not own supplier due diligence or the entire legal party master.
 - Next action: reconcile the requirement owner with existing WP-03 enterprise party/legal entity, WP-04 buyer/market signals/account terms, WP-07 supplier onboarding, and WP-12 customer/commerce tasks. Keep mapped task blank and acceptance NOT_VERIFIED until the existing-task crosswalk is evidenced; do not add a duplicate generic CRM or invent a new PROD-WP task.
+
+
+
+### CAP-032 test correction receipt — 30 November 2026
+- Prior exact-head SHA: `0f5da52ff030792ea4e669a969cb5b5da83eba6a`.
+- ERP backend/combined WP Laravel tests: 168 tests / 1,882 assertions; **2 failures**. Both reopened-PARKED/REJECTED scenarios failed because the new controller requested `FOR UPDATE` on `initiative_decisions`, where `app_runtime` intentionally has SELECT/INSERT but no UPDATE/DELETE.
+- Root cause: child decision row lock violated the append-only least-privilege contract. Decision writers (`decide`) already lock the same parent `initiatives` row; `reopen` locks that parent too. That shared parent lock serializes decision append and reopening, making a child row lock unnecessary.
+- Corrective commit: `22d1364f351aa9be85b61b769744bfee17b411b6`. Removed `FOR UPDATE` from the last-decision read; added a code comment and a PostgreSQL privilege regression asserting SELECT/INSERT allowed and UPDATE/DELETE denied.
+- **Disposition:** corrected candidate, exact-head ERP CI/combined WP verification still required at SHA `22d1364...`. No acceptance state is upgraded until the rerun passes.

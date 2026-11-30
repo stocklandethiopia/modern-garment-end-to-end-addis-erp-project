@@ -63,3 +63,12 @@ Next action: map each CRM row to existing PROD-WP-03 enterprise party/legal iden
 ## Next WP-04 slices after CAP-032
 
 Continue with remaining approved `PROD-WP04-001/002` lifecycle/evidence gaps, then `PROD-WP04-003` collections/season, `PROD-WP04-004` range/assortment, `PROD-WP04-005/006` forecast/OTB, `PROD-WP04-007` pricing/promotions, and `PROD-WP04-008` actuals/dashboards/commercial E2E. Keep each as its own numbered CAP and exact-SHA evidence receipt; only mark the task fully accepted when the full task acceptance and integration journeys pass.
+
+
+
+### CAP-032 test correction receipt — 30 November 2026
+- Prior exact-head SHA: `0f5da52ff030792ea4e669a969cb5b5da83eba6a`.
+- ERP backend/combined WP Laravel tests: 168 tests / 1,882 assertions; **2 failures**. Both reopened-PARKED/REJECTED scenarios failed because the new controller requested `FOR UPDATE` on `initiative_decisions`, where `app_runtime` intentionally has SELECT/INSERT but no UPDATE/DELETE.
+- Root cause: child decision row lock violated the append-only least-privilege contract. Decision writers (`decide`) already lock the same parent `initiatives` row; `reopen` locks that parent too. That shared parent lock serializes decision append and reopening, making a child row lock unnecessary.
+- Corrective commit: `22d1364f351aa9be85b61b769744bfee17b411b6`. Removed `FOR UPDATE` from the last-decision read; added a code comment and a PostgreSQL privilege regression asserting SELECT/INSERT allowed and UPDATE/DELETE denied.
+- **Disposition:** corrected candidate, exact-head ERP CI/combined WP verification still required at SHA `22d1364...`. No acceptance state is upgraded until the rerun passes.

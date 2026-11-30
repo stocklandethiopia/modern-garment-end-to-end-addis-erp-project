@@ -432,3 +432,12 @@ R3 CRM-001–005 must be reconciled across WP-03/WP-04/WP-07/WP-12. WP-04 exclud
 
 ### Parallel AI handoff
 A second contributor may be assigned CAP-033 or another explicitly scoped independent CAP on a separate branch with an approved file list and exact acceptance criteria. Do not share the CAP-032 branch or delivery branch. Reconcile contributor PR, exact-SHA checks, source maps and CAP intake before integration.
+
+
+
+### CAP-032 test correction receipt — 30 November 2026
+- Prior exact-head SHA: `0f5da52ff030792ea4e669a969cb5b5da83eba6a`.
+- ERP backend/combined WP Laravel tests: 168 tests / 1,882 assertions; **2 failures**. Both reopened-PARKED/REJECTED scenarios failed because the new controller requested `FOR UPDATE` on `initiative_decisions`, where `app_runtime` intentionally has SELECT/INSERT but no UPDATE/DELETE.
+- Root cause: child decision row lock violated the append-only least-privilege contract. Decision writers (`decide`) already lock the same parent `initiatives` row; `reopen` locks that parent too. That shared parent lock serializes decision append and reopening, making a child row lock unnecessary.
+- Corrective commit: `22d1364f351aa9be85b61b769744bfee17b411b6`. Removed `FOR UPDATE` from the last-decision read; added a code comment and a PostgreSQL privilege regression asserting SELECT/INSERT allowed and UPDATE/DELETE denied.
+- **Disposition:** corrected candidate, exact-head ERP CI/combined WP verification still required at SHA `22d1364...`. No acceptance state is upgraded until the rerun passes.
