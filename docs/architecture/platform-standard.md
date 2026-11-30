@@ -2,7 +2,8 @@
 
 Status: Initial engineering baseline  
 Product: Modern Garment End-to-End Addis ERP  
-Decision date: 2026-11-22
+Decision date: 2026-11-22  
+Cross-cutting companion: [Enterprise Technology and Agent Platform Standard](enterprise-technology-and-agent-platform-standard.md) defines the ERP-owned agent control plane, replaceable provider/tool adapters and platform-wide verification responsibilities. It supplements, and does not replace, this approved stack.
 
 ## 1. Architecture decision
 
@@ -165,6 +166,6 @@ Distribution, order management and channel commerce are first-class bounded cont
 
 The product must use one Miret operating model for Product identity, Quality at source, Industrial/business Efficiency and Technology/optimization. The single connected record/event chain links approved product revisions, supplier/material lots, route/SOP/method and quality-plan revisions, line/shift/machine/worker context, accepted production events, holds/rework/reinspection, cartons/shipments, DC/branch/store, sale and returns. Do not let each dashboard create its own unconnected definition of the product, good output or efficiency.
 
-The monthly-capacity → MPS → daily line/shift → hourly control hierarchy, SAM/SMV formulas and quality-based accepted-output definitions remain owned by WP-06/WP-10/WP-11. All cross-domain analytics must show KPI definition, denominator, time window and source-event drill-down. Role-specific operational agents are WP-15 capabilities, not alternative transaction services.
+The monthly-capacity → MPS → daily line/shift → hourly control hierarchy, SAM/SMV formulas and quality-based accepted-output definitions remain owned by WP-06/WP-10/WP-11. All cross-domain analytics must show KPI definition, denominator, time window and source-event drill-down. Role-specific operational-agent workflows are defined and implemented through WP-15, while the governed agent control plane, provider/tool contracts, tenant security and lifecycle are cross-cutting platform capabilities. Agents are not alternative transaction services.
 
 Modern Angular feature maturity, API-read patterns, forms, signals, zoneless compatibility, lazy/deferred views, hydration and experimental Web MCP handling are specified in [Angular Current Capabilities and Adoption Standard](angular-current-capabilities-and-adoption-standard.md). Adopt stable features only after validating compatibility with the locked Angular 22 toolchain; do not install Angular's moving GitHub main or experimental code in production.
