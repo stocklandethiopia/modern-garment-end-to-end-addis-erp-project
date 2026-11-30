@@ -951,8 +951,19 @@ SQL);
         DB::unprepared(<<<'SQL'
 DROP TRIGGER IF EXISTS statutory_rule_activation_guard ON public.statutory_rule_versions;
 DROP TRIGGER IF EXISTS regulatory_change_proposals_transition ON public.regulatory_change_proposals;
+DROP TRIGGER IF EXISTS regulatory_obligation_occurrences_transition ON public.regulatory_obligation_occurrences;
+DROP TRIGGER IF EXISTS regulatory_instrument_versions_immutable ON public.regulatory_instrument_versions;
+DROP TRIGGER IF EXISTS regulatory_source_verifications_immutable ON public.regulatory_source_verifications;
+DROP TRIGGER IF EXISTS regulatory_clauses_immutable ON public.regulatory_clauses;
+DROP TRIGGER IF EXISTS regulatory_instrument_relationships_immutable ON public.regulatory_instrument_relationships;
+DROP TRIGGER IF EXISTS regulatory_applicability_profiles_immutable ON public.regulatory_applicability_profiles;
+DROP TRIGGER IF EXISTS regulatory_proposal_impacts_immutable ON public.regulatory_proposal_impacts;
+DROP TRIGGER IF EXISTS regulatory_review_decisions_immutable ON public.regulatory_review_decisions;
+DROP TRIGGER IF EXISTS regulatory_rule_activation_events_immutable ON public.regulatory_rule_activation_events;
+DROP TRIGGER IF EXISTS regulatory_transaction_rule_snapshots_immutable ON public.regulatory_transaction_rule_snapshots;
 DROP FUNCTION IF EXISTS public.guard_statutory_rule_activation();
 DROP FUNCTION IF EXISTS public.guard_regulatory_proposal_transition();
+DROP FUNCTION IF EXISTS public.guard_regulatory_obligation_occurrence_transition();
 DROP FUNCTION IF EXISTS public.prevent_regulatory_evidence_mutation();
 
 ALTER TABLE public.regulatory_change_proposals
