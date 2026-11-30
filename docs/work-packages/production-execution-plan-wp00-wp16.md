@@ -2,7 +2,7 @@
 
 **Project:** Modern Garment End-to-End Addis ERP  
 **Purpose:** Single strict execution register for completing the approved customer-neutral, enterprise garment ERP and reproducible master installer.  
-**Governing baseline:** Project Governance Agreement, AGENTS.md, approved product/domain specifications, [Platform Standard](../architecture/platform-standard.md), [Enterprise Technology and Agent Platform Standard](../architecture/enterprise-technology-and-agent-platform-standard.md), Ethiopia localization standard and WP-01 requirements package.  
+**Governing baseline:** Project Governance Agreement, AGENTS.md, approved product/domain specifications, [Platform Standard](../architecture/platform-standard.md), [Enterprise Technology and Agent Platform Standard](../architecture/enterprise-technology-and-agent-platform-standard.md), [Certification Readiness and Software Product Quality Assurance Roadmap](../quality/certification-readiness-and-software-product-quality-roadmap.md), Ethiopia localization standard and WP-01 requirements package.  
 **Package order:** WP-00 → WP-01 → WP-02 → WP-03 → WP-04 → WP-05 → WP-06 → WP-07 → WP-08 → WP-09 → WP-10 → WP-11 → WP-12 → WP-13 → WP-14 → WP-15 → WP-16.  
 **Task-ID prefix:** PROD-WPnn-nnn. These are execution-plan identifiers; approved GAR/AT/requirement identifiers remain authoritative and must be cross-linked, not renamed or replaced.  
 **Status rule:** Every task starts by reconciling current code, migrations, tests, branches and prior evidence. Existing work is reused and completed; it is never counted as accepted only because a file exists. The handover register remains the evidence-backed status source.
@@ -63,6 +63,8 @@ Every task that creates or changes executable source must satisfy all applicable
 **QG-14 — Provider replaceability and non-AI continuity.** Provider/model adapters must be contract-tested and replaceable without changing domain schemas or authority. Credential rotation/revocation, data-transfer controls, disablement, bounded retry, dead-letter/replay, monitoring and rollback must be verified. Core ERP workflows continue without any external AI provider. Connector disablement is an administrative integration state, not a skipped/inactive business process.
 
 **Process completeness rule.** No approved business process may be deliberately omitted, skipped or delivered as a generic partial/draft/inactive capability. Generic engineering status labels belong only in the handover evidence; domain transaction statuses exist only when explicitly required by the approved business lifecycle and with full transitions/controls.
+
+**Certification-readiness track.** Apply the [Certification Readiness and Software Product Quality Assurance Roadmap](../quality/certification-readiness-and-software-product-quality-roadmap.md) through existing QG-01–QG-14 and PROD-WP task ownership. WP-00 controls applicability and evidence; WP-01 traces measurable quality requirements; WP-02–WP-15 implement their applicable domain/security/privacy/AI/service controls; WP-16 assembles product-quality and release evidence. The post-release management-system audit is a separate organizational assurance activity. This track creates no WP or PROD task IDs, does not replace AT-REL gates and does not claim certification.
 
 ### 1.3 Constraint and approval handling
 
