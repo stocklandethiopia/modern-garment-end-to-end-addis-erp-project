@@ -339,9 +339,9 @@ class RegulatorySourceGovernanceService
     {
         return DB::transaction(function () use ($tenantId, $actorId, $versionId, $data): object {
             $version = $this->find('regulatory_instrument_versions', $tenantId, $versionId);
-            $this->assertSourceVerified($tenantId, $versionId);
-            if ((string) $version->recorded_by === $actorId) {
-                throw ValidationException::withMessages(['clause' => 'Clause transcription must be checked by a person other than the source recorder.']);
+            $sourceVerification = $this->assertSourceVerified($tenantId, $versionId);
+            if ((string) $version->recorded_by === $actorId || (string) $sourceVerification->verified_by === $actorId) {
+                throw ValidationException::withMessages(['clause' => 'Clause transcription must be performed by a person separate from source capture and source verification.']);
             }
             $excerpt = trim($data['excerpt_text']);
             $excerptHash = hash('sha256', $excerpt);
@@ -417,6 +417,9 @@ class RegulatorySourceGovernanceService
                 if ((string) $clause->instrument_version_id !== (string) $version->id) {
                     throw ValidationException::withMessages(['clause_id' => 'The clause must belong to the selected instrument version.']);
                 }
+                if ((string) $clause->recorded_by === $actorId) {
+                    throw ValidationException::withMessages(['reviewer' => 'Applicability must be determined by a person separate from clause transcription.']);
+                }
             }
             $facts = $data['factual_basis'] ?? [];
             if (! is_array($facts) || $facts === []) {
@@ -473,11 +476,14 @@ class RegulatorySourceGovernanceService
             $version = $this->find('regulatory_instrument_versions', $tenantId, $data['instrument_version_id']);
             $clause = $this->find('regulatory_clauses', $tenantId, $data['clause_id']);
             $profile = $this->find('regulatory_applicability_profiles', $tenantId, $data['applicability_profile_id']);
-            $this->assertSourceVerified($tenantId, $version->id);
+            $sourceVerification = $this->assertSourceVerified($tenantId, $version->id);
             if ((string) $clause->instrument_version_id !== (string) $version->id
                 || (string) $profile->instrument_version_id !== (string) $version->id
                 || (string) ($profile->clause_id ?? '') !== (string) $clause->id
                 || $profile->determination !== 'APPLIES'
+                || (string) $version->recorded_by === $actorId
+                || (string) $sourceVerification->verified_by === $actorId
+                || (string) $clause->recorded_by === $actorId
                 || (string) $profile->reviewed_by === $actorId) {
                 throw ValidationException::withMessages(['applicability_profile_id' => 'The proposal requires a separately reviewed APPLIES profile for the same source version and clause.']);
             }
@@ -577,6 +583,20 @@ class RegulatorySourceGovernanceService
             if ($proposal->status !== 'SUBMITTED' || (string) $proposal->proposed_by === $actorId) {
                 throw ValidationException::withMessages(['proposal' => 'Professional review requires a submitted proposal and a reviewer separate from its author.']);
             }
+            $version = $this->find('regulatory_instrument_versions', $tenantId, $proposal->instrument_version_id);
+            $clause = $this->find('regulatory_clauses', $tenantId, $proposal->clause_id);
+            $profile = $this->find('regulatory_applicability_profiles', $tenantId, $proposal->applicability_profile_id);
+            $sourceVerification = $this->assertSourceVerified($tenantId, $version->id);
+            $priorActors = [
+                (string) $version->recorded_by,
+                (string) $sourceVerification->verified_by,
+                (string) $clause->recorded_by,
+                (string) $profile->reviewed_by,
+                (string) $proposal->proposed_by,
+            ];
+            if (in_array($actorId, $priorActors, true)) {
+                throw ValidationException::withMessages(['reviewer' => 'Professional review must be performed by a person separate from source capture, source verification, clause transcription, applicability assessment and proposal authorship.']);
+            }
             if ($data['decision'] === 'ACCEPT'
                 && (! $data['source_text_verified'] || ! $data['applicability_verified']
                     || ! $data['impact_mapping_reviewed'] || ! $data['test_vectors_reviewed'])) {
@@ -639,6 +659,20 @@ class RegulatorySourceGovernanceService
                 throw ValidationException::withMessages(['professional_review' => 'A qualified accepted review from an independent professional is required before compliance approval.']);
             }
             $version = $this->find('regulatory_instrument_versions', $tenantId, $proposal->instrument_version_id);
+            $sourceVerification = $this->assertSourceVerified($tenantId, $version->id);
+            $clause = $this->find('regulatory_clauses', $tenantId, $proposal->clause_id);
+            $profile = $this->find('regulatory_applicability_profiles', $tenantId, $proposal->applicability_profile_id);
+            $priorActors = [
+                (string) $version->recorded_by,
+                (string) $sourceVerification->verified_by,
+                (string) $clause->recorded_by,
+                (string) $profile->reviewed_by,
+                (string) $proposal->proposed_by,
+                (string) $review->reviewer_id,
+            ];
+            if (in_array($actorId, $priorActors, true)) {
+                throw ValidationException::withMessages(['approver' => 'Compliance approval must be performed by a person separate from source capture, source verification, clause transcription, applicability assessment, proposal authorship and professional review.']);
+            }
             $document = $this->verifySourceDocument($tenantId, $version->source_document_reference, $version->source_sha256);
             $authority = DB::table('regulatory_instruments')
                 ->join('regulatory_authorities', function ($join): void {
@@ -730,12 +764,29 @@ class RegulatorySourceGovernanceService
                 throw ValidationException::withMessages(['activation' => 'Proposal author, professional reviewer, compliance approver and statutory activator must be four distinct actors.']);
             }
             $sourceVerification = $this->assertSourceVerified($tenantId, $rule->instrument_version_id);
+            $version = $this->find('regulatory_instrument_versions', $tenantId, $rule->instrument_version_id);
             $profile = $this->find('regulatory_applicability_profiles', $tenantId, $rule->applicability_profile_id);
             $clause = $this->find('regulatory_clauses', $tenantId, $rule->clause_id);
+            $activationActors = [
+                (string) $version->recorded_by,
+                (string) $sourceVerification->verified_by,
+                (string) $clause->recorded_by,
+                (string) $profile->reviewed_by,
+                (string) $proposal->proposed_by,
+                (string) $review->reviewer_id,
+                (string) $proposal->approved_by,
+                $actorId,
+            ];
+            if (count(array_unique($activationActors)) !== 8) {
+                throw ValidationException::withMessages(['activation' => 'Source capture, source verification, clause transcription, applicability assessment, proposal author, professional reviewer, compliance approver and statutory activator must be eight distinct actors.']);
+            }
             if ($profile->determination !== 'APPLIES'
                 || (string) $profile->instrument_version_id !== (string) $rule->instrument_version_id
                 || (string) $profile->clause_id !== (string) $rule->clause_id
-                || (string) $clause->instrument_version_id !== (string) $rule->instrument_version_id) {
+                || (string) $clause->instrument_version_id !== (string) $rule->instrument_version_id
+                || $profile->effective_from > $rule->effective_from
+                || ($rule->effective_to === null && $profile->effective_to !== null)
+                || ($rule->effective_to !== null && $profile->effective_to !== null && $profile->effective_to < $rule->effective_to)) {
                 throw ValidationException::withMessages(['applicability' => 'A rule cannot activate without a matching APPLIES profile and exact source clause.']);
             }
             $rulePayload = is_string($rule->rule_payload)
@@ -809,6 +860,7 @@ class RegulatorySourceGovernanceService
             $version = $this->find('regulatory_instrument_versions', $tenantId, $data['instrument_version_id']);
             $clause = $this->find('regulatory_clauses', $tenantId, $data['clause_id']);
             $profile = $this->find('regulatory_applicability_profiles', $tenantId, $data['applicability_profile_id']);
+            $this->assertSourceVerified($tenantId, $version->id);
             $authorityId = DB::table('regulatory_instruments')->where('tenant_id', $tenantId)->where('id', $version->instrument_id)->value('authority_id');
             if ($clause->instrument_version_id !== $version->id
                 || $profile->instrument_version_id !== $version->id
