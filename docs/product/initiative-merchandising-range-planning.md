@@ -336,3 +336,10 @@ No KPI is allowed to conceal denominator, period, channel, tax basis, stockout, 
 **Dependencies:** WP-03 tenant/entity/identity and audit foundation; WP-05 product brief/PLM handoff; WP-06 capacity feasibility; WP-07 sourcing/lead-time constraints; WP-12 actual commerce feedback; WP-13 finance/OTB and cost policies; WP-02 licensing/privacy holds.
 
 **Decision:** WP-04 implementation remains IN PROGRESS and is not accepted as a completed package. The evidence policy capability closes one previously undefined denominator gap, but AT-MER-001..014 still require full scenario-by-scenario verification, exceptions, reporting and end-to-end coverage. Preserve the already-committed WP-05 technical foundation; do not declare the next work-package gate passed until WP-04 acceptance evidence is complete.
+
+
+## 30 November 2026 — CAP-032 versioned initiative lifecycle implementation
+
+The `PROD-WP04-001` initiative lifecycle now has a candidate implementation for two previously missing behaviors: revision of a DRAFT proposal and reopening of a PARKED/REJECTED proposal. Revision appends a new immutable version snapshot, requires a reason and expected version, and is rejected after the proposal enters screening. Reopening is an explicit transition back to DRAFT, requires the latest decision to match the stored state and a different actor from the last park/rejection decision maker, and appends a `REOPEN` decision plus a new version. PostgreSQL trigger/grants are intended to prevent bypass by direct content updates.
+
+This is only a bounded implementation slice. It does not complete the full INI-004 workflow: prototype, range review, launch, hold, redesign and retirement, together with downstream WP-04-003/004 and WP-05/WP-12 evidence, remain to be implemented and tested. `INI-004` acceptance remains `NOT_VERIFIED`; all WP-04 task completion checkboxes remain open until their complete acceptance scenarios pass.
