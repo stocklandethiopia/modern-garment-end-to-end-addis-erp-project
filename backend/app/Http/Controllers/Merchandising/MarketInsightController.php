@@ -85,7 +85,7 @@ class MarketInsightController extends Controller
             'insight_type' => ['required', Rule::in(self::TYPES)],
             'title' => ['required', 'string', 'max:200'],
             'summary' => ['required', 'string', 'min:5', 'max:10000'],
-            'observed_at' => ['required', 'date'],
+            'observed_at' => ['required', 'date', 'before_or_equal:now'],
             'geography' => ['nullable', 'string', 'max:160'],
             'target_segment' => ['nullable', 'string', 'max:160'],
             'channel_code' => ['nullable', 'string', 'max:60'],

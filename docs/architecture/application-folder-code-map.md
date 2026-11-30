@@ -481,3 +481,21 @@ The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2
 - The static gate is additive to PostgreSQL 18 execution, restricted-role, forced-RLS, schema-export and backend test gates; it does not replace them.
 - PR #1 remains dirty because the `QualityInspectionReviewStateTest.php` path differs across the branches and main adds a separate malformed 000038 migration. The migration's applied state in any target database is unverified; investigate before branch-history reconciliation.
 - CAP-004 PR #40 is merged at `044f788bb02445845038a2ee654fc1d0db29acd8`. Its 128-row candidate register is NOT_VERIFIED discovery evidence. The next implementation wave starts in WP-02, then follows the fixed WP sequence.
+
+
+## 1 December 2026 — CAP-035 WP-04 market-insight timestamp integrity
+
+- API guard: `backend/app/Http/Controllers/Merchandising/MarketInsightController.php` rejects future `observed_at` values before creating an immutable market insight.
+- PostgreSQL regression: `backend/tests/Feature/InitiativeWorkflowTest.php::test_market_insight_rejects_future_observation_timestamps` verifies HTTP 422 and zero persisted insight rows for a future observation.
+- API contract: `docs/api/openapi-market-insights.yaml` documents source and insight endpoints, idempotent source-event behavior, and the observation timestamp upper bound.
+- Intake/evidence: GitHub issue [#56](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/56); detailed receipt `docs/audit/CAP-035-WP04-market-insight-observation-time-integrity-2026-12-01.md`.
+- Scope: bounded fix within `PROD-WP04-002`; does not prove full source-rights, independent validation, downstream feedback or the whole task.
+
+
+## 1 December 2026 — CAP-035 exact-head verification receipt
+
+- Candidate SHA: `3646f556859b270e323308a4212a1c164b81ff8a`; [PR #57](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/57), [issue #56](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/56).
+- ERP CI #46521543502 — PASS; combined WP-00–WP-16 #46521543596 — PASS; migration static integrity #46521543462 — PASS.
+- PostgreSQL/Laravel: 169 tests / 1,970 assertions; migration upgrade from 000032 through 000044, 12 ordered migrations; schema 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 FK relationships, 136 forced-RLS tables.
+- Angular: 43 tests across 13 files and production build passed. Migration static suite: 25 tests, zero errors in 46 files, one documented historical 000009 warning.
+- Combined artifact ID: `15427447990`; candidate remains unmerged until WP predecessor sequence permits integration.
