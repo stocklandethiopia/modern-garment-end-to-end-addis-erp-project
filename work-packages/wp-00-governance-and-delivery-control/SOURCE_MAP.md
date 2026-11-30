@@ -33,3 +33,8 @@ CAP-003 is CLOSED / VERIFIED / MERGED after PR #34 implementation and PR #35 fin
 
 ## Gate
 WP-00 is accepted. Every later package still needs its own implementation evidence and handover. Current `main` at `4828ddcc772bd2e8606c6cae05383b054d1a6457` contains separate WP-11 candidate migration/test files absent from delivery; do not treat them as canonical. CAP-003 is complete; the next action is CAP-002 semantic review, with CAP-004 held until all 231 dispositions are recorded. WP-16 promotion still requires its complete release evidence and accountable approval.
+
+## 30 November 2026 — Technology and agent platform source control
+
+The Enterprise Technology and Agent Platform Standard is a controlled cross-cutting architecture source, applies to the full WP-00–WP-16 sequence and is included as the eighth pinned source in the WP-00 governance validator. The GARE source inventory and SOURCE_PINS now carry the same document and exact Git blob identity. The three pre-existing pins changed by PR #42 (Project Governance Agreement, Platform Architecture Standard and WP-16 acceptance standard) are refreshed to their current branch blob SHAs. The exact-head validator and combined workflow remain the verification authority; this update does not advance WP-00 or any downstream acceptance status.
+
