@@ -155,7 +155,7 @@ Compare results against delivery SHA `3438ab47240c10ce5ea5f1f772c1570cc2191134`:
 | CAP-027 | WP-16 | P1 | OPEN — Docker/runtime, migrations and CI exist; canonical installer, hardened non-root image, SBOM and provenance package remain | Build portable installer, environment contract, image hardening, SBOM/provenance/signature and repeatable install/upgrade tests |
 | CAP-028 | WP-16 | P0 | OPEN — exact-head component CI and combined WP assembly pass; full E2E-001–008 and operational release evidence remain | Execute E2E, adversarial security, concurrency/load/soak, accessibility, backup/restore/DR, staging/UAT and release-manifest proof |
 | CAP-029 | Cross-WP | P1 | NOT STARTED | OpenAPI, error/pagination/correlation contracts, UX/evidence consistency |
-| CAP-030 | Cross-WP | P0 | IN PROGRESS — migrations 000033–000041 consolidated; exact-head PG18 migration, schema/RLS gate and 153 backend tests pass on PR #39 head `7068f5853896df384fa892e509b4cac9ca829b27` | Prove upgrade from 000032, forward recovery/restore, reconcile main/delivery history, merge to delivery and verify destination SHA with post-merge workflows |
+| CAP-030 | Cross-WP | P0 | IN PROGRESS — PR #39 migration train 000033–000042 merged; delivery also contains 000043. PG18 upgrade from 000032 and exact delivery ERP CI #46335924693 pass. Static promotion-integrity guard is on a dedicated WP-16 work branch. | Run exact-head PR checks; reconcile main-only malformed 000038 without rewriting delivery migration history; complete forward-recovery/restore and final cross-branch evidence. |
 
 ## 5. CAP-001 closeout
 
@@ -272,3 +272,22 @@ Next: CAP-004 requirement-to-runtime traceability; full entity/department/wareho
 PR #39 migration train 000033–000042 and the linked organization, platform, scoped-access, quality-review, statutory-source and payroll-evidence changes were merged to canonical delivery at 56a0b93d900f1805d8826dd15896e45cc70a2119. Exact PR-head ERP CI #46325212471 and combined WP verification #46325212473 passed; post-merge delivery ERP CI #46325531439 passed. PostgreSQL 18 migration-upgrade rehearsal from 000032 passed, restricted-role migration and forced-RLS checks passed, and exact candidate schema export reported 138 tables, 1,997 columns, 2,679 constraints, 528 indexes and 475 foreign-key relationships (134 forced-RLS tables). CAP-030 remains open for the remaining forward-recovery/restore rehearsal and final cross-branch reconciliation; migration integration and upgrade proof are complete.
   
 CAP-004 is the active next WP-01 engineering task. The 128-row candidate register is explicitly NOT_VERIFIED and the immutable R3 source implementation states remain not_started. Candidate-source discovery found 123 partial source groups and five no-runtime-source requirements MNT-001–MNT-005. See docs/audit/wp01-cap004-r3-runtime-evidence-assessment-2026-11-30.md; detailed method-level acceptance trace is still in progress.
+
+
+## 30 November 2026 — CAP-030 promotion-integrity guard
+
+**Current canonical delivery:** `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`; exact ERP CI [#46335924693](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46335924693) PASS.
+**Working branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`, based directly on the current delivery head.
+**PR #39:** closed and merged; the 000033–000042 migration train is integrated at `56a0b93d900f1805d8826dd15896e45cc70a2119`. Delivery subsequently adds migration 000043.
+
+**Finding F1 / promotion integrity:** `main` at `4828ddcc772bd2e8606c6cae05383b054d1a6457` contains `2026_11_27_000038_repair_quality_inspection_review_state.php`, absent from delivery. The file contains malformed `DO $` / `END $` delimiters. Combining main and delivery would also duplicate sequence 000038 and migration slug `repair_quality_inspection_review_state`. The delivery migration `2026_11_29_000038_repair_quality_inspection_review_state.php` remains immutable. PR #1's promotion preview must not be merged while this collision remains.
+
+**Static guard implementation:** added on `work/wp16-cap030-migration-static-guard-2026-11-30`:
+- `.github/workflows/migration-static-checks.yml` runs on pull requests targeting main/delivery, pushes to main/delivery and manual dispatch. It tests the checker and scans all PHP migrations in the checked-out tree.
+- `scripts/check-migrations.py` validates migration filename/date/sequence/name integrity and malformed PostgreSQL dollar-quote syntax in SQL heredoc/nowdoc blocks, while masking SQL comments and literals.
+- `scripts/migration-sequence-baseline.json` protects the exact two-file 000009 historical duplicate; both missing and added files on the exception sequence fail.
+- `scripts/tests/test_check_migrations.py` contains 25 regression tests.
+
+**Local evidence:** 25/25 tests PASS; current delivery's 45 filenames produce 0 errors and one accepted 000009 warning. A simulated main+delivery filename inventory produces the expected duplicate-000038 sequence and slug errors. GitHub exact-head execution of the new workflow is pending; no pass is claimed for it yet.
+
+**CAP-030 next steps:** run exact-head PR checks; merge the guard only after ERP/WP/security gates pass; verify the PR #1 merge preview detects the main-side issue; prepare controlled cross-branch reconciliation and complete forward-recovery/backup-restore rehearsal. Keep main, applied migration history, PR #1 and production systems unchanged until the prescribed final-promotion gates are met.

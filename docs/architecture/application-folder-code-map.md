@@ -456,3 +456,16 @@ The candidate intentionally retains the pre-existing integrated `2026_11_26_0000
 - Validator: scripts/verify-wp01-r3-cap004-register.mjs (compares candidate IDs, work packages, bounded contexts, AT identifiers and source implementation status with the reassembled immutable WP-01 R3 package).
 - Test: tests/wp01-r3-cap004-register.test.mjs; also invoked from tests/wp01-r3-gar-semantic-review.test.mjs so the existing WP-01 source verification step executes it.
 - The register currently identifies 123 groups with candidate paths and 5 MNT records without a dedicated runtime source path. It does not claim method-level trace, API/UI acceptance or test acceptance. No application-runtime directory was changed by this evidence-index addition.
+
+
+## 30 November 2026 — migration integrity and promotion guard
+
+| Control | Canonical source path | Responsibility |
+|---|---|---|
+| Migration static checker | `scripts/check-migrations.py` | Validates Laravel migration filename shape/calendar dates, unique sequence numbers and unique migration slugs; applies the immutable historical exception baseline; scans SQL heredoc/nowdoc bodies for malformed PostgreSQL dollar quoting. |
+| Historical exceptions | `scripts/migration-sequence-baseline.json` | Records the exact two already-existing sequence 000009 files. The checker requires this exact set on a complete migration history and fails on deletion or addition. |
+| Checker regression tests | `scripts/tests/test_check_migrations.py` | Exercises filename/sequence/date validation, historical baseline integrity, quoted SQL, comments/literals and malformed delimiters. |
+| GitHub gate | `.github/workflows/migration-static-checks.yml` | Runs on push and PR events for `main` and `delivery/autonomous-wp-01-16`; PR validation scans the merge-preview tree. |
+| Database execution gate | `.github/workflows/ci.yml`; `scripts/verify-postgresql-upgrade.sh` | Continues to own actual PostgreSQL 18 migration execution, restricted migration-role checks, schema export, forced-RLS checks and backend integration tests. Static validation is an additional early gate, not a replacement. |
+
+The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2026-11-30`, based on delivery `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`. The observed delivery tree had 45 PHP migration files, including the exact historical 000009 pair and migration 000043. The current main tree separately contains a malformed 000038 migration that is absent from delivery; PR #1's merge preview must detect this conflict before final promotion. The static guard does not authorize renaming or rewriting already-integrated migration files.

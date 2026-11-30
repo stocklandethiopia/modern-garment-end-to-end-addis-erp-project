@@ -1,13 +1,29 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+## Current authoritative snapshot — 30 November 2026
+
+**Canonical delivery head:** `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8` (`delivery/autonomous-wp-01-16`).
+**Exact-head ERP CI:** [#46335924693](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46335924693) — PASS; Laravel/PostgreSQL, Angular and dependency-lock jobs completed successfully.
+**Active CAP-030 engineering branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`, based on the delivery head above; latest implementation commit `24c3f41ad274941b12f60a1aebb6e3c84eecac94`.
+**Related active WP-01 work:** CAP-004 requirement-to-runtime traceability remains active. Its 128-row R3 index is discovery evidence only, not implementation acceptance.
+
+- PR #39 is closed and merged. Its migration train 000033–000042 is integrated into delivery at merge SHA `56a0b93d900f1805d8826dd15896e45cc70a2119`; the later delivery head also contains migration 000043 for route-condition evidence.
+- Delivery currently contains 45 PHP migration files. The only approved historical duplicate is the exact two-file sequence 000009 pair. Both filenames are immutable and must remain in the baseline.
+- `main` remains at `4828ddcc772bd2e8606c6cae05383b054d1a6457` and contains a separate migration `2026_11_27_000038_repair_quality_inspection_review_state.php`, which is absent from delivery. Its SQL contains malformed lone-dollar delimiters. Combining it with delivery would create a duplicate 000038 sequence/name and a migration that cannot execute. Do not copy it into delivery or rename any already-integrated delivery migration.
+- The migration static guard checks filename/calendar/sequence/name integrity, the immutable historical baseline and dollar-quoted SQL in PHP heredoc/nowdoc bodies. Its 25-case local regression suite passes. The 45-name delivery inventory has zero errors and one accepted 000009 warning; a simulated main+delivery filename preview reports the expected 000038 sequence and slug collisions.
+- The new GitHub Actions workflow is included in the current work branch; exact-head PR execution is pending. Once merged into delivery, PR #1's merge preview into main must run this guard and detect the main-only 000038 conflict.
+- PR #1 remains open, draft and unmerged against main. No main mutation, tag, GitHub Release, production deployment, production migration, live payroll or statutory activation is authorized by this increment.
+- CAP-030 remains open for forward-recovery/restore rehearsal and final cross-branch reconciliation. CAP-004 remains active and all 128 R3 implementation statuses remain `not_started`; the 120 legacy GAR identifiers remain distinct.
+
+This snapshot supersedes the historical status summary below. Package definitions, fixed WP-00–WP-16 order, technology/agent platform standard and human-only production/legal approval boundaries are unchanged.
+
 **Project:** Modern Garment End-to-End Addis ERP  
 **Canonical integration branch:** `delivery/autonomous-wp-01-16`  
-**Parallel WP-03 implementation branch:** `work/wp03-identity-platform-completion-2026-11-26`  
-**ChatGPT continuation branch:** `agent/chatgpt-wp03-continuation-2026-11-27`  
+**Current CAP-030 work branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`  
 **Execution authority:** Product Owner accepted WP-00 and expressly delegated autonomous sequential delivery and routine in-scope package decisions on 22 November 2026.  
 **Rule:** This ledger records actual evidence, not planned completion. A package is internally accepted only where its specified output exists and its definition of done has been assessed. A documented design is not an implemented or tested application.
 
-## Overall status
+## Historical overall status (superseded by the authoritative snapshot above)
 
 - Product goal and scope: unchanged; the full garment/apparel operating-system ambition remains the baseline.
 - Package sequence: fixed WP-00 through WP-16; WP-00 owner acceptance and autonomous sequential execution authorization recorded on 22 November 2026.
@@ -327,3 +343,19 @@ The standard is version 1.0.1. The WP-00 GARE source inventory is version 1.2 an
 
 The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 November CAP-002 closeout and current handover: CAP-001/002/003 are closed; CAP-004 is the active WP-01 source-to-runtime traceability/build task. The older PR #35 checkpoint is explicitly identified as historical (its 28 November state preceded the 29 November semantic closeout). The original 128 R3 and 120 GAR identifiers remain distinct; all R3 implementation statuses remain not_started; no requirement implementation acceptance is inferred from source indexes alone. WP-16 release evidence remains outstanding.
 
+
+## 30 November 2026 — CAP-030 migration-integrity guard handover
+
+**Work branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`
+**Base:** `delivery/autonomous-wp-01-16` at `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`.
+**Scope:** WP-16/CAP-030 promotion-integrity control; no migration history or production data is changed.
+
+**New source paths**
+- `.github/workflows/migration-static-checks.yml` — PR/push/manual workflow targeting both `main` and canonical delivery. A PR checks its merge-preview tree.
+- `scripts/check-migrations.py` — standard-library validator for migration filename/calendar/sequence/name integrity, the approved historical duplicate baseline and malformed dollar-quoted SQL inside PHP SQL heredoc/nowdoc blocks.
+- `scripts/migration-sequence-baseline.json` — immutable exception for the two existing sequence 000009 files; baseline membership becomes mandatory after the full migration history is present.
+- `scripts/tests/test_check_migrations.py` — 25 regression tests for valid/invalid names, dates, sequence collisions, baseline deletion/addition, SQL quoting, comments/literals and main-promotion collisions.
+
+**Pre-PR local evidence:** 25/25 tests pass. The exact 45-name delivery inventory produces zero errors and the one documented 000009 warning. Adding main's 000038 filename produces two errors: duplicate sequence 000038 and duplicate migration slug. The main file's malformed SQL is covered by the lone-dollar opener/closer regression. These local checks do not replace GitHub Actions scanning the actual migration files or PostgreSQL 18 migration tests.
+
+**Next verification:** open a PR to delivery; run the static guard, ERP CI, WP verification and applicable source checks on the exact PR head. After delivery integration, verify the PR #1 merge preview runs the guard and detects the main-side 000038 conflict. Keep PR #1 draft and unmerged until the conflict is reconciled through the controlled final-promotion procedure and the full WP-16 release evidence is complete.

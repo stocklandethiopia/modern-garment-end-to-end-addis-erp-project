@@ -27,3 +27,16 @@ Exact final-SHA backend/frontend/API/E2E, migration upgrade/recovery, RLS advers
 PR #39 candidate `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) and combined WP-00–WP-16 [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375); all five combined jobs passed, including candidate assembly. Exact-head evidence: 153 backend tests / 1,827 assertions; 40 Angular tests across 12 files and production build; PHP Pint 160 files; clean PostgreSQL 18.7 migrations; schema/RLS inventory 138 tables / 1,997 columns / 2,679 constraints / 528 indexes / 475 FK relationships / 134 forced-RLS tenant/domain tables. Candidate artifact ID `15310663925`; schema catalog artifact ID `15311272513`.
 
 Next WP-16 actions: upgrade rehearsal from the 000032 baseline through 000041, forward recovery and backup/restore/PITR/DR, portable reproducible installer, non-root images, SBOM/provenance/signature, E2E-001–008 and Miret journeys, concurrency/soak/load, adversarial tenant/security, accessibility, staging/UAT and monitoring/rollback. A GitHub Release must be created only from a tag whose manifest validates AT-REL-001–012 on that exact commit with required accountable approvals. Current CI evidence is candidate/component evidence, not completion of those release gates.
+
+
+## 30 November 2026 — CAP-030 migration integrity and promotion-preview gate
+
+- Static validator: `scripts/check-migrations.py`.
+- Immutable historical sequence register: `scripts/migration-sequence-baseline.json`.
+- Regression suite: `scripts/tests/test_check_migrations.py` (25 local tests passed before PR creation).
+- GitHub workflow: `.github/workflows/migration-static-checks.yml`, triggered for pushes and pull requests targeting main/delivery, plus manual dispatch.
+- The checker preserves both historical 000009 migration files and rejects any additional or missing file on that exception sequence.
+- Delivery at `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8` contains 45 PHP migration files, including migration 000043. The exact 000009 historical duplicate is the only accepted sequence duplicate.
+- Main at `4828ddcc772bd2e8606c6cae05383b054d1a6457` contains a separate malformed `2026_11_27_000038_repair_quality_inspection_review_state.php`; combining branches creates a second 000038 and repeats the migration slug. The main PR merge-preview is expected to fail this static gate until the collision is reconciled safely.
+- This is a fast static gate only. PostgreSQL 18 upgrade/migration, restricted-role, forced-RLS, schema catalog, feature tests, full WP checks, recovery/restore and final AT-REL evidence remain required.
+- Current baseline ERP CI run [#46335924693](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46335924693) passed on the parent delivery SHA. The new guard's GitHub Actions result is pending its PR-head execution.
