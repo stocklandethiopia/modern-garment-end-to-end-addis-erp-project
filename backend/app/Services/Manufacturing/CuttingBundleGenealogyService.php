@@ -17,10 +17,12 @@ class CuttingBundleGenealogyService
         return DB::transaction(function () use ($tenantId, $actorId, $orderId, $data): array {
             $existing = $this->existingEvent($tenantId, $data['event_key'], 'CUTTING_BUNDLE_CREATED');
             if ($existing !== null) {
-                return [
-                    'bundle' => DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $existing->bundle_id)->first(),
-                    'event' => $existing,
-                ];
+                $existingBundle = DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $existing->bundle_id)->first();
+                if ($existingBundle === null || $existingBundle->production_order_id !== $orderId) {
+                    throw ValidationException::withMessages(['event_key' => 'The idempotency key belongs to a different production order.']);
+                }
+
+                return ['bundle' => $existingBundle, 'event' => $existing];
             }
 
             $order = $this->lockActiveOrderAndCuttingOperation($tenantId, $orderId);
@@ -102,6 +104,10 @@ class CuttingBundleGenealogyService
         return DB::transaction(function () use ($tenantId, $actorId, $bundleId, $data): array {
             $existing = $this->existingEvent($tenantId, $data['event_key'], 'BUNDLE_SPLIT_OUT');
             if ($existing !== null) {
+                if ((string) $existing->bundle_id !== $bundleId) {
+                    throw ValidationException::withMessages(['event_key' => 'The idempotency key belongs to a different source bundle.']);
+                }
+
                 return $this->splitResult($tenantId, $bundleId, $existing);
             }
 
@@ -183,8 +189,13 @@ class CuttingBundleGenealogyService
         return DB::transaction(function () use ($tenantId, $actorId, $orderId, $data): array {
             $existing = $this->existingEvent($tenantId, $data['event_key'], 'BUNDLE_MERGE_IN');
             if ($existing !== null) {
+                $existingBundle = DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $existing->bundle_id)->first();
+                if ($existingBundle === null || $existingBundle->production_order_id !== $orderId) {
+                    throw ValidationException::withMessages(['event_key' => 'The idempotency key belongs to a different production order.']);
+                }
+
                 return [
-                    'bundle' => DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $existing->bundle_id)->first(),
+                    'bundle' => $existingBundle,
                     'genealogy' => DB::table('cutting_bundle_genealogy')->where('tenant_id', $tenantId)
                         ->where('target_bundle_id', $existing->bundle_id)->where('relation_type', 'MERGE')->get()->all(),
                     'event' => $existing,
@@ -318,7 +329,7 @@ class CuttingBundleGenealogyService
 
     private function assertBundleCodeAvailable(string $tenantId, string $bundleCode): void
     {
-        if (DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('bundle_code', strtoupper(trim($bundleCode)))->exists()) {
+        if (DB::table('cutting_bundles')->where('tenant_id', $tenantId)->whereRaw('UPPER(bundle_code) = ?', [strtoupper(trim($bundleCode))])->exists()) {
             throw ValidationException::withMessages(['bundle_code' => 'The bundle code already exists in this tenant.']);
         }
     }

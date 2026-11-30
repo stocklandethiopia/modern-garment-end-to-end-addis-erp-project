@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Manufacturing;
 
 use App\Http\Controllers\Controller;
+use App\Services\Manufacturing\CuttingBundleGenealogyService;
 use App\Services\Manufacturing\ManufacturingExecutionService;
 use App\Services\ScopedAccessService;
 use App\Services\Tenant\TenantContextResolver;
@@ -243,6 +244,131 @@ class ManufacturingController extends Controller
         Gate::authorize('manufacturing.start-production-order');
 
         return response()->json(['data' => $this->manufacturing->startProductionOrder($this->tenant->requireTenantId(), $orderId)]);
+    }
+
+    public function listCuttingBundles(string $orderId, ScopedAccessService $scopedAccess): JsonResponse
+    {
+        Gate::authorize('manufacturing.record-execution');
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $this->assertProductionOrderResourceScope($scopedAccess, $tenantId, $actorId, $orderId, 'READ');
+
+        return response()->json(['data' => DB::table('cutting_bundles')
+            ->where('tenant_id', $tenantId)
+            ->where('production_order_id', $orderId)
+            ->orderBy('bundle_code')
+            ->paginate(100)]);
+    }
+
+    public function createCuttingBundle(
+        Request $request,
+        string $orderId,
+        CuttingBundleGenealogyService $genealogy,
+        ScopedAccessService $scopedAccess
+    ): JsonResponse {
+        Gate::authorize('manufacturing.record-execution');
+        $data = $request->validate([
+            'event_key' => ['required', 'string', 'max:100'],
+            'fabric_roll_id' => ['required', 'uuid'],
+            'bundle_code' => ['required', 'string', 'max:120'],
+            'cut_plan_reference' => ['nullable', 'string', 'max:120'],
+            'marker_reference' => ['nullable', 'string', 'max:120'],
+            'panel_quantity' => ['required', 'integer', 'min:1'],
+            'size_breakdown' => ['sometimes', 'array'],
+            'size_breakdown.*' => ['integer', 'min:1'],
+            'shade_code' => ['nullable', 'string', 'max:80'],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'occurred_at' => ['nullable', 'date'],
+        ]);
+
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $this->assertProductionOrderResourceScope($scopedAccess, $tenantId, $actorId, $orderId, 'CREATE', true);
+
+        return response()->json(['data' => $genealogy->createBundle($tenantId, $actorId, $orderId, $data)], 201);
+    }
+
+    public function splitCuttingBundle(
+        Request $request,
+        string $bundleId,
+        CuttingBundleGenealogyService $genealogy,
+        ScopedAccessService $scopedAccess
+    ): JsonResponse {
+        Gate::authorize('manufacturing.record-execution');
+        $data = $request->validate([
+            'event_key' => ['required', 'string', 'max:100'],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'children' => ['required', 'array', 'min:2', 'max:20'],
+            'children.*.bundle_code' => ['required', 'string', 'max:120'],
+            'children.*.panel_quantity' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $source = DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $bundleId)->first(['production_order_id']);
+        abort_if($source === null, 404);
+        $this->assertProductionOrderResourceScope($scopedAccess, $tenantId, $actorId, (string) $source->production_order_id, 'CREATE', true);
+
+        return response()->json(['data' => $genealogy->splitBundle($tenantId, $actorId, $bundleId, $data)]);
+    }
+
+    public function mergeCuttingBundles(
+        Request $request,
+        string $orderId,
+        CuttingBundleGenealogyService $genealogy,
+        ScopedAccessService $scopedAccess
+    ): JsonResponse {
+        Gate::authorize('manufacturing.record-execution');
+        $data = $request->validate([
+            'event_key' => ['required', 'string', 'max:100'],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'bundle_code' => ['required', 'string', 'max:120'],
+            'source_bundle_ids' => ['required', 'array', 'min:2', 'max:20'],
+            'source_bundle_ids.*' => ['required', 'uuid', 'distinct'],
+        ]);
+
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $this->assertProductionOrderResourceScope($scopedAccess, $tenantId, $actorId, $orderId, 'CREATE', true);
+
+        return response()->json(['data' => $genealogy->mergeBundles($tenantId, $actorId, $orderId, $data)]);
+    }
+
+    public function showCuttingBundleGenealogy(string $bundleId, ScopedAccessService $scopedAccess): JsonResponse
+    {
+        Gate::authorize('manufacturing.record-execution');
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $bundle = DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $bundleId)->first();
+        abort_if($bundle === null, 404);
+        $this->assertProductionOrderResourceScope($scopedAccess, $tenantId, $actorId, (string) $bundle->production_order_id, 'READ');
+
+        return response()->json([
+            'data' => $bundle,
+            'incoming' => DB::table('cutting_bundle_genealogy')->where('tenant_id', $tenantId)->where('target_bundle_id', $bundleId)->orderBy('created_at')->get(),
+            'outgoing' => DB::table('cutting_bundle_genealogy')->where('tenant_id', $tenantId)->where('source_bundle_id', $bundleId)->orderBy('created_at')->get(),
+            'events' => DB::table('bundle_operation_events')->where('tenant_id', $tenantId)->where('bundle_id', $bundleId)->orderBy('occurred_at')->get(),
+        ]);
+    }
+
+    private function assertProductionOrderResourceScope(
+        ScopedAccessService $scopedAccess,
+        string $tenantId,
+        string $actorId,
+        string $orderId,
+        string $permission,
+        bool $cuttingMutation = false
+    ): object {
+        $order = DB::table('production_orders')->where('tenant_id', $tenantId)->where('id', $orderId)
+            ->first(['id', 'site_id', 'style_id']);
+        abort_if($order === null, 404);
+        $scopedAccess->assertSite($tenantId, $actorId, (string) $order->site_id, $permission);
+        $this->assertStyleBrandScope($scopedAccess, $tenantId, $actorId, (string) $order->style_id, $permission);
+        if ($cuttingMutation) {
+            $scopedAccess->assertDepartmentCode($tenantId, $actorId, 'CUTTING', 'CREATE');
+        }
+
+        return $order;
     }
 
     private function assertStyleBrandScope(

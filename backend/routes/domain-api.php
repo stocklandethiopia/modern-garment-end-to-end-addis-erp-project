@@ -143,6 +143,11 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context']
     });
 
     Route::prefix('manufacturing')->group(function (): void {
+        Route::get('/production-orders/{orderId}/bundles', [ManufacturingController::class, 'listCuttingBundles']);
+        Route::post('/production-orders/{orderId}/bundles', [ManufacturingController::class, 'createCuttingBundle']);
+        Route::post('/production-orders/{orderId}/bundles/merge', [ManufacturingController::class, 'mergeCuttingBundles']);
+        Route::get('/bundles/{bundleId}/genealogy', [ManufacturingController::class, 'showCuttingBundleGenealogy']);
+        Route::post('/bundles/{bundleId}/split', [ManufacturingController::class, 'splitCuttingBundle']);
         Route::get('/routes', [ManufacturingController::class, 'indexRoutes']);
         Route::get('/routes/{routeId}', [ManufacturingController::class, 'showRoute']);
         Route::post('/routes', [ManufacturingController::class, 'storeRoute']);
