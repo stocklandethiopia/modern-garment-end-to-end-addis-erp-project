@@ -149,7 +149,7 @@ ALTER TABLE initiative_condition_events
 CREATE OR REPLACE FUNCTION public.guard_initiative_condition_insert()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
     initiative_row record;
     decision_row record;
@@ -179,6 +179,15 @@ BEGIN
         OR decision_row.stage <> 'ASSESSMENT'
         OR decision_row.decision <> 'APPROVE_CONDITIONAL'
         OR decision_row.decided_by IS DISTINCT FROM NEW.conditional_approver_id
+        OR NEW.conditional_approver_id = NEW.owner_user_id
+        OR NOT EXISTS (
+            SELECT 1
+            FROM tenant_memberships membership
+            WHERE membership.tenant_id = NEW.tenant_id
+              AND membership.user_id = NEW.conditional_approver_id
+              AND membership.status = 'ACTIVE'
+              AND membership.membership_role IN ('OWNER', 'ADMIN')
+        )
         OR decision_row.initiative_version IS DISTINCT FROM NEW.initiative_version
         OR decision_row.review_date IS DISTINCT FROM NEW.due_date
         OR jsonb_typeof(decision_row.actions) <> 'array'
@@ -191,12 +200,12 @@ BEGIN
 
     RETURN NEW;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.verify_initiative_condition_set_complete()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
     expected_count integer;
     actual_count integer;
@@ -221,7 +230,7 @@ BEGIN
 
     RETURN NULL;
 END;
-$;
+$$;
 
 CREATE TRIGGER initiative_conditions_insert_guard
 BEFORE INSERT ON initiative_conditions
@@ -237,8 +246,12 @@ EXECUTE FUNCTION public.verify_initiative_condition_set_complete();
 CREATE OR REPLACE FUNCTION public.guard_initiative_condition_transition()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
+DECLARE
+    authenticated_actor_id uuid;
 BEGIN
+    authenticated_actor_id := NULLIF(current_setting('app.current_user_id', true), '')::uuid;
+
     IF ROW(
         OLD.tenant_id,
         OLD.id,
@@ -277,7 +290,17 @@ BEGIN
         AND NEW.submission_reason IS NOT NULL
         AND NEW.reviewed_by IS NULL
         AND NEW.reviewed_at IS NULL
-        AND NEW.review_reason IS NULL THEN
+        AND NEW.review_reason IS NULL
+        AND authenticated_actor_id IS NOT NULL
+        AND NEW.submitted_by IS NOT DISTINCT FROM authenticated_actor_id
+        AND NEW.submitted_by IS NOT DISTINCT FROM NEW.owner_user_id
+        AND EXISTS (
+            SELECT 1
+            FROM tenant_memberships membership
+            WHERE membership.tenant_id = NEW.tenant_id
+              AND membership.user_id = authenticated_actor_id
+              AND membership.status = 'ACTIVE'
+        ) THEN
         RETURN NEW;
     END IF;
 
@@ -298,7 +321,19 @@ BEGIN
         )
         AND NEW.reviewed_by IS NOT NULL
         AND NEW.reviewed_at IS NOT NULL
-        AND NEW.review_reason IS NOT NULL THEN
+        AND NEW.review_reason IS NOT NULL
+        AND authenticated_actor_id IS NOT NULL
+        AND NEW.reviewed_by IS NOT DISTINCT FROM authenticated_actor_id
+        AND authenticated_actor_id <> NEW.owner_user_id
+        AND authenticated_actor_id <> NEW.conditional_approver_id
+        AND EXISTS (
+            SELECT 1
+            FROM tenant_memberships membership
+            WHERE membership.tenant_id = NEW.tenant_id
+              AND membership.user_id = authenticated_actor_id
+              AND membership.status = 'ACTIVE'
+              AND membership.membership_role IN ('OWNER', 'ADMIN')
+        ) THEN
         RETURN NEW;
     END IF;
 
