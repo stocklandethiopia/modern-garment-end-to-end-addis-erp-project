@@ -63,3 +63,13 @@ Current tested source head `6046d02b39390210717cea1eb03048780b503d45`, based on 
 ## Current corrective-action receipt — 29 November 2026
 
 PR #39 exact candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passes ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) and combined WP verification [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375). Backend 153 tests / 1,827 assertions; Angular 40 tests / 12 files and production build pass. Ordered migrations 000033–000041 cover organization structure, operator grants, scope mutation controls, privileged identity-function isolation, agent/device grants, quality review and payroll evidence/immutability. Tested merchandising brand/market/site read filtering is a partial scoped-access implementation; the merchandising dashboard remains fail-closed for scoped members until all KPIs/queues are filterable. ENTITY/DEPARTMENT/WAREHOUSE/CHANNEL and every remaining API/query/export/worker require scope coverage. MFA/SSO, retention/legal hold/export/recovery, audit integrity, operator bootstrap/expiry and migration upgrade/restore remain open. No platform operator is seeded and no production database is migrated.
+
+## Current integrated baseline — 30 November 2026
+
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+
+- Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
+- Current package disposition: PR #39 was merged into delivery at 56a0b93d900f1805d8826dd15896e45cc70a2119. Its tenant/org/identity foundations are integrated; full SaaS identity, operator UI, scope, lifecycle, entitlements and package acceptance remain open.
+- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
+- The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
