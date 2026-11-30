@@ -269,6 +269,79 @@
             @if (insight.limitations) {
               <div class="limitations">Limitation: {{ insight.limitations }}</div>
             }
+            <div class="review-status-row">
+              <div class="review-status">
+                <strong>Evidence review</strong>
+                <span
+                  class="review-status-chip"
+                  [attr.data-status]="insight.latest_review_decision || 'PENDING'"
+                >
+                  @if (insight.latest_review_decision === 'VALIDATE') {
+                    Independently validated
+                  } @else if (insight.latest_review_decision === 'REJECT') {
+                    Rejected
+                  } @else if (insight.latest_review_decision === 'REVOKE') {
+                    Validation revoked
+                  } @else {
+                    Pending independent review
+                  }
+                </span>
+                @if (insight.latest_reviewed_at) {
+                  <small>Latest review: {{ insight.latest_reviewed_at | date:'d MMM y, HH:mm' }}</small>
+                }
+              </div>
+              @if (canReviewInsight(insight)) {
+                <button
+                  type="button"
+                  class="secondary-button"
+                  (click)="beginReview(insight)"
+                  [disabled]="savingReview()"
+                >
+                  {{ insight.latest_review_decision === 'VALIDATE' ? 'Change evidence review' : 'Review evidence' }}
+                </button>
+              }
+            </div>
+            @if (reviewingInsightId() === insight.id) {
+              <form class="evidence-review-form" [formGroup]="reviewForm" (ngSubmit)="submitReview(insight)">
+                <h4>Independent evidence review</h4>
+                <p>Only the latest VALIDATE decision makes this observation eligible for an initiative evidence gate. Rejection or revocation preserves the observation but removes it from qualifying evidence.</p>
+                <div class="field">
+                  <label [for]="'review-decision-' + insight.id">Review decision</label>
+                  <select [id]="'review-decision-' + insight.id" formControlName="decision">
+                    <option value="VALIDATE">Validate permitted use</option>
+                    <option value="REJECT">Reject evidence for this purpose</option>
+                    @if (insight.latest_review_decision === 'VALIDATE') {
+                      <option value="REVOKE">Revoke prior validation</option>
+                    }
+                  </select>
+                </div>
+                <div class="field">
+                  <label [for]="'review-reason-' + insight.id">Review reason</label>
+                  <textarea [id]="'review-reason-' + insight.id" formControlName="reason" rows="2" minlength="10" maxlength="2000" required></textarea>
+                </div>
+                <div class="field">
+                  <label [for]="'review-rights-' + insight.id">Permitted-use / rights evidence reference</label>
+                  <input [id]="'review-rights-' + insight.id" formControlName="permitted_use_evidence_reference" maxlength="1000" placeholder="Document or approved rights record reference">
+                </div>
+                <label class="review-confirmation">
+                  <input type="checkbox" formControlName="permitted_use_confirmed">
+                  <span>Permitted use has been independently confirmed.</span>
+                </label>
+                <label class="review-confirmation">
+                  <input type="checkbox" formControlName="privacy_purpose_confirmed">
+                  <span>Privacy purpose and intended audience have been confirmed.</span>
+                </label>
+                <div class="form-actions">
+                  <span class="form-hint">The analyst cannot review their own insight. Review history is append-only.</span>
+                  <div class="form-action-buttons">
+                    <button type="button" class="secondary-button" (click)="cancelReview()" [disabled]="savingReview()">Cancel</button>
+                    <button type="submit" class="primary-button" [disabled]="reviewForm.invalid || savingReview()">
+                      @if (savingReview()) { Saving… } @else { Record review }
+                    </button>
+                  </div>
+                </div>
+              </form>
+            }
           </article>
         }
       </div>

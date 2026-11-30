@@ -12,6 +12,8 @@ import {
   InsightSourceType,
   MarketInsight,
   MarketInsightInput,
+  MarketInsightReviewDecision,
+  MarketInsightReviewInput,
   MarketInsightType,
   MerchandisingService,
 } from './merchandising.service';
@@ -39,6 +41,8 @@ export class MarketInsightsComponent {
   readonly selectedInitiativeId = signal('');
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
+  readonly reviewingInsightId = signal<string | null>(null);
+  readonly savingReview = signal(false);
 
   private sequence = 0;
 
@@ -77,6 +81,14 @@ export class MarketInsightsComponent {
     reliability_score: new FormControl('', { nonNullable: true }),
     permitted_use_basis: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.maxLength(200)] }),
     limitations: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(5000)] }),
+  });
+
+  readonly reviewForm = new FormGroup({
+    decision: new FormControl<MarketInsightReviewDecision>('VALIDATE', { nonNullable: true }),
+    reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(2000)] }),
+    permitted_use_evidence_reference: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
+    permitted_use_confirmed: new FormControl(false, { nonNullable: true }),
+    privacy_purpose_confirmed: new FormControl(false, { nonNullable: true }),
   });
 
   readonly insightForm = new FormGroup({
@@ -317,6 +329,93 @@ export class MarketInsightsComponent {
         this.errorMessage.set(error.status === 422
           ? error.error?.message || 'Check the insight source, sample and evidence fields.'
           : 'The market insight could not be saved.');
+      },
+    });
+  }
+
+  canReviewInsight(insight: MarketInsight): boolean {
+    const role = this.session.activeTenant()?.membership_role;
+    const userId = this.session.user()?.id;
+    return (role === 'OWNER' || role === 'ADMIN')
+      && !!userId
+      && userId !== insight.analyst_user_id;
+  }
+
+  beginReview(insight: MarketInsight): void {
+    this.reviewingInsightId.set(insight.id);
+    this.reviewForm.reset({
+      decision: insight.latest_review_decision === 'VALIDATE' ? 'REVOKE' : 'VALIDATE',
+      reason: '',
+      permitted_use_evidence_reference: '',
+      permitted_use_confirmed: false,
+      privacy_purpose_confirmed: false,
+    });
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+  }
+
+  cancelReview(): void {
+    this.reviewingInsightId.set(null);
+    this.reviewForm.reset({
+      decision: 'VALIDATE',
+      reason: '',
+      permitted_use_evidence_reference: '',
+      permitted_use_confirmed: false,
+      privacy_purpose_confirmed: false,
+    });
+  }
+
+  submitReview(insight: MarketInsight): void {
+    if (this.reviewForm.invalid || this.savingReview()) {
+      this.reviewForm.markAllAsTouched();
+      return;
+    }
+
+    const tenantId = this.session.activeTenant()?.id;
+    if (!tenantId || !this.canReviewInsight(insight)) return;
+
+    const value = this.reviewForm.getRawValue();
+    if (value.decision === 'VALIDATE' && (
+      !value.permitted_use_evidence_reference.trim()
+      || !value.permitted_use_confirmed
+      || !value.privacy_purpose_confirmed
+    )) {
+      this.errorMessage.set('Validation requires a rights-evidence reference and both permitted-use and privacy-purpose confirmations.');
+      return;
+    }
+
+    const input: MarketInsightReviewInput = {
+      decision: value.decision,
+      reason: value.reason.trim(),
+      permitted_use_evidence_reference: value.permitted_use_evidence_reference.trim() || null,
+      permitted_use_confirmed: value.permitted_use_confirmed,
+      privacy_purpose_confirmed: value.privacy_purpose_confirmed,
+      idempotency_key: crypto.randomUUID(),
+    };
+
+    this.savingReview.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    this.api.reviewMarketInsight(insight.id, input).subscribe({
+      next: ({ data, deduplicated }) => {
+        if (this.session.activeTenant()?.id !== tenantId) return;
+        this.savingReview.set(false);
+        this.reviewingInsightId.set(null);
+        this.successMessage.set(deduplicated
+          ? 'The same evidence review was safely recognized as a retry.'
+          : 'Independent evidence review recorded as ' + data.decision + '.');
+        this.loadInsights(this.selectedInitiativeId() || undefined, tenantId, this.sequence);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (this.session.activeTenant()?.id !== tenantId) return;
+        this.savingReview.set(false);
+        this.errorMessage.set(error.status === 403
+          ? 'Only a different tenant owner or administrator may review this insight.'
+          : error.status === 409
+            ? 'This review request conflicts with an earlier use of its idempotency key. Refresh and retry.'
+            : error.status === 422
+              ? error.error?.message || 'The review evidence and decision fields are not valid.'
+              : 'The independent evidence review could not be saved.');
       },
     });
   }

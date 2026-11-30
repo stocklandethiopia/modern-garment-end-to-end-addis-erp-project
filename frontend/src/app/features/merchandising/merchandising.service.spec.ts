@@ -105,5 +105,27 @@ describe('MerchandisingService', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body.source_reference).toBe('internal-research://store/visit/01');
     request.flush({ data: { id: 'source-1', source_name: 'Addis store visit notes' } });
+  it('submits an independent market insight review with an idempotency key', () => {
+    service.reviewMarketInsight('insight-1', {
+      decision: 'VALIDATE',
+      reason: 'The evidence rights and privacy purpose were checked independently.',
+      permitted_use_evidence_reference: 'internal-rights-review://case-001',
+      permitted_use_confirmed: true,
+      privacy_purpose_confirmed: true,
+      idempotency_key: 'market-insight-review-0001',
+    }).subscribe((response) => {
+      expect(response.data.decision).toBe('VALIDATE');
+      expect(response.deduplicated).toBe(false);
+    });
+
+    const request = http.expectOne('/api/v1/product/market-insights/insight-1/reviews');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.idempotency_key).toBe('market-insight-review-0001');
+    request.flush({
+      data: { id: 'review-1', decision: 'VALIDATE', review_no: 1, reviewed_at: '2026-11-30T10:00:00Z' },
+      deduplicated: false,
+    });
+  });
+
   });
 });

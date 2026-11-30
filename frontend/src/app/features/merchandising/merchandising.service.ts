@@ -199,9 +199,23 @@ export interface MarketInsightInput {
   privacy_basis: string;
 }
 
+export type MarketInsightReviewDecision = 'VALIDATE' | 'REJECT' | 'REVOKE';
+
+export interface MarketInsightReviewInput {
+  decision: MarketInsightReviewDecision;
+  reason: string;
+  permitted_use_evidence_reference: string | null;
+  permitted_use_confirmed: boolean;
+  privacy_purpose_confirmed: boolean;
+  idempotency_key: string;
+}
+
 export interface MarketInsight {
   id: string;
   initiative_id: string | null;
+  analyst_user_id: string;
+  latest_review_decision: MarketInsightReviewDecision | null;
+  latest_reviewed_at: string | null;
   insight_type: MarketInsightType;
   title: string;
   summary: string;
@@ -320,5 +334,25 @@ export class MerchandisingService {
 
   createMarketInsight(input: MarketInsightInput): Observable<ResourceResponse<MarketInsight>> {
     return this.http.post<ResourceResponse<MarketInsight>>('/api/v1/product/market-insights', input);
+  }
+
+  reviewMarketInsight(
+    insightId: string,
+    input: MarketInsightReviewInput,
+  ): Observable<ResourceResponse<{
+    id: string;
+    decision: MarketInsightReviewDecision;
+    review_no: number;
+    reviewed_at: string;
+  }> & { deduplicated: boolean }> {
+    return this.http.post<ResourceResponse<{
+      id: string;
+      decision: MarketInsightReviewDecision;
+      review_no: number;
+      reviewed_at: string;
+    }> & { deduplicated: boolean }>(
+      '/api/v1/product/market-insights/' + encodeURIComponent(insightId) + '/reviews',
+      input,
+    );
   }
 }
