@@ -417,3 +417,18 @@ The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 No
 **Next CAP-004 implementation order:** PR #40 merged the 128-row candidate-source register at `044f788bb02445845038a2ee654fc1d0db29acd8`; all 128 rows remain candidate-only / NOT_VERIFIED. Method-level source traces are recorded for WP-02 through WP-16. Start the first implementation wave at WP-02 with the authority/instrument/clause/applicability/obligation registry, legal-change proposal/review and authorized statutory activation controls. Then continue in fixed WP order. Build MNT-001–MNT-005 under WP-09 only after WP-02 through WP-08 dependencies are reconciled. Keep statutory activation false until qualified source review and accountable approval.
 
 Keep PR #1 draft and unmerged until the conflicting test and migration-history state are reconciled; then require the main-targeted static guard and full exact-head gates. Full WP-16 product E2E, forward recovery, backup/restore, installer, security/performance, staging/UAT and AT-REL-001–012 remain active.
+
+
+## 30 November 2026 — CAP-031 / CAP-032 / CAP-033 sequential execution handover
+
+### CAP-031 — order atomicity and agent-run identity
+PR #48 has implementation and exact-head verification complete at `272896f7eeb2cf7f5fb5d9e3fbae45736748b476`; ERP CI, combined WP verification and migration static integrity all passed. It remains draft/unmerged because WP-12/WP-15 integration is out of sequence while WP-01–WP-11 predecessor acceptance is not complete. Resume by integrating only when the fixed sequence permits, then rerun destination-delivery checks.
+
+### CAP-032 — active WP-04 implementation
+PR #52 is the active candidate for `PROD-WP04-001` / R3 `INI-004) revision/reopening. Working branch is `work/wp04-cap032-initiative-market-evidence-2026-11-30`; current code commit at this handover is `68a556b8cbdec9c7163fc29246d15d7d812aa19a`. It adds draft revision, versioned snapshots, explicit independent reopening, PostgreSQL update guard, Angular actions, API contract and regression tests. The first CI run found two PHP style issues; both were corrected in the current branch commit. Read exact-head run status before claiming acceptance. INI-004 remains NOT_VERIFIED until all downstream product lifecycle phases pass. CAP-032 is not WP-04 completion.
+
+### CAP-033 — parked task-mapping crosswalk
+R3 CRM-001–005 must be reconciled across WP-03/WP-04/WP-07/WP-12. WP-04 excludes generic CRM and does not own supplier due diligence or universal customer/supplier party masters. Keep task IDs blank and acceptance NOT_VERIFIED until existing task ownership is proven. Next action: trace each CRM row to the existing enterprise, sourcing, buyer and commerce task/acceptance paths; document no duplicate master.
+
+### Parallel AI handoff
+A second contributor may be assigned CAP-033 or another explicitly scoped independent CAP on a separate branch with an approved file list and exact acceptance criteria. Do not share the CAP-032 branch or delivery branch. Reconcile contributor PR, exact-SHA checks, source maps and CAP intake before integration.

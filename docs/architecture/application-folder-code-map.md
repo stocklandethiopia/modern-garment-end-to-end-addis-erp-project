@@ -477,3 +477,17 @@ The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2
 - The static gate is additive to PostgreSQL 18 execution, restricted-role, forced-RLS, schema-export and backend test gates; it does not replace them.
 - PR #1 remains dirty because the `QualityInspectionReviewStateTest.php` path differs across the branches and main adds a separate malformed 000038 migration. The migration's applied state in any target database is unverified; investigate before branch-history reconciliation.
 - CAP-004 PR #40 is merged at `044f788bb02445845038a2ee654fc1d0db29acd8`. Its 128-row candidate register is NOT_VERIFIED discovery evidence. The next implementation wave starts in WP-02, then follows the fixed WP sequence.
+
+
+## 30 November 2026 — WP-04 CAP-032 versioned initiative lifecycle
+
+| Capability | Canonical paths | Current bounded evidence |
+|---|---|---|
+| Draft revision / reopen API | `backend/app/Http/Controllers/Merchandising/InitiativeController.php`; `backend/routes/api.php` | Version-checked draft revision; PARKED/REJECTED reopening; immutable version and decision append. |
+| Database integrity | `backend/database/migrations/2026_11_30_000044_add_versioned_initiative_revision_controls.php` | Column-scoped runtime update grant plus trigger requiring next-version snapshot and permitted lifecycle state. |
+| Backend regression | `backend/tests/Feature/InitiativeVersionLifecycleTest.php` | PostgreSQL checks: immutable old version, stale update, owner/admin boundary, frozen submitted proposals, reopening, distinct decision actor and direct-update rejection. |
+| Angular workflow | `frontend/src/app/features/merchandising/initiatives.component.{ts,html,css}`; `merchandising.service.ts` | Revision and reopen form/action for eligible draft or terminal initiatives; displays the version attached to each decision. |
+| Frontend API contract tests | `frontend/src/app/features/merchandising/merchandising.service.spec.ts` | Requests target the versioned revision and reopen endpoints. |
+| API contract | `docs/api/openapi-merchandising-dashboard.yaml` | Request/status contract for revision and reopening. |
+
+Candidate PR #52 remains draft until exact-head ERP CI, migration static integrity and combined WP verification pass and the same-branch CAP/source maps and handover receipts are complete. This CAP does not mark the full PROD-WP04-001 or R3 INI-004 acceptance complete.

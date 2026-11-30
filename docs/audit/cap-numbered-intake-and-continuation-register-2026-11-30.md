@@ -1,0 +1,65 @@
+# CAP-numbered intake and continuation register — 30 November 2026
+
+**Repository:** `stocklandethiopia/modern-garment-end-to-end-addis-erp-project`  
+**Canonical integration branch at CAP-032 start:** `delivery/autonomous-wp-01-16`  
+**Exact delivery baseline:** `f008939d147a77947b13806d3b312613755cc8e6`  
+**Fixed order:** WP-00 → WP-16; existing task IDs, R3/GAR namespaces and human approval boundaries remain unchanged.
+
+## Execution rules
+
+- One bounded CAP/work-package slice per dedicated `work/wpNN-capNNN-*` branch from the current delivery head.
+- Each CAP changes only its approved scope; preserve existing PROD-WP task identifiers and map requirement IDs to those tasks only where the task description actually covers the requirement.
+- Implement the complete bounded behavior, migrations/RLS, API, Angular workflow, worker/event path where relevant, tests, OpenAPI/source maps, code map and operator evidence.
+- Run exact-head ERP CI, migration static integrity, and combined WP verification. Resolve failures, rerun on the final branch SHA and record the destination merge SHA plus post-merge checks.
+- Merge in fixed WP order. A green isolated CAP in a later WP stays a verified candidate until its predecessor sequence permits integration.
+- If a slice is parked, record the precise CAP, reason, current SHA, evidence, remaining task and next action. Continue independent safe work.
+- Parallel AI agents use separate CAP IDs and dedicated branches with bounded file scope and acceptance tests; never co-edit the active branch.
+
+## CAP-031 — WP-12/WP-15 order and agent audit integrity
+
+**Status:** implementation and exact-head checks complete; merge/integration held for fixed sequence.  
+**PR:** [#48](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/48)  
+**Branch:** `work/cap004-agent-run-order-atomicity-2026-11-30`  
+**Exact candidate SHA:** `272896f7eeb2cf7f5fb5d9e3fbae45736748b476`
+
+Implemented:
+- Customer order header plus all lines now persist inside one transaction.
+- Agent run finalization is bound to the authenticated initiating actor.
+- Identical retry is idempotent; a retry changing status/output hash/usage/tool trace is rejected.
+- PostgreSQL regression tests cover partial-order rollback, actor attribution, identical retry and conflicting retry.
+
+Exact checks: ERP CI [#46488209032](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46488209032), combined WP verification [#46488208922](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46488208922), migration static integrity [#46488208942](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46488208942) — all PASS. Backend: 166 tests / 1,859 assertions. Angular: 42 tests / 13 files. Candidate schema: 138 tables, 2,000 columns, 2,682 constraints, 528 indexes, 475 FK relationships, 134 forced-RLS tables.
+
+**Integration disposition:** stays draft/unmerged because WP-12/WP-15 are later than unresolved predecessor packages WP-01–WP-11. Not full WP-12/15 acceptance; not production release.
+
+## CAP-032 — WP-04 versioned initiative revision and independent reopening
+
+**Status:** active candidate; exact-head verification is running on the corrected PHP-style commit.  
+**PR:** [#52](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/52)  
+**Branch:** `work/wp04-cap032-initiative-market-evidence-2026-11-30`  
+**Base:** `f008939d147a77947b13806d3b312613755cc8e6`  
+**Initial implementation commit:** `c5522c6f71d1e14592a8d7d32546a8d54ff5a2e2`  
+**Corrected commit:** `68a556b8cbdec9c7163fc29246d15d7d812aa19a`
+
+Scope owner: existing `PROD-WP04-001), R3 `INI-004` revision/reopen sub-scenario.
+
+Candidate behavior:
+- Version-checked draft revision appends a new immutable snapshot and audit event.
+- Revision is frozen after screening; stale expected versions return 409.
+- PARKED/REJECTED reopening requires the latest state-matching decision and an actor distinct from the decision maker; it appends a new version and REOPEN decision before returning to DRAFT.
+- Database trigger/grants protect version sequencing/snapshot matching; Angular UI, OpenAPI and regression tests are included.
+
+The first exact-head run on `c5522c6...` passed migration static integrity, Angular tests/build, WP-00 and WP-01 checks, but Pint caught two formatting issues and stopped backend tests. Both are corrected at `68a556...`; only exact-head reruns on that corrected SHA count. INI-004 acceptance remains NOT_VERIFIED for all later prototype, range review, launch, hold, redesign and retirement phases. WP-04 remains in progress and no PROD-WP04 task is marked complete by this partial CAP.
+
+## CAP-033 — R3 CRM party-master ownership crosswalk
+
+**Status:** parked mapping question; independent of CAP-032 implementation.  
+**Affected R3:** CRM-001–CRM-005, all NOT_VERIFIED and task-unmapped.
+
+Reason: R3 CRM rows span customer-neutral legal/party masters, buyer and partner records, supplier onboarding/due diligence, RFQ/quotation, commercial terms, and restricted contract/bank/compliance history. WP-04 explicitly excludes generic CRM and its existing tasks do not own universal party master, supplier due diligence or customer order ownership.
+
+Next action: map each CRM row to existing PROD-WP-03 enterprise party/legal identity, PROD-WP-04 buyer evidence/account terms, PROD-WP-07 supplier onboarding and PROD-WP-12 customer/commerce task/acceptance paths; reconcile overlap without duplicating a party master or creating new task IDs. Until then retain blank `mapped_execution_task_id` and NOT_VERIFIED acceptance. A parallel contributor may work CAP-033 on a separate branch, not the CAP-032 branch.
+
+## Next WP-04 slices after CAP-032
+
+Continue with remaining approved `PROD-WP04-001/002` lifecycle/evidence gaps, then `PROD-WP04-003` collections/season, `PROD-WP04-004` range/assortment, `PROD-WP04-005/006` forecast/OTB, `PROD-WP04-007` pricing/promotions, and `PROD-WP04-008` actuals/dashboards/commercial E2E. Keep each as its own numbered CAP and exact-SHA evidence receipt; only mark the task fully accepted when the full task acceptance and integration journeys pass.

@@ -292,3 +292,32 @@ CAP-004 is the active next WP-01 engineering task. The 128-row candidate registe
 **Exact-head evidence:** at PR #43 head `0611af9fa205cc62e3703f55e68233433efec848`, migration static run [#46336923904](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923904), ERP CI [#46336923888](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923888) and combined WP verification [#46336923913](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923913) all PASS. The combined run reports 163 Laravel tests / 1,853 assertions, 42 Angular tests / 13 files, schema 138/2,000/2,682/528/475, and 134 forced-RLS tables. PR #43 remains draft; the documentation receipt commit triggers a new exact-SHA verification cycle.
 
 **CAP-030 next steps:** integrate PR #43 only after its final exact-head checks pass; reconcile PR #1's same-path test conflict and main-only 000038 migration in a controlled work branch after verifying whether that migration exists in any relevant database; complete forward-recovery/backup-restore rehearsal. Keep `main` and applied migration history unchanged until the prescribed final-promotion procedure is satisfied.
+
+
+## 30 November 2026 — CAP-031 and CAP-032 numbered execution receipts
+
+### CAP-031 — WP-12/WP-15 order atomicity and agent run finalization
+
+- Candidate PR: [#48](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/48), branch `work/cap004-agent-run-order-atomicity-2026-11-30`.
+- Exact candidate SHA: `272896f7eeb2cf7f5fb5d9e3fbae45736748b476`.
+- Exact-head ERP CI #46488209032, combined WP verification #46488208922 and migration static integrity #46488208942 passed.
+- Backend suite: 166 tests / 1,859 assertions; Angular suite: 42 tests / 13 files. Candidate schema inventory: 138 tables, 2,000 columns, 2,682 constraints, 528 indexes, 475 FK relationships and 134 forced-RLS tables.
+- Implemented: customer-order atomic header/line persistence; initiating-actor binding for agent-run finalization; identical retry idempotency and conflicting retry rejection.
+- Disposition: code and checks are complete for this corrective slice, but PR remains draft/unmerged as WP-12/WP-15 integration is out of order until WP-01–WP-11 predecessors are satisfied. It is not full WP-12/WP-15 acceptance or production release.
+
+### CAP-032 — WP-04 versioned initiative revision and independent reopening
+
+- Candidate PR: [#52](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/52).
+- Branch: `work/wp04-cap032-initiative-market-evidence-2026-11-30`; initial implementation commit `c5522c6f71d1e14592a8d7d32546a8d54ff5a2e2`; Pint correction commit `68a556b8cbdec9c7163fc29246d15d7d812aa19a`.
+- Base: delivery `f008939d147a77947b13806d3b312613755cc8e6`.
+- Scope: `PROD-WP04-001) revision/reopen sub-scenario, R3 `INI-004`.
+- Implemented candidate: expected-version draft revision; append-only version snapshot and audit; revision frozen after screening; distinct-actor reopening of PARKED/REJECTED; new version plus REOPEN decision; PostgreSQL trigger/grants; Angular API/UI and OpenAPI contract.
+- Regression tests cover: old snapshot immutability, stale write 409, non-owner/non-admin denial, post-screening freeze, rejected/parked reopening, same decision maker denial and database rejection of direct unversioned edits.
+- First exact-head workflow at `c5522c6...`: migration static integrity passed; Angular tests/build and WP-00/WP-01 combined jobs passed; backend Pint stopped on two style issues and backend tests were skipped. These style issues were corrected in `68a556...`; only the rerun on the corrected head can be used as acceptance evidence.
+- Scope: INI-004 remains NOT_VERIFIED until all prototype/range-review/launch/hold/redesign/retirement scenarios pass. No WP-04 package task is marked complete by this partial CAP.
+
+### CAP-033 — R3 CRM party-master/task ownership reconciliation
+
+- Status: open, task-mapping decision required.
+- R3 `CRM-001–CRM-005` cover cross-domain party, buyer, supplier and partner masters, supplier due diligence, RFQ/quotation, terms and restricted contract/bank/compliance history. WP-04 product scope expressly excludes generic CRM and the existing WP-04 tasks do not own supplier due diligence or the entire legal party master.
+- Next action: reconcile the requirement owner with existing WP-03 enterprise party/legal entity, WP-04 buyer/market signals/account terms, WP-07 supplier onboarding, and WP-12 customer/commerce tasks. Keep mapped task blank and acceptance NOT_VERIFIED until the existing-task crosswalk is evidenced; do not add a duplicate generic CRM or invent a new PROD-WP task.
