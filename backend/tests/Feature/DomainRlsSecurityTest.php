@@ -261,4 +261,43 @@ SQL);
         }
     }
 
+    public function test_regulatory_governance_tables_have_forced_tenant_rls(): void
+    {
+        $tables = [
+            'regulatory_authorities',
+            'regulatory_instruments',
+            'regulatory_instrument_versions',
+            'regulatory_source_verifications',
+            'regulatory_clauses',
+            'regulatory_instrument_relationships',
+            'regulatory_applicability_profiles',
+            'regulatory_change_proposals',
+            'regulatory_proposal_impacts',
+            'regulatory_review_decisions',
+            'regulatory_rule_activation_events',
+            'regulatory_obligations',
+            'regulatory_obligation_occurrences',
+            'regulatory_transaction_rule_snapshots',
+        ];
+
+        $rows = DB::connection('pgsql')->table('pg_class as c')
+            ->join('pg_namespace as n', 'n.oid', '=', 'c.relnamespace')
+            ->where('n.nspname', 'public')
+            ->whereIn('c.relname', $tables)
+            ->selectRaw(
+                "c.relname, c.relrowsecurity, c.relforcerowsecurity, EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation') AS has_tenant_policy"
+            )
+            ->get()
+            ->keyBy('relname');
+
+        $this->assertCount(count($tables), $rows, 'Every regulatory governance table must exist.');
+        foreach ($tables as $table) {
+            $row = $rows->get($table);
+            $this->assertNotNull($row, "Missing regulatory table {$table}.");
+            $this->assertTrue((bool) $row->relrowsecurity, "{$table} must enable RLS.");
+            $this->assertTrue((bool) $row->relforcerowsecurity, "{$table} must force RLS.");
+            $this->assertTrue((bool) $row->has_tenant_policy, "{$table} must have tenant isolation policy.");
+        }
+    }
+
 }
