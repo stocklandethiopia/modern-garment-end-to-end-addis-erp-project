@@ -31,6 +31,7 @@ export class AppComponent {
     { label: 'Sample room & fit review', path: '/product/sample-fit', icon: '✓' },
     { label: 'Demand & commercial planning', path: '/product/planning-workbench', icon: '∑' },
     { label: 'Manufacturing route governance', path: '/manufacturing/routes', icon: '⇢' },
+    { label: 'Regulatory source governance', path: '/localization/regulatory-sources', icon: '§' },
   ];
 
   readonly domainGroups = [
