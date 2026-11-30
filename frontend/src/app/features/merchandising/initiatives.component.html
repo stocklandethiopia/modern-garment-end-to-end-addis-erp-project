@@ -483,7 +483,7 @@
           </div>
 
           @if (showRevisionForm()) {
-            <form class="revision-form" [formGroup]="revisionForm" (ngSubmit)="recordRevision()">
+            <form class="condition-form revision-form" [formGroup]="revisionForm" (ngSubmit)="recordRevision()">
               <h3>Create a new immutable draft version</h3>
               <p>Only the initiative owner or tenant administrator can revise a draft. Earlier versions and decisions are retained.</p>
               <div class="field">
@@ -526,7 +526,7 @@
           }
 
           @if (showReopenForm()) {
-            <form class="revision-form" [formGroup]="reopenForm" (ngSubmit)="reopenInitiative()">
+            <form class="condition-form revision-form" [formGroup]="reopenForm" (ngSubmit)="reopenInitiative()">
               <h3>Request independent reopening</h3>
               <p>The actor who made the latest park/rejection decision cannot reopen it. Reopening creates a new draft version; it does not approve the initiative.</p>
               <div class="field">
