@@ -54,6 +54,30 @@ class RegulatorySourceGovernanceService
             ], 'page', (int) ($filters['page'] ?? 1));
     }
 
+    public function clauses(string $tenantId, string $versionId, array $filters = []): LengthAwarePaginator
+    {
+        $this->find('regulatory_instrument_versions', $tenantId, $versionId);
+
+        return DB::table('regulatory_clauses')
+            ->where('tenant_id', $tenantId)
+            ->where('instrument_version_id', $versionId)
+            ->orderBy('clause_reference')
+            ->paginate($this->pageSize($filters), ['*'], 'page', (int) ($filters['page'] ?? 1));
+    }
+
+    public function applicabilityProfiles(string $tenantId, array $filters = []): LengthAwarePaginator
+    {
+        $query = DB::table('regulatory_applicability_profiles')->where('tenant_id', $tenantId);
+        foreach (['instrument_version_id', 'legal_entity_id', 'business_site_id', 'determination', 'jurisdiction_code'] as $field) {
+            if (! empty($filters[$field])) {
+                $query->where($field, $filters[$field]);
+            }
+        }
+
+        return $query->orderByDesc('reviewed_at')->orderBy('profile_code')
+            ->paginate($this->pageSize($filters), ['*'], 'page', (int) ($filters['page'] ?? 1));
+    }
+
     public function proposals(string $tenantId, array $filters = []): LengthAwarePaginator
     {
         $query = DB::table('regulatory_change_proposals')->where('tenant_id', $tenantId);

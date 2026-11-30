@@ -218,6 +218,37 @@ class RegulatorySourceGovernanceController extends Controller
         )], 201);
     }
 
+    public function indexClauses(Request $request, string $versionId): JsonResponse
+    {
+        Gate::authorize('regulatory.view-registry');
+        $filters = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json($this->regulatory->clauses(
+            $this->tenant->requireTenantId(), $versionId, $filters,
+        ));
+    }
+
+    public function indexApplicabilityProfiles(Request $request): JsonResponse
+    {
+        Gate::authorize('regulatory.view-registry');
+        $filters = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'instrument_version_id' => ['sometimes', 'uuid'],
+            'legal_entity_id' => ['sometimes', 'uuid'],
+            'business_site_id' => ['sometimes', 'uuid'],
+            'determination' => ['sometimes', Rule::in(['APPLIES', 'NOT_APPLICABLE', 'REVIEW_REQUIRED', 'CONFLICT'])],
+            'jurisdiction_code' => ['sometimes', 'string', 'max:24'],
+        ]);
+
+        return response()->json($this->regulatory->applicabilityProfiles(
+            $this->tenant->requireTenantId(), $filters,
+        ));
+    }
+
     public function indexProposals(Request $request): JsonResponse
     {
         Gate::authorize('regulatory.view-registry');
