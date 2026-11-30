@@ -179,6 +179,7 @@ BEGIN
         OR decision_row.stage <> 'ASSESSMENT'
         OR decision_row.decision <> 'APPROVE_CONDITIONAL'
         OR decision_row.decided_by IS DISTINCT FROM NEW.conditional_approver_id
+        OR NULLIF(current_setting('app.current_user_id', true), '')::uuid IS DISTINCT FROM NEW.conditional_approver_id
         OR NEW.conditional_approver_id = NEW.owner_user_id
         OR NOT EXISTS (
             SELECT 1
@@ -362,6 +363,56 @@ BEFORE UPDATE OR DELETE ON initiative_condition_events
 FOR EACH ROW
 EXECUTE FUNCTION public.prevent_initiative_condition_event_mutation();
 
+CREATE OR REPLACE FUNCTION public.verify_initiative_conditional_approval()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+    conditional_decision_id uuid;
+    expected_count integer;
+    actual_count integer;
+BEGIN
+    IF NEW.status <> 'CONDITIONALLY_APPROVED' THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT id, jsonb_array_length(actions)
+    INTO conditional_decision_id, expected_count
+    FROM initiative_decisions
+    WHERE tenant_id = NEW.tenant_id
+      AND initiative_id = NEW.id
+      AND stage = 'ASSESSMENT'
+      AND decision = 'APPROVE_CONDITIONAL'
+    ORDER BY decided_at DESC
+    LIMIT 1;
+
+    IF NOT FOUND OR expected_count IS NULL OR expected_count < 1 THEN
+        RAISE EXCEPTION 'A conditional approval status requires an immutable conditional assessment decision.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    SELECT COUNT(*)::integer
+    INTO actual_count
+    FROM initiative_conditions
+    WHERE tenant_id = NEW.tenant_id
+      AND initiative_id = NEW.id
+      AND conditional_decision_id = conditional_decision_id;
+
+    IF actual_count <> expected_count THEN
+        RAISE EXCEPTION 'A conditionally approved initiative requires one persisted condition for every approved action.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NULL;
+END;
+$;
+
+CREATE CONSTRAINT TRIGGER initiative_conditional_approval_guard
+AFTER UPDATE ON initiatives
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION public.verify_initiative_conditional_approval();
+
 ALTER TABLE initiative_conditions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE initiative_conditions FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation_initiative_conditions ON initiative_conditions
@@ -403,10 +454,12 @@ SQL);
         }
 
         DB::statement('DROP TRIGGER IF EXISTS initiative_condition_events_append_only ON initiative_condition_events');
+        DB::statement('DROP TRIGGER IF EXISTS initiative_conditional_approval_guard ON initiatives');
         DB::statement('DROP TRIGGER IF EXISTS initiative_condition_set_complete ON initiative_conditions');
         DB::statement('DROP TRIGGER IF EXISTS initiative_conditions_insert_guard ON initiative_conditions');
         DB::statement('DROP TRIGGER IF EXISTS initiative_conditions_state_guard ON initiative_conditions');
         DB::statement('DROP FUNCTION IF EXISTS public.prevent_initiative_condition_event_mutation()');
+        DB::statement('DROP FUNCTION IF EXISTS public.verify_initiative_conditional_approval()');
         DB::statement('DROP FUNCTION IF EXISTS public.verify_initiative_condition_set_complete()');
         DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_condition_insert()');
         DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_condition_transition()');

@@ -257,7 +257,8 @@
           </form>
         }
 
-        @if (record.data.status === 'CONDITIONALLY_APPROVED') {
+        @if (record.data.status === 'CONDITIONALLY_APPROVED'
+            || (record.data.status === 'APPROVED' && (record.conditions?.length ?? 0) > 0)) {
           <section class="detail-section condition-fulfillment-panel" aria-labelledby="condition-fulfillment-heading">
             <div class="section-title">
               <div>
