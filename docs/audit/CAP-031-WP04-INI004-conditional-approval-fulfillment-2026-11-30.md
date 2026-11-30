@@ -1,10 +1,10 @@
 # CAP-031 — WP-04 INI-004 conditional approval fulfillment
 
-**Status:** IN PROGRESS — source candidate and regression tests implemented; exact-SHA verification pending.
+**Status:** VERIFIED FOR INTEGRATION — exact-head automated checks passed; merge and post-merge destination verification pending.
 **Intake:** [GitHub issue #51](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/51).
 **Branch:** work/wp04-cap031-ini001-conditional-fulfillment-2026-11-30.
 **Canonical base:** delivery/autonomous-wp-01-16 at f008939d147a77947b13806d3b312613755cc8e6.
-**Candidate head at evidence-file authoring:** 50146d1751f9882b77955b93f317f336b287f7b9; the PR head is authoritative for final verification.
+**Verified candidate SHA:** `8c89a607204403b1f34d44540b84025b53a2d9f9`.
 
 ## 1. Source finding
 
@@ -51,17 +51,30 @@ Source scope: WP-04 product spec §4.1, R3 INI-004 and AT-INI-004. This CAP addr
 | Evidence | Status at this update |
 |---|---|
 | Source, migration and UI committed on dedicated branch | IMPLEMENTED — candidate |
-| PostgreSQL migration and upgrade on exact PR SHA | PENDING |
-| RLS, actor guards and runtime grants on exact PR SHA | PENDING |
-| Backend/PHP formatting and feature tests | PENDING |
-| Angular unit tests and production build | PENDING |
-| Migration static checker | PENDING |
-| WP-00 governance and WP-01 source checks | PENDING |
-| PR review, merge and post-merge destination verification | PENDING |
-| GitHub area release tag/prerelease | PENDING |
+| PostgreSQL migration and upgrade on exact PR SHA | PASS — 12 ordered migrations from 000032 through 000044; no migrate:fresh on upgrade target |
+| RLS, actor guards, runtime grants and PostgreSQL schema catalogue on exact PR SHA | PASS — 140 tables; 2,029 columns; 2,728 constraints; 539 indexes; 486 FKs; 136 forced-RLS tables |
+| Backend/PHP formatting and feature tests | PASS — 168 tests / 1,965 assertions on Laravel 13 / PHP 8.5 / PostgreSQL 18 |
+| Angular unit tests and production build | PASS — Angular 22 / Node 26 exact head |
+| Migration static checker | PASS — workflow #46500318473 |
+| WP-00 governance and WP-01 source checks | PASS — combined run #46500318458 |
+| PR #53 merge and post-merge destination verification | PENDING |
+| GitHub area release tag/prerelease | NOT CREATED — this session’s GitHub connection does not expose a release/tag creation action |
 
 ## 6. Scope boundary
 
 CAP-031 is not the complete INI-004 stage-gated lifecycle and does not close WP-04. The rest of explore/concept/prototype/range-review/launch/hold/redesign/retire, CRM/party, market connectors, sell-through/returns feedback, explainable portfolio scoring, complete range/assortment journeys and initiative-to-sale E2E remain open. CAP-014 (forecast/OTB/pricing/source lineage) remains separate. Canonical R3 implementation and acceptance statuses remain unchanged until their own evidence is complete.
 
 No live customer, finance, statutory, supplier, production or payment transaction is authorized by this CAP.
+
+## 7. Exact-head verification receipts
+
+- PR #53 head `8c89a607204403b1f34d44540b84025b53a2d9f9`; base `delivery/autonomous-wp-01-16` at `f008939d147a77947b13806d3b312613755cc8e6`.
+- [Combined ERP candidate workflow #46500318458](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46500318458) — PASS; 168 backend tests / 1,965 assertions; Angular production build/unit tests; WP-00 and WP-01; combined candidate assembly.
+- [Tenant-security workflow #46500318442](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46500318442) — PASS; 168 tests / 1,965 assertions and forced-RLS checks.
+- [Migration-static workflow #46500318473](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46500318473) — PASS.
+- Upgrade rehearsal: 12 ordered migrations from 000032 through 000044, no `migrate:fresh` on the upgrade target.
+- PostgreSQL catalogue: 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 FKs and 136 forced-RLS tables.
+- Combined artifact `15418870853`: SHA-256 `460fcc79830847e23043e2d57b56968b9dec3e4aef17c98993b073fc1deeb419`.
+- Schema catalogue artifact `15418975323`: SHA-256 `931945dcff3f9758fd8b6f0f2fe62c9f1ea277880b31a70948486c4cb1064c9c`.
+
+**Current promotion boundary:** PR #53 remains open/draft in this evidence snapshot. The sub-workflow is verified for integration; CAP-031 is not closed until merge and post-merge destination verification. WP-04 remains IN PROGRESS, and the complete INI-004 lifecycle is not claimed.
