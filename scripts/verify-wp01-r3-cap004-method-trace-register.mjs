@@ -6,6 +6,7 @@ import path from 'node:path';
 const root = process.cwd();
 const r3Root = process.env.WP01_R3_ROOT ?? '/tmp/wp01-r3-source/wp01-r2-release/package';
 const sourcePath = path.join(r3Root, 'docs/requirements/canonical-requirements.json');
+const dispositionsPath = path.join(root, 'docs/requirements/wp01-r3-requirement-dispositions-2026-11-29.csv');
 const registerPath = path.join(root, 'docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv');
 
 function fail(message) {
@@ -45,7 +46,7 @@ function parseCsv(source) {
     }
   }
 
-  if (quoted) fail('register contains an unterminated quoted field');
+  if (quoted) fail('CSV contains an unterminated quoted field');
   if (field.length > 0 || row.length > 0) {
     row.push(field.replace(/\r$/, ''));
     if (row.some(value => value.length > 0)) rows.push(row);
@@ -53,56 +54,78 @@ function parseCsv(source) {
   return rows;
 }
 
-for (const file of [sourcePath, registerPath]) {
+for (const file of [sourcePath, dispositionsPath, registerPath]) {
   if (!fs.existsSync(file)) fail('missing evidence file: ' + file);
 }
 
-let source;
+let canonical;
 try {
-  source = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
+  canonical = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
 } catch (error) {
   fail('cannot read canonical R3 JSON: ' + error.message);
 }
-if (!Array.isArray(source) || source.length !== 128) fail('expected 128 immutable R3 source records');
+if (!Array.isArray(canonical) || canonical.length !== 128) fail('expected 128 immutable R3 source records');
 
-const sourceById = new Map(source.map(item => [item.requirement_id, item]));
-if (sourceById.size !== 128) fail('canonical R3 identifiers are not unique');
+const canonicalById = new Map(canonical.map(item => [item.requirement_id, item]));
+if (canonicalById.size !== 128) fail('canonical R3 identifiers are not unique');
+
+const dispositionRows = parseCsv(fs.readFileSync(dispositionsPath, 'utf8'));
+const dispositionHeader = dispositionRows.shift();
+if (!dispositionHeader) fail('source disposition file has no header');
+const dispositionById = new Map();
+for (const values of dispositionRows) {
+  if (values.length !== dispositionHeader.length) fail('source disposition row has invalid column count');
+  const item = Object.fromEntries(dispositionHeader.map((key, index) => [key, values[index]]));
+  if (!item.r3_requirement_id || dispositionById.has(item.r3_requirement_id)) {
+    fail('source disposition register has a missing or duplicate requirement ID');
+  }
+  dispositionById.set(item.r3_requirement_id, item);
+}
+if (dispositionById.size !== 128) fail('expected 128 source disposition rows');
 
 const expectedHeader = [
-  'requirement_id',
-  'work_package',
-  'bounded_context',
-  'requirement_statement',
-  'primary_roles',
-  'trigger',
-  'workflow',
-  'data_entities',
-  'authorization_and_controls',
-  'acceptance_test_id',
-  'acceptance_test',
-  'evidence_required',
-  'canonical_implementation_status',
-  'method_trace_document',
-  'method_trace_section',
-  'method_trace_depth',
-  'backend_api_source_trace',
-  'frontend_source_trace',
-  'event_worker_integration_trace',
-  'test_evidence_trace',
-  'operator_runbook_trace',
-  'acceptance_status',
-  'trace_gap',
+  'requirement_id','work_package','bounded_context','requirement_statement','primary_roles','trigger',
+  'workflow','data_entities','authorization_and_controls','acceptance_test_id','acceptance_test',
+  'evidence_required','canonical_implementation_status','supported_legacy_gar_ids',
+  'rejected_candidate_legacy_gar_ids','r3_disposition','disposition_rationale','required_follow_up',
+  'reviewer','review_date','mapped_execution_task_id','task_mapping_evidence','method_trace_document',
+  'method_trace_section','method_trace_depth','backend_api_source_trace','frontend_source_trace',
+  'event_worker_integration_trace','test_evidence_trace','operator_runbook_trace','acceptance_status','trace_gap',
+];
+
+const sourceFieldPairs = [
+  ['work_package','r3_work_package'],
+  ['bounded_context','r3_bounded_context'],
+  ['requirement_statement','r3_requirement'],
+  ['primary_roles','r3_primary_roles'],
+  ['trigger','r3_trigger'],
+  ['workflow','r3_workflow'],
+  ['data_entities','r3_data_entities'],
+  ['authorization_and_controls','r3_authorization_and_controls'],
+  ['acceptance_test_id','r3_acceptance_scenario_id'],
+  ['acceptance_test','r3_acceptance_test'],
+  ['evidence_required','r3_evidence_required'],
+  ['canonical_implementation_status','r3_implementation_status'],
+  ['supported_legacy_gar_ids','supported_legacy_gar_ids'],
+  ['rejected_candidate_legacy_gar_ids','rejected_candidate_legacy_gar_ids'],
+  ['r3_disposition','r3_disposition'],
+  ['disposition_rationale','disposition_rationale'],
+  ['required_follow_up','required_follow_up'],
+  ['reviewer','reviewer'],
+  ['review_date','review_date'],
+  ['mapped_execution_task_id','mapped_execution_task_id'],
+  ['task_mapping_evidence','task_mapping_evidence'],
 ];
 
 const parsed = parseCsv(fs.readFileSync(registerPath, 'utf8'));
 const header = parsed.shift();
 if (!header || JSON.stringify(header) !== JSON.stringify(expectedHeader)) {
-  fail('register header does not match the controlled 23-column schema');
+  fail('register header does not match the controlled 32-column schema');
 }
 if (parsed.length !== 128) fail('expected 128 trace rows; found ' + parsed.length);
 
-const idLevelPrefixes = new Set(['REG', 'PLT', 'ORG', 'IAM', 'CRM', 'INI', 'PLM', 'CST', 'IEP', 'PRC', 'MFG']);
-const summaryPrefixes = new Set(['MRP', 'QLT', 'LND', 'PER', 'INV', 'DST', 'LOG', 'OMS', 'FIN', 'HRM', 'PAY', 'DWR']);
+const idLevelPrefixes = new Set(['REG','PLT','ORG','IAM','CRM','INI','PLM','CST','IEP','PRC','MFG']);
+const summaryPrefixes = new Set(['MRP','QLT','LND','PER','INV','DST','LOG','OMS','FIN','HRM','PAY','DWR']);
 const registerById = new Map();
 const depthCounts = {};
 
@@ -112,23 +135,31 @@ for (const values of parsed) {
   const id = item.requirement_id;
   if (!id || registerById.has(id)) fail('missing or duplicate requirement ID: ' + id);
 
-  const canonical = sourceById.get(id);
-  if (!canonical) fail('register contains an unknown R3 identifier: ' + id);
-  if (item.work_package !== canonical.work_package) fail(id + ' work-package mismatch');
-  if (item.bounded_context !== canonical.bounded_context) fail(id + ' bounded-context mismatch');
+  const sourceRecord = canonicalById.get(id);
+  if (!sourceRecord) fail('register contains an unknown R3 identifier: ' + id);
+  const disposition = dispositionById.get(id);
+  if (!disposition) fail('register identifier absent from source disposition file: ' + id);
+
+  for (const [registerField, sourceField] of sourceFieldPairs) {
+    if (item[registerField] !== disposition[sourceField]) fail(id + ' source-field drift: ' + registerField);
+  }
+
+  if (item.work_package !== sourceRecord.work_package) fail(id + ' immutable R3 work-package mismatch');
+  if (item.bounded_context !== sourceRecord.bounded_context) fail(id + ' immutable R3 bounded-context mismatch');
   if (item.acceptance_test_id !== 'AT-' + id) fail(id + ' acceptance ID mismatch');
-  if (!canonical.acceptance_test?.startsWith(item.acceptance_test_id + ':')) {
+  if (!sourceRecord.acceptance_test?.startsWith(item.acceptance_test_id + ':')) {
     fail(id + ' acceptance scenario does not match the immutable R3 record');
   }
-  if (item.canonical_implementation_status !== canonical.canonical_implementation_status
-      || canonical.canonical_implementation_status !== 'not_started') {
+  if (item.canonical_implementation_status !== sourceRecord.canonical_implementation_status
+      || sourceRecord.canonical_implementation_status !== 'not_started') {
     fail(id + ' canonical implementation status was altered');
   }
   if (item.acceptance_status !== 'NOT_VERIFIED') fail(id + ' was incorrectly marked accepted');
-  if (!item.requirement_statement || !item.primary_roles || !item.trigger || !item.workflow
-      || !item.data_entities || !item.authorization_and_controls || !item.evidence_required
-      || !item.method_trace_document || !item.method_trace_section || !item.trace_gap) {
-    fail(id + ' is missing source decomposition or trace disposition');
+  if (!item.method_trace_document || !item.method_trace_section || !item.trace_gap
+      || !item.backend_api_source_trace || !item.frontend_source_trace
+      || !item.event_worker_integration_trace || !item.test_evidence_trace
+      || !item.operator_runbook_trace) {
+    fail(id + ' is missing a trace disposition');
   }
   const tracePath = path.join(root, item.method_trace_document);
   if (!fs.existsSync(tracePath)) fail(id + ' refers to a missing method-trace document');
@@ -151,7 +182,7 @@ for (const values of parsed) {
   depthCounts[item.method_trace_depth] = (depthCounts[item.method_trace_depth] ?? 0) + 1;
 }
 
-for (const id of sourceById.keys()) {
+for (const id of canonicalById.keys()) {
   if (!registerById.has(id)) fail('missing immutable R3 requirement: ' + id);
 }
 if (depthCounts.IDENTIFIER_LEVEL_CANDIDATE !== 55
@@ -161,7 +192,8 @@ if (depthCounts.IDENTIFIER_LEVEL_CANDIDATE !== 55
 }
 
 console.log('PASS WP-01 CAP-004 method trace register');
-console.log('128/128 immutable R3 IDs, work packages, bounded contexts and AT identifiers preserved.');
+console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.');
 console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
+console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
