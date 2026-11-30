@@ -191,7 +191,7 @@ for (const id of canonicalById.keys()) {
 // approved execution ownership explicit without requiring task mappings
 // for every linked R3 requirement.
 const executionPlan = fs.readFileSync(executionPlanPath, 'utf8');
-const plannedTaskIds = new Set(executionPlan.match(/\\bPROD-WP\\d{2}-\\d{3}\\b/g) ?? []);
+const plannedTaskIds = new Set(executionPlan.match(/\bPROD-WP\d{2}-\d{3}\b/g) ?? []);
 for (const [id, taskId] of [
   ['PLT-002', 'PROD-WP03-001'],
   ['DWR-006', 'PROD-WP15-008'],
