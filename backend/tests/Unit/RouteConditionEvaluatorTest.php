@@ -57,7 +57,7 @@ class RouteConditionEvaluatorTest extends TestCase
         $result = $this->evaluator->evaluate([
             'version' => 1,
             'all' => [
-                ['field' => 'style_revision.construction_intent', 'operator' => 'contains', 'value' => 'seam'],
+                ['field' => 'style_revision.construction_intent', 'operator' => 'contains', 'value' => 'Seam'],
                 ['field' => 'site.country_code', 'operator' => 'in', 'value' => ['ET', 'KE']],
             ],
         ], $this->context());
