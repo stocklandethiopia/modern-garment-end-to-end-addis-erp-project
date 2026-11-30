@@ -26,7 +26,7 @@ PR #39 exact candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ER
 
 ## Current integrated baseline — 30 November 2026
 
-**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
 
 - Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
 - Current package disposition: PR #39 payroll calculation/provenance foundations are integrated; HR lifecycle, official Ethiopian legal validation, approved employee/time/benefit/payroll workflows and statutory/bank execution remain open and human-controlled.
