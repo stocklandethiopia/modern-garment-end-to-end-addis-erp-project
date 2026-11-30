@@ -96,3 +96,13 @@ A change cannot be promoted if any required gate fails:
 10. Deployment smoke tests and health checks.
 
 Financial posting, inventory valuation, payroll calculation, tax and tenant isolation require independent test cases and reviewer attention. A green frontend build alone is not an ERP acceptance result.
+
+
+## 9. Software product quality and independent assurance
+
+- Define measurable software-product quality requirements using the current [ISO/IEC 25010 product quality model](https://www.iso.org/standard/78176.html). Map each applicable characteristic to a quality objective, user/workload profile, verification method, measured result and owner; do not invent universal target values.
+- Use [ISO/IEC 25023](https://www.iso.org/standard/35747.html) or its officially published successor for quantitative measurement where applicable. Monitor the official publication status before fixing a version as an audit baseline.
+- Assess [ISO/IEC 25051](https://www.iso.org/standard/61579.html) for ready-to-use software product test plans, test descriptions, test results and conformity evaluation where the product/scheme fits its scope. It is not a supplier quality-management-system certificate.
+- Use [ISO/IEC 5055](https://www.iso.org/standard/80623.html) as an additional automated source-code quality measurement reference where adopted; check its revision status before an external assessment.
+- Continue to use OWASP ASVS as verifiable application-security requirements, the SaaS Security Standard, and WP-16 exact-SHA security and release evidence. These are engineering verification references, not a claim of ISO certification.
+- Follow [Certification Readiness and Software Product Quality Assurance Roadmap](../quality/certification-readiness-and-software-product-quality-roadmap.md) for the distinction between organizational management-system certification, product evaluation and engineering verification. No certificate or conformity claim is made solely because a standard is referenced or a CI workflow passes.
