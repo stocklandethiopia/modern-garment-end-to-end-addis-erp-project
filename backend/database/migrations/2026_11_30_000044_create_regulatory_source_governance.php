@@ -521,8 +521,11 @@ ALTER TABLE public.statutory_rule_versions
             AND clause_id IS NOT NULL
             AND applicability_profile_id IS NOT NULL
             AND change_proposal_id IS NOT NULL
-            AND activation_sha256 IS NOT NULL
         )
+    ),
+    ADD CONSTRAINT statutory_rule_versions_activation_hash_check CHECK (
+        activation_status NOT IN ('ACTIVE','SUSPENDED','SUPERSEDED')
+        OR activation_sha256 IS NOT NULL
     );
 ALTER TABLE public.regulatory_change_proposals
     ADD CONSTRAINT regulatory_change_proposals_rule_version_fk
@@ -969,6 +972,7 @@ DROP FUNCTION IF EXISTS public.prevent_regulatory_evidence_mutation();
 ALTER TABLE public.regulatory_change_proposals
     DROP CONSTRAINT IF EXISTS regulatory_change_proposals_rule_version_fk;
 ALTER TABLE public.statutory_rule_versions
+    DROP CONSTRAINT IF EXISTS statutory_rule_versions_activation_hash_check,
     DROP CONSTRAINT IF EXISTS statutory_rule_versions_activation_evidence_check,
     DROP CONSTRAINT IF EXISTS statutory_rule_versions_proposal_fk,
     DROP CONSTRAINT IF EXISTS statutory_rule_versions_applicability_fk,
