@@ -801,7 +801,7 @@ CREATE TRIGGER statutory_rule_activation_guard
 
 CREATE OR REPLACE FUNCTION public.guard_regulatory_obligation_occurrence_transition() RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'Regulatory obligation occurrences are audited; do not delete them.'
@@ -865,12 +865,12 @@ BEGIN
 
     RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER regulatory_obligation_occurrences_transition
     BEFORE INSERT OR UPDATE OR DELETE ON public.regulatory_obligation_occurrences
     FOR EACH ROW EXECUTE FUNCTION public.guard_regulatory_obligation_occurrence_transition();
 
-DO $
+DO $$
 DECLARE t text;
 BEGIN
     FOREACH t IN ARRAY ARRAY[
