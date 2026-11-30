@@ -1,0 +1,284 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            throw new RuntimeException('Initiative condition fulfillment requires PostgreSQL Row-Level Security.');
+        }
+
+        Schema::table('initiative_decisions', function (Blueprint $table): void {
+            $table->unique(
+                ['tenant_id', 'initiative_id', 'id'],
+                'initiative_decisions_tenant_initiative_decision_uq',
+            );
+        });
+
+        DB::statement("CREATE UNIQUE INDEX initiative_condition_final_approval_uq
+            ON initiative_decisions (tenant_id, initiative_id)
+            WHERE decision = 'CONDITIONS_FULFILLED_APPROVED'");
+
+        Schema::create('initiative_conditions', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('tenant_id');
+            $table->uuid('initiative_id');
+            $table->uuid('conditional_decision_id');
+            $table->unsignedInteger('initiative_version');
+            $table->unsignedSmallInteger('condition_no');
+            $table->text('condition_text');
+            $table->string('status', 20)->default('OPEN');
+            $table->uuid('owner_user_id');
+            $table->uuid('conditional_approver_id');
+            $table->date('due_date');
+            $table->uuid('submitted_by')->nullable();
+            $table->timestampTz('submitted_at')->nullable();
+            $table->string('evidence_reference', 1000)->nullable();
+            $table->text('evidence_summary')->nullable();
+            $table->text('submission_reason')->nullable();
+            $table->uuid('reviewed_by')->nullable();
+            $table->timestampTz('reviewed_at')->nullable();
+            $table->text('review_reason')->nullable();
+            $table->timestampTz('created_at');
+            $table->timestampTz('updated_at');
+            $table->unique(['tenant_id', 'id'], 'initiative_conditions_tenant_id_uq');
+            $table->unique(
+                ['tenant_id', 'initiative_id', 'condition_no'],
+                'initiative_conditions_number_uq',
+            );
+            $table->foreign('tenant_id')->references('id')->on('tenants')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'initiative_id'])
+                ->references(['tenant_id', 'id'])->on('initiatives')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'initiative_id', 'conditional_decision_id'])
+                ->references(['tenant_id', 'initiative_id', 'id'])
+                ->on('initiative_decisions')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'initiative_id', 'initiative_version'])
+                ->references(['tenant_id', 'initiative_id', 'version_no'])
+                ->on('initiative_versions')->restrictOnDelete();
+            $table->foreign('owner_user_id')->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('conditional_approver_id')->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('submitted_by')->references('id')->on('users')->restrictOnDelete();
+            $table->foreign('reviewed_by')->references('id')->on('users')->restrictOnDelete();
+            $table->index(['tenant_id', 'initiative_id', 'status'], 'initiative_conditions_status_idx');
+            $table->index(['tenant_id', 'conditional_decision_id'], 'initiative_conditions_decision_idx');
+        });
+
+        Schema::create('initiative_condition_events', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('tenant_id');
+            $table->uuid('condition_id');
+            $table->string('event_key', 180);
+            $table->string('event_type', 32);
+            $table->uuid('actor_user_id');
+            $table->jsonb('details')->default(DB::raw("'{}'::jsonb"));
+            $table->timestampTz('occurred_at');
+            $table->unique(['tenant_id', 'id'], 'initiative_condition_events_tenant_id_uq');
+            $table->unique(['tenant_id', 'event_key'], 'initiative_condition_events_event_key_uq');
+            $table->foreign('tenant_id')->references('id')->on('tenants')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'condition_id'])
+                ->references(['tenant_id', 'id'])->on('initiative_conditions')->restrictOnDelete();
+            $table->foreign('actor_user_id')->references('id')->on('users')->restrictOnDelete();
+            $table->index(['tenant_id', 'condition_id', 'occurred_at'], 'initiative_condition_events_history_idx');
+        });
+
+        DB::unprepared(<<<'SQL'
+ALTER TABLE initiative_conditions
+    ADD CONSTRAINT initiative_conditions_text_chk
+        CHECK (LENGTH(TRIM(condition_text)) BETWEEN 5 AND 500),
+    ADD CONSTRAINT initiative_conditions_status_chk
+        CHECK (status IN ('OPEN', 'SUBMITTED', 'RETURNED', 'VERIFIED')),
+    ADD CONSTRAINT initiative_conditions_evidence_state_chk
+        CHECK (
+            (
+                status = 'OPEN'
+                AND submitted_by IS NULL
+                AND submitted_at IS NULL
+                AND evidence_reference IS NULL
+                AND evidence_summary IS NULL
+                AND submission_reason IS NULL
+                AND reviewed_by IS NULL
+                AND reviewed_at IS NULL
+                AND review_reason IS NULL
+            )
+            OR
+            (
+                status = 'SUBMITTED'
+                AND submitted_by IS NOT NULL
+                AND submitted_at IS NOT NULL
+                AND LENGTH(TRIM(evidence_reference)) > 0
+                AND LENGTH(TRIM(evidence_summary)) >= 10
+                AND LENGTH(TRIM(submission_reason)) >= 10
+                AND reviewed_by IS NULL
+                AND reviewed_at IS NULL
+                AND review_reason IS NULL
+            )
+            OR
+            (
+                status IN ('RETURNED', 'VERIFIED')
+                AND submitted_by IS NOT NULL
+                AND submitted_at IS NOT NULL
+                AND LENGTH(TRIM(evidence_reference)) > 0
+                AND LENGTH(TRIM(evidence_summary)) >= 10
+                AND LENGTH(TRIM(submission_reason)) >= 10
+                AND reviewed_by IS NOT NULL
+                AND reviewed_at IS NOT NULL
+                AND LENGTH(TRIM(review_reason)) >= 10
+            )
+        );
+
+ALTER TABLE initiative_condition_events
+    ADD CONSTRAINT initiative_condition_events_type_chk
+        CHECK (event_type IN ('CREATED', 'EVIDENCE_SUBMITTED', 'RETURNED', 'VERIFIED')),
+    ADD CONSTRAINT initiative_condition_events_details_chk
+        CHECK (jsonb_typeof(details) = 'object');
+
+CREATE OR REPLACE FUNCTION public.guard_initiative_condition_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF ROW(
+        OLD.tenant_id,
+        OLD.id,
+        OLD.initiative_id,
+        OLD.conditional_decision_id,
+        OLD.initiative_version,
+        OLD.condition_no,
+        OLD.condition_text,
+        OLD.owner_user_id,
+        OLD.conditional_approver_id,
+        OLD.due_date,
+        OLD.created_at
+    ) IS DISTINCT FROM ROW(
+        NEW.tenant_id,
+        NEW.id,
+        NEW.initiative_id,
+        NEW.conditional_decision_id,
+        NEW.initiative_version,
+        NEW.condition_no,
+        NEW.condition_text,
+        NEW.owner_user_id,
+        NEW.conditional_approver_id,
+        NEW.due_date,
+        NEW.created_at
+    ) THEN
+        RAISE EXCEPTION 'Initiative condition identity and approved wording are immutable.'
+            USING ERRCODE = '55000';
+    END IF;
+
+    IF OLD.status IN ('OPEN', 'RETURNED')
+        AND NEW.status = 'SUBMITTED'
+        AND NEW.submitted_by IS NOT NULL
+        AND NEW.submitted_at IS NOT NULL
+        AND NEW.evidence_reference IS NOT NULL
+        AND NEW.evidence_summary IS NOT NULL
+        AND NEW.submission_reason IS NOT NULL
+        AND NEW.reviewed_by IS NULL
+        AND NEW.reviewed_at IS NULL
+        AND NEW.review_reason IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    IF OLD.status = 'SUBMITTED'
+        AND NEW.status IN ('RETURNED', 'VERIFIED')
+        AND ROW(
+            OLD.submitted_by,
+            OLD.submitted_at,
+            OLD.evidence_reference,
+            OLD.evidence_summary,
+            OLD.submission_reason
+        ) IS NOT DISTINCT FROM ROW(
+            NEW.submitted_by,
+            NEW.submitted_at,
+            NEW.evidence_reference,
+            NEW.evidence_summary,
+            NEW.submission_reason
+        )
+        AND NEW.reviewed_by IS NOT NULL
+        AND NEW.reviewed_at IS NOT NULL
+        AND NEW.review_reason IS NOT NULL THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION 'Invalid initiative condition transition; use the governed submit or review command.'
+        USING ERRCODE = '55000';
+END;
+$$;
+
+CREATE TRIGGER initiative_conditions_state_guard
+BEFORE UPDATE ON initiative_conditions
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_initiative_condition_transition();
+
+CREATE OR REPLACE FUNCTION public.prevent_initiative_condition_event_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Initiative condition events are append-only; write a compensating event instead.'
+        USING ERRCODE = '55000';
+END;
+$$;
+
+CREATE TRIGGER initiative_condition_events_append_only
+BEFORE UPDATE OR DELETE ON initiative_condition_events
+FOR EACH ROW
+EXECUTE FUNCTION public.prevent_initiative_condition_event_mutation();
+
+ALTER TABLE initiative_conditions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE initiative_conditions FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation_initiative_conditions ON initiative_conditions
+    USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid)
+    WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid);
+
+ALTER TABLE initiative_condition_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE initiative_condition_events FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation_initiative_condition_events ON initiative_condition_events
+    USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid)
+    WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid);
+
+REVOKE ALL ON initiative_conditions, initiative_condition_events FROM PUBLIC, app_runtime;
+GRANT SELECT, INSERT ON initiative_conditions TO app_runtime;
+GRANT UPDATE (
+    status,
+    submitted_by,
+    submitted_at,
+    evidence_reference,
+    evidence_summary,
+    submission_reason,
+    reviewed_by,
+    reviewed_at,
+    review_reason,
+    updated_at
+) ON initiative_conditions TO app_runtime;
+GRANT SELECT, INSERT ON initiative_condition_events TO app_runtime;
+SQL);
+    }
+
+    public function down(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        if (Schema::hasTable('initiative_conditions') && DB::table('initiative_conditions')->exists()) {
+            throw new RuntimeException('Cannot roll back persisted initiative condition evidence or approval history.');
+        }
+
+        DB::statement('DROP TRIGGER IF EXISTS initiative_condition_events_append_only ON initiative_condition_events');
+        DB::statement('DROP TRIGGER IF EXISTS initiative_conditions_state_guard ON initiative_conditions');
+        DB::statement('DROP FUNCTION IF EXISTS public.prevent_initiative_condition_event_mutation()');
+        DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_condition_transition()');
+        Schema::dropIfExists('initiative_condition_events');
+        Schema::dropIfExists('initiative_conditions');
+        DB::statement('DROP INDEX IF EXISTS initiative_condition_final_approval_uq');
+        DB::statement('ALTER TABLE initiative_decisions DROP CONSTRAINT IF EXISTS initiative_decisions_tenant_initiative_decision_uq');
+    }
+};
