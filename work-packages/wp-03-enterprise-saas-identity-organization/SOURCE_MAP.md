@@ -70,6 +70,7 @@ PR #39 exact candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passes ER
 
 - Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
 - Current package disposition: PR #39 was merged into delivery at 56a0b93d900f1805d8826dd15896e45cc70a2119. Its tenant/org/identity foundations are integrated; full SaaS identity, operator UI, scope, lifecycle, entitlements and package acceptance remain open.
-- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Functional application/source baseline audited for this reconciliation (before the WP-00 documentation synchronization): `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Current canonical delivery head after PR #49: `f008939d147a77947b13806d3b312613755cc8e6` on `delivery/autonomous-wp-01-16`.
 - Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
 - The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
