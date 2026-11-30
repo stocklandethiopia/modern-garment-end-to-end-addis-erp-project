@@ -4,6 +4,7 @@ set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 BASELINE_SHA="${CANONICAL_UPGRADE_BASELINE_SHA:?Set canonical delivery baseline SHA}"
 UPGRADE_DB_NAME="${UPGRADE_DB_NAME:-garment_erp_upgrade}"
+ROLLBACK_DB_NAME="${UPGRADE_DB_NAME}_rollback"
 ADMIN_PASSWORD="${POSTGRES_ADMIN_PASSWORD:?Set PostgreSQL administrative password}"
 MIGRATION_USER="${MIGRATION_DB_USERNAME:-erp_migrator}"
 MIGRATION_PASSWORD="${MIGRATION_DB_PASSWORD:?Set migration role password}"
@@ -112,4 +113,52 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
   php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-11-30.csv
 )
 
-echo "PostgreSQL upgrade rehearsal PASS: $EXPECTED_BASELINE -> $FINAL_LAST; 12 ordered migrations applied without migrate:fresh on the target database."
+echo "Create an isolated clone to prove the newest migration rolls back and reapplies cleanly"
+PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \\
+  -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$ROLLBACK_DB_NAME\" WITH (FORCE)"
+PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \\
+  -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$ROLLBACK_DB_NAME\" OWNER \"$MIGRATION_USER\" TEMPLATE \"$UPGRADE_DB_NAME\""
+
+(
+  cd "$REPO_ROOT/backend"
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \\
+    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \\
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \\
+    php artisan migrate:rollback --step=1 --force
+)
+
+ROLLBACK_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \\
+  "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN (
+    'regulatory_authorities','regulatory_instruments','regulatory_instrument_versions',
+    'regulatory_source_verifications','regulatory_clauses','regulatory_instrument_relationships',
+    'regulatory_applicability_profiles','regulatory_change_proposals','regulatory_proposal_impacts',
+    'regulatory_review_decisions','regulatory_rule_activation_events','regulatory_obligations',
+    'regulatory_obligation_occurrences','regulatory_transaction_rule_snapshots'
+  )")"
+if [[ "$ROLLBACK_TABLES" != "0" ]]; then
+  echo "Migration rollback left $ROLLBACK_TABLES WP-02 regulatory tables behind." >&2
+  exit 1
+fi
+
+(
+  cd "$REPO_ROOT/backend"
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \\
+    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \\
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \\
+    php artisan migrate --force
+)
+
+ROLLFORWARD_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \\
+  "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN (
+    'regulatory_authorities','regulatory_instruments','regulatory_instrument_versions',
+    'regulatory_source_verifications','regulatory_clauses','regulatory_instrument_relationships',
+    'regulatory_applicability_profiles','regulatory_change_proposals','regulatory_proposal_impacts',
+    'regulatory_review_decisions','regulatory_rule_activation_events','regulatory_obligations',
+    'regulatory_obligation_occurrences','regulatory_transaction_rule_snapshots'
+  )")"
+if [[ "$ROLLFORWARD_TABLES" != "14" ]]; then
+  echo "Migration reapply created $ROLLFORWARD_TABLES WP-02 regulatory tables; expected 14." >&2
+  exit 1
+fi
+
+echo "PostgreSQL upgrade rehearsal PASS: baseline -> 12 ordered migrations; migration 000044 rollback and reapply PASS; inventory and forced-RLS guard PASS."
