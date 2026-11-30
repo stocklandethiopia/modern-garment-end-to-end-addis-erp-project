@@ -14,8 +14,11 @@ use Tests\TestCase;
 class AgentRunFinalizationIntegrityTest extends TestCase
 {
     private string $tenantId;
+
     private string $initiatorId;
+
     private string $otherActorId;
+
     private string $runId;
 
     protected function setUp(): void
@@ -145,6 +148,7 @@ class AgentRunFinalizationIntegrityTest extends TestCase
         $finalize = function () use ($service): object {
             return DB::transaction(function () use ($service): object {
                 DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+
                 return $service->finishRun(
                     $this->tenantId,
                     $this->initiatorId,

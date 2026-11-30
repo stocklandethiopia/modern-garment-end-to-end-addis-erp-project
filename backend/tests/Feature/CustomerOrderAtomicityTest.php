@@ -14,7 +14,9 @@ use Tests\TestCase;
 class CustomerOrderAtomicityTest extends TestCase
 {
     private string $tenantId;
+
     private string $actorId;
+
     private string $legalEntityId;
 
     protected function setUp(): void
