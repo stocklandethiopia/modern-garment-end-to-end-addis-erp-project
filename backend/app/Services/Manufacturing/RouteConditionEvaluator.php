@@ -97,8 +97,15 @@ final class RouteConditionEvaluator
         }
 
         ksort($facts);
-        $matches = collect($allResults)->every(fn (array $result): bool => $result['passed'])
-            && ($anyResults === [] || collect($anyResults)->contains(fn (array $result): bool => $result['passed']));
+        $allMatches = true;
+        foreach ($allResults as $result) {
+            $allMatches = $allMatches && $result['passed'];
+        }
+        $anyMatches = $anyResults === [];
+        foreach ($anyResults as $result) {
+            $anyMatches = $anyMatches || $result['passed'];
+        }
+        $matches = $allMatches && $anyMatches;
 
         $evidence = [
             'language_version' => 1,
