@@ -1,0 +1,10 @@
+{
+  "_comment": "Historical duplicate migration sequence numbers already present in migration history. Never rename these files and never add new files to an exception.",
+  "complete_history_minimum_file_count": 10,
+  "duplicate_sequences": {
+    "000009": [
+      "2026_11_22_000009_create_sample_room_and_fit_workflow_tables.php",
+      "2026_11_22_000009_create_scoped_access_and_merchandising_delivery_controls.php"
+    ]
+  }
+}

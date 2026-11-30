@@ -1,13 +1,35 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+## Current authoritative snapshot — 30 November 2026
+
+**Canonical delivery head:** `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8` (`delivery/autonomous-wp-01-16`).
+**PR #43 guard head:** `0611af9fa205cc62e3703f55e68233433efec848` on `work/wp16-cap030-migration-static-guard-2026-11-30`.
+**Exact-head migration static guard:** [#46336923904](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923904) — PASS; 25 regression tests and the actual 45-file migration inventory passed (0 errors, one approved 000009 warning).
+**Exact-head ERP CI:** [#46336923888](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923888) — PASS; PostgreSQL 18 upgrade from 000032, restricted-role migrations, forced RLS, PHP formatting, backend and Angular checks passed.
+**Exact-head WP-00–WP-16 verification:** [#46336923913](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923913) — PASS; 163 Laravel tests / 1,853 assertions, 42 Angular tests across 13 files, WP-00 and WP-01 source checks, and combined evidence artifact assembly.
+**Exact schema evidence:** 138 tables, 2,000 columns, 2,682 constraints, 528 indexes, 475 foreign-key relationships and 134 forced-RLS tables; four global/framework relations remain review boundaries.
+**Active CAP-030 engineering branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`; the 8-file guard/documentation change is PR #43, currently draft and unmerged.
+**Related active WP-01 work:** CAP-004 requirement-to-runtime traceability/build remains active. PR #40 is merged at `044f788bb02445845038a2ee654fc1d0db29acd8`; its 128-row candidate register is discovery evidence only, and the next implementation wave starts in WP-02.
+
+- PR #39 is closed and merged. Its migration train 000033–000042 is integrated into delivery at merge SHA `56a0b93d900f1805d8826dd15896e45cc70a2119`; the later delivery head also contains migration 000043 for route-condition evidence.
+- Delivery currently contains 45 PHP migration files. The only approved historical duplicate is the exact two-file sequence 000009 pair. Both filenames are immutable and must remain in the baseline.
+- `main` remains at `4828ddcc772bd2e8606c6cae05383b054d1a6457` and contains a separate migration `2026_11_27_000038_repair_quality_inspection_review_state.php`, which is absent from delivery. Its SQL contains malformed lone-dollar delimiters. Combining it with delivery would create a duplicate 000038 sequence/name and a migration that cannot execute. Do not copy it into delivery or rename any already-integrated delivery migration.
+- The migration static guard checks filename/calendar/sequence/name integrity, the immutable historical baseline and dollar-quoted SQL in PHP heredoc/nowdoc bodies. Its 25-case local regression suite passes. The 45-name delivery inventory has zero errors and one accepted 000009 warning; a simulated main+delivery filename preview reports the expected 000038 sequence and slug collisions.
+- The GitHub migration-static workflow has passed on the exact PR #43 head. The ERP CI and combined WP-00–WP-16 verification also passed on that exact SHA. PR #43 remains draft and unmerged pending final review and integration; its exact-head checks must be rerun after any source change.
+- PR #1 remains open/draft and currently reports `mergeable_state=dirty`. Its base is `adca71a053290eb768987a7644d4b13c267cf2a9`; main has two later commits through `4828ddcc772bd2e8606c6cae05383b054d1a6457`. They affect `QualityInspectionReviewStateTest.php` and add the main-only malformed 000038 migration. Delivery's test has an additional tenant-membership fixture for inspector/reviewer; both test versions need a controlled merge resolution.
+- The repository does not establish whether the main-only 000038 migration was applied in any external database. Before removing or replacing it during PR #1 reconciliation, verify each relevant database's migration history and release records. Do not assume it was or was not applied.
+- PR #1 must remain unmerged while conflicts and the migration-history question are unresolved. Once mergeability is restored, the new main-targeted static workflow must execute against its merge preview and reject the duplicate 000038 sequence/name or malformed SQL until reconciled.
+- CAP-030 remains open for forward-recovery/restore rehearsal and final cross-branch reconciliation. CAP-004 remains active; all 128 R3 implementation statuses remain `not_started`, and the 120 legacy GAR identifiers remain distinct.
+
+This snapshot supersedes the historical status summary below. Package definitions, fixed WP-00–WP-16 order, technology/agent platform standard and human-only production/legal approval boundaries are unchanged.
+
 **Project:** Modern Garment End-to-End Addis ERP  
 **Canonical integration branch:** `delivery/autonomous-wp-01-16`  
-**Parallel WP-03 implementation branch:** `work/wp03-identity-platform-completion-2026-11-26`  
-**ChatGPT continuation branch:** `agent/chatgpt-wp03-continuation-2026-11-27`  
+**Current CAP-030 work branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`  
 **Execution authority:** Product Owner accepted WP-00 and expressly delegated autonomous sequential delivery and routine in-scope package decisions on 22 November 2026.  
 **Rule:** This ledger records actual evidence, not planned completion. A package is internally accepted only where its specified output exists and its definition of done has been assessed. A documented design is not an implemented or tested application.
 
-## Overall status
+## Historical overall status (superseded by the authoritative snapshot above)
 
 - Product goal and scope: unchanged; the full garment/apparel operating-system ambition remains the baseline.
 - Package sequence: fixed WP-00 through WP-16; WP-00 owner acceptance and autonomous sequential execution authorization recorded on 22 November 2026.
@@ -327,3 +349,23 @@ The standard is version 1.0.1. The WP-00 GARE source inventory is version 1.2 an
 
 The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 November CAP-002 closeout and current handover: CAP-001/002/003 are closed; CAP-004 is the active WP-01 source-to-runtime traceability/build task. The older PR #35 checkpoint is explicitly identified as historical (its 28 November state preceded the 29 November semantic closeout). The original 128 R3 and 120 GAR identifiers remain distinct; all R3 implementation statuses remain not_started; no requirement implementation acceptance is inferred from source indexes alone. WP-16 release evidence remains outstanding.
 
+
+## 30 November 2026 — CAP-030 migration-integrity guard handover
+
+**Work branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`
+**Base:** `delivery/autonomous-wp-01-16` at `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`.
+**Scope:** WP-16/CAP-030 promotion-integrity control; no migration history or production data is changed.
+
+**New source paths**
+- `.github/workflows/migration-static-checks.yml` — PR/push/manual workflow targeting both `main` and canonical delivery. A PR checks its merge-preview tree.
+- `scripts/check-migrations.py` — standard-library validator for migration filename/calendar/sequence/name integrity, the approved historical duplicate baseline and malformed dollar-quoted SQL inside PHP SQL heredoc/nowdoc blocks.
+- `scripts/migration-sequence-baseline.json` — immutable exception for the two existing sequence 000009 files; baseline membership becomes mandatory after the full migration history is present.
+- `scripts/tests/test_check_migrations.py` — 25 regression tests for valid/invalid names, dates, sequence collisions, baseline deletion/addition, SQL quoting, comments/literals and main-promotion collisions.
+
+**Pre-PR local evidence:** 25/25 tests pass. The exact 45-name delivery inventory produces zero errors and the one documented 000009 warning. Adding main's 000038 filename produces two errors: duplicate sequence 000038 and duplicate migration slug. The main file's malformed SQL is covered by the lone-dollar opener/closer regression. These local checks do not replace GitHub Actions scanning the actual migration files or PostgreSQL 18 migration tests.
+
+**Exact-head receipt:** PR #43 is open as a draft to delivery. Static run #46336923904, ERP CI #46336923888 and combined WP verification #46336923913 all passed at `0611af9fa205cc62e3703f55e68233433efec848`. After this documentation-only status refresh, rerun exact-head checks before merge.
+
+**Next CAP-004 implementation order:** PR #40 merged the 128-row candidate-source register at `044f788bb02445845038a2ee654fc1d0db29acd8`; all 128 rows remain candidate-only / NOT_VERIFIED. Method-level source traces are recorded for WP-02 through WP-16. Start the first implementation wave at WP-02 with the authority/instrument/clause/applicability/obligation registry, legal-change proposal/review and authorized statutory activation controls. Then continue in fixed WP order. Build MNT-001–MNT-005 under WP-09 only after WP-02 through WP-08 dependencies are reconciled. Keep statutory activation false until qualified source review and accountable approval.
+
+Keep PR #1 draft and unmerged until the conflicting test and migration-history state are reconciled; then require the main-targeted static guard and full exact-head gates. Full WP-16 product E2E, forward recovery, backup/restore, installer, security/performance, staging/UAT and AT-REL-001–012 remain active.

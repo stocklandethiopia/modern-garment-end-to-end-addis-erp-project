@@ -1,10 +1,10 @@
 # Application folder and code-location map
 
 **Repository:** `stocklandethiopia/modern-garment-end-to-end-addis-erp-project`  
-**Baseline inspected:** delivery commit `bd41c83e141835db3c0f03ac8d711096728a07b4`  
-**Working branch:** `agent/chatgpt-wp03-continuation-2026-11-27` (created from the pushed WP-03 candidate branch).  
-**Isolated continuation branch:** `agent/chatgpt-wp03-continuation-2026-11-27`; it includes the latest platform service/test fixes from the parallel WP-03 candidate and the project path-map/config cleanup.  
-**Integrated WP-03 baseline:** PR #9 merged at `bd41c83e141835db3c0f03ac8d711096728a07b4`; exact-head ERP CI [#45899259026](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/45899259026) and combined WP verification [#45899259071](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/45899259071) passed. The current continuation added privileged tenant-register read auditing, verified in PR #11 on exact SHA `92d99588f10a281ef41ae87e27deeb1b6a31ff70` (ERP CI #45900565705; combined WP verification #45900565706; 93 backend tests / 1,081 assertions; artifact ID `15155567006`).  
+**Last full source map reconciliation:** delivery `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8` (30 November 2026).  
+**Current WP-16 guard branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`; PR #43 targets canonical delivery and the code guard passed its first exact-head verification.  
+**Current WP-01 workstream:** CAP-004 candidate register/method traces are integrated by PR #40 merge `044f788bb02445845038a2ee654fc1d0db29acd8`; next implementation begins with WP-02.  
+**Historical WP-03 baseline:** PR #9 merged at `bd41c83e141835db3c0f03ac8d711096728a07b4`; exact-head ERP CI [#45899259026](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/45899259026) and combined WP verification [#45899259071](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/45899259071) passed. The current continuation added privileged tenant-register read auditing, verified in PR #11 on exact SHA `92d99588f10a281ef41ae87e27deeb1b6a31ff70` (ERP CI #45900565705; combined WP verification #45900565706; 93 backend tests / 1,081 assertions; artifact ID `15155567006`).  
 **Purpose:** authoritative path map for the Laravel API, Angular application, migrations, tests, route registration and governed project documentation.
 
 This map records the tracked code paths that existed at the inspected delivery head. It is a location index, not a claim that every listed domain is complete. A file being present only proves that source exists; the work-package handover register and exact-SHA test evidence determine implementation/acceptance status.
@@ -456,3 +456,24 @@ The candidate intentionally retains the pre-existing integrated `2026_11_26_0000
 - Validator: scripts/verify-wp01-r3-cap004-register.mjs (compares candidate IDs, work packages, bounded contexts, AT identifiers and source implementation status with the reassembled immutable WP-01 R3 package).
 - Test: tests/wp01-r3-cap004-register.test.mjs; also invoked from tests/wp01-r3-gar-semantic-review.test.mjs so the existing WP-01 source verification step executes it.
 - The register currently identifies 123 groups with candidate paths and 5 MNT records without a dedicated runtime source path. It does not claim method-level trace, API/UI acceptance or test acceptance. No application-runtime directory was changed by this evidence-index addition.
+
+
+## 30 November 2026 — migration integrity and promotion guard
+
+| Control | Canonical source path | Responsibility |
+|---|---|---|
+| Migration static checker | `scripts/check-migrations.py` | Validates Laravel migration filename shape/calendar dates, unique sequence numbers and unique migration slugs; applies the immutable historical exception baseline; scans SQL heredoc/nowdoc bodies for malformed PostgreSQL dollar quoting. |
+| Historical exceptions | `scripts/migration-sequence-baseline.json` | Records the exact two already-existing sequence 000009 files. The checker requires this exact set on a complete migration history and fails on deletion or addition. |
+| Checker regression tests | `scripts/tests/test_check_migrations.py` | Exercises filename/sequence/date validation, historical baseline integrity, quoted SQL, comments/literals and malformed delimiters. |
+| GitHub gate | `.github/workflows/migration-static-checks.yml` | Runs on push and PR events for `main` and `delivery/autonomous-wp-01-16`; PR validation scans the merge-preview tree. |
+| Database execution gate | `.github/workflows/ci.yml`; `scripts/verify-postgresql-upgrade.sh` | Continues to own actual PostgreSQL 18 migration execution, restricted migration-role checks, schema export, forced-RLS checks and backend integration tests. Static validation is an additional early gate, not a replacement. |
+
+The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2026-11-30`, based on delivery `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`. The observed delivery tree had 45 PHP migration files, including the exact historical 000009 pair and migration 000043. The current main tree separately contains a malformed 000038 migration that is absent from delivery; PR #1's merge preview must detect this conflict before final promotion. The static guard does not authorize renaming or rewriting already-integrated migration files.
+
+## 30 November 2026 — current branch and gate reconciliation
+
+- Canonical delivery is `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`; the latest exact ERP CI on that base passed as run #46335924693.
+- PR #43 introduces the static migration guard on `work/wp16-cap030-migration-static-guard-2026-11-30`. Its exact tested head `0611af9fa205cc62e3703f55e68233433efec848` passed migration static run #46336923904, ERP CI #46336923888 and combined WP verification #46336923913.
+- The static gate is additive to PostgreSQL 18 execution, restricted-role, forced-RLS, schema-export and backend test gates; it does not replace them.
+- PR #1 remains dirty because the `QualityInspectionReviewStateTest.php` path differs across the branches and main adds a separate malformed 000038 migration. The migration's applied state in any target database is unverified; investigate before branch-history reconciliation.
+- CAP-004 PR #40 is merged at `044f788bb02445845038a2ee654fc1d0db29acd8`. Its 128-row candidate register is NOT_VERIFIED discovery evidence. The next implementation wave starts in WP-02, then follows the fixed WP sequence.
