@@ -39,11 +39,11 @@ IEP-002,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, pr
 IEP-003,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, production planning, capacity optimization, line balancing, skill-based deployment and subcontracting",AT-IEP-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 IEP-004,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, production planning, capacity optimization, line balancing, skill-based deployment and subcontracting",AT-IEP-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 IEP-005,WP-06,"Industrial engineering, method/time study, SMV/SAM governance, production planning, capacity optimization, line balancing, skill-based deployment and subcontracting",AT-IEP-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PRC-001,WP-07,"Procurement, supplier sourcing, contracts, requisitions and purchase orders",AT-PRC-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PRC-002,WP-07,"Procurement, supplier sourcing, contracts, requisitions and purchase orders",AT-PRC-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PRC-003,WP-07,"Procurement, supplier sourcing, contracts, requisitions and purchase orders",AT-PRC-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PRC-004,WP-07,"Procurement, supplier sourcing, contracts, requisitions and purchase orders",AT-PRC-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
-PRC-005,WP-07,"Procurement, supplier sourcing, contracts, requisitions and purchase orders",AT-PRC-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PRC-001,WP-07,"Procurement, supplier sourcing, contracts, purchase requisitions and purchase orders",AT-PRC-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PRC-002,WP-07,"Procurement, supplier sourcing, contracts, purchase requisitions and purchase orders",AT-PRC-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PRC-003,WP-07,"Procurement, supplier sourcing, contracts, purchase requisitions and purchase orders",AT-PRC-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PRC-004,WP-07,"Procurement, supplier sourcing, contracts, purchase requisitions and purchase orders",AT-PRC-004,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
+PRC-005,WP-07,"Procurement, supplier sourcing, contracts, purchase requisitions and purchase orders",AT-PRC-005,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 MRP-001,WP-07,"Materials planning, MRP, demand, reservations and shortage management",AT-MRP-001,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 MRP-002,WP-07,"Materials planning, MRP, demand, reservations and shortage management",AT-MRP-002,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
 MRP-003,WP-07,"Materials planning, MRP, demand, reservations and shortage management",AT-MRP-003,PARTIAL_SOURCE_CANDIDATES,NOT_VERIFIED,not_started
