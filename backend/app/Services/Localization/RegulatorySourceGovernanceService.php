@@ -6,6 +6,7 @@ namespace App\Services\Localization;
 
 use App\Services\Integration\DocumentIntegrationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -296,7 +297,7 @@ class RegulatorySourceGovernanceService
     public function verifySource(string $tenantId, string $actorId, string $versionId, array $data): object
     {
         return DB::transaction(function () use ($tenantId, $actorId, $versionId, $data): object {
-            $version = $this->find('regulatory_instrument_versions', $tenantId, $versionId);
+            $version = $this->find('regulatory_instrument_versions', $tenantId, $versionId, true);
             if ((string) $version->recorded_by === $actorId) {
                 throw ValidationException::withMessages(['reviewer' => 'The source verifier must be different from the person who recorded the instrument version.']);
             }
@@ -306,8 +307,15 @@ class RegulatorySourceGovernanceService
                 throw ValidationException::withMessages(['decision' => 'A source can be verified only after official-source, checksum and metadata checks all pass.']);
             }
 
-            $id = (string) Str::uuid();
+            $latestVerifiedAt = DB::table('regulatory_source_verifications')
+                ->where('tenant_id', $tenantId)
+                ->where('instrument_version_id', $versionId)
+                ->max('verified_at');
             $now = now();
+            if ($latestVerifiedAt !== null && $now->lessThanOrEqualTo(Carbon::parse($latestVerifiedAt))) {
+                $now = Carbon::parse($latestVerifiedAt)->addMicrosecond();
+            }
+            $id = (string) Str::uuid();
             DB::table('regulatory_source_verifications')->insert([
                 'id' => $id,
                 'tenant_id' => $tenantId,
