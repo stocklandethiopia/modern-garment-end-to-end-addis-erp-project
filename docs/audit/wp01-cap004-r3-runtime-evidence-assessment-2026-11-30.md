@@ -97,3 +97,10 @@ The detailed REG-001–REG-005 trace is recorded in `docs/audit/wp01-cap004-reg-
 
 REG-001–REG-005 therefore remain `PARTIAL_SOURCE_CANDIDATES / NOT_VERIFIED`. The payroll calculator tests and immutable payroll-line checks are relevant consumer evidence, not acceptance of the five REG scenarios. WP-02 must build the source-authority/instrument/clause/applicability/obligation model, draft change proposal and qualified review, authorized activation, test vectors and immutable rule snapshots for finance, payroll, tax, customs, FX and inventory valuation. WP-15 supplies document/source capture infrastructure; domain owners retain statutory rule semantics and authorized approval.
 
+## 9. WP-03 method-level source trace — PLT/ORG/IAM
+
+The detailed PLT-001–005, ORG-001–005 and IAM-001–005 source trace is recorded in `docs/audit/wp01-cap004-wp03-enterprise-method-trace-2026-11-30.md`. It identifies implemented tenant provisioning, invitations/membership, legal entities/sites/nodes, organizational units/positions/manager/reporting relations, platform operator grants, entitlement controls, capability/scoped access and partial authentication/audit mechanisms, together with their exact controllers/services/tests and Angular workbenches.
+
+The trace also identifies the principal gaps: subscription/billing/usage meter and trial lifecycle; tenant export/retention/legal hold/recovery; universal site/entity/record scope through every queue/export/integration; operating/fiscal calendars and full cost-centre/DC/store/intercompany model; MFA/SSO, password recovery and complete session/device lifecycle; cross-domain approval limits/DoA/delegation; and complete security-event/export audit.
+
+All 15 PLT/ORG/IAM records remain `PARTIAL_SOURCE_CANDIDATES / NOT_VERIFIED`. The PR #39 component test receipts are supporting evidence only, not acceptance of each R3 AT scenario.
