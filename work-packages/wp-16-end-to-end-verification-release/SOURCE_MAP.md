@@ -54,7 +54,7 @@ PR #1 → `main` remains open/draft and dirty. Its merge preview cannot yet be r
 
 ## Current integrated baseline — 30 November 2026
 
-**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
 
 - Existing task inventory for this package: **10** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **10**.
 - Current package disposition: PR #43 migration static integrity guard is merged at 33ea873e7f59c4321609165b79d1ee5004301f57. PR #47 adds WP-01 trace verification in the combined workflow. E2E-001–008, security/penetration, NFR/load/soak, restore/DR, installer/SBOM/signature, staging/UAT and AT-REL-001–012 remain release requirements; a GitHub Release is not established.
