@@ -143,6 +143,8 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context']
     });
 
     Route::prefix('manufacturing')->group(function (): void {
+        Route::get('/routes', [ManufacturingController::class, 'indexRoutes']);
+        Route::get('/routes/{routeId}', [ManufacturingController::class, 'showRoute']);
         Route::post('/routes', [ManufacturingController::class, 'storeRoute']);
         Route::post('/routes/{routeId}/steps', [ManufacturingController::class, 'addRouteSteps']);
         Route::post('/routes/{routeId}/submit', [ManufacturingController::class, 'submitRoute']);

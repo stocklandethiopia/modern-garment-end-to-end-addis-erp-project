@@ -8,6 +8,7 @@ use App\Services\ScopedAccessService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ManufacturingController extends Controller
@@ -17,7 +18,104 @@ class ManufacturingController extends Controller
         private readonly TenantContextResolver $tenant
     ) {}
 
-    public function storeRoute(Request $request): JsonResponse
+    public function indexRoutes(Request $request, ScopedAccessService $scopedAccess): JsonResponse
+    {
+        $this->authorizeRouteRead();
+        $tenantId = $this->tenant->requireTenantId();
+
+        $query = DB::table('process_route_versions as route')
+            ->join('styles as style', function ($join): void {
+                $join->on('style.tenant_id', '=', 'route.tenant_id')
+                    ->on('style.id', '=', 'route.style_id');
+            })
+            ->join('product_briefs as brief', function ($join): void {
+                $join->on('brief.tenant_id', '=', 'style.tenant_id')
+                    ->on('brief.id', '=', 'style.product_brief_id');
+            })
+            ->join('collections as collection', function ($join): void {
+                $join->on('collection.tenant_id', '=', 'brief.tenant_id')
+                    ->on('collection.id', '=', 'brief.collection_id');
+            })
+            ->where('route.tenant_id', $tenantId)
+            ->when($request->query('status'), fn ($builder, $status) => $builder->where('route.status', strtoupper((string) $status)))
+            ->when($request->query('style_id'), fn ($builder, $styleId) => $builder->where('route.style_id', $styleId))
+            ->orderByDesc('route.updated_at')
+            ->select([
+                'route.id', 'route.style_id', 'route.style_revision_no', 'route.version_no',
+                'route.route_code', 'route.route_reason', 'route.status', 'route.effective_from',
+                'route.effective_to', 'route.created_by', 'route.submitted_by', 'route.submitted_at',
+                'route.decided_by', 'route.decided_at', 'route.decision_reason',
+                'route.created_at', 'route.updated_at', 'style.style_code', 'style.name as style_name', 'collection.brand_id',
+            ])
+            ->selectSub(
+                DB::table('process_route_steps as step')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('step.tenant_id', 'route.tenant_id')
+                    ->whereColumn('step.route_version_id', 'route.id'),
+                'step_count'
+            );
+
+        $query = $scopedAccess->filterBrandReadScope(
+            $query,
+            $tenantId,
+            $this->tenant->requireActorId(),
+            'collection.brand_id'
+        );
+
+        return response()->json(['data' => $query->paginate(50)]);
+    }
+
+    public function showRoute(string $routeId, ScopedAccessService $scopedAccess): JsonResponse
+    {
+        $this->authorizeRouteRead();
+        $tenantId = $this->tenant->requireTenantId();
+        $route = DB::table('process_route_versions as route')
+            ->join('styles as style', function ($join): void {
+                $join->on('style.tenant_id', '=', 'route.tenant_id')
+                    ->on('style.id', '=', 'route.style_id');
+            })
+            ->join('product_briefs as brief', function ($join): void {
+                $join->on('brief.tenant_id', '=', 'style.tenant_id')
+                    ->on('brief.id', '=', 'style.product_brief_id');
+            })
+            ->join('collections as collection', function ($join): void {
+                $join->on('collection.tenant_id', '=', 'brief.tenant_id')
+                    ->on('collection.id', '=', 'brief.collection_id');
+            })
+            ->where('route.tenant_id', $tenantId)
+            ->where('route.id', $routeId)
+            ->first([
+                'route.*', 'style.style_code', 'style.name as style_name', 'collection.brand_id',
+            ]);
+        abort_if($route === null, 404);
+        $scopedAccess->assertBrand($tenantId, $this->tenant->requireActorId(), (string) $route->brand_id, 'READ');
+
+        $steps = DB::table('process_route_steps')
+            ->where('tenant_id', $tenantId)
+            ->where('route_version_id', $routeId)
+            ->orderBy('step_no')
+            ->get();
+        foreach ($steps as $step) {
+            $step->condition_expression = is_string($step->condition_expression)
+                ? json_decode($step->condition_expression, true, 512, JSON_THROW_ON_ERROR)
+                : $step->condition_expression;
+        }
+
+        return response()->json(['data' => $route, 'steps' => $steps]);
+    }
+
+    private function authorizeRouteRead(): void
+    {
+        abort_unless(
+            Gate::allows('manufacturing.manage-routes')
+                || Gate::allows('manufacturing.submit-route')
+                || Gate::allows('manufacturing.approve-route'),
+            403,
+            'The current user cannot read manufacturing route governance records.'
+        );
+    }
+
+    public function storeRoute(Request $request, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('manufacturing.manage-routes');
         $data = $request->validate([
@@ -27,9 +125,19 @@ class ManufacturingController extends Controller
             'route_code' => ['required', 'string', 'max:100'],
             'route_reason' => ['required', 'string', 'max:2000'],
             'effective_from' => ['nullable', 'date'],
+            'effective_to' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request): void {
+                $effectiveFrom = $request->input('effective_from');
+                if ($value !== null && $effectiveFrom !== null && $value < $effectiveFrom) {
+                    $fail('The route end date cannot precede its start date.');
+                }
+            }],
         ]);
 
-        return response()->json(['data' => $this->manufacturing->createRouteVersion($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data)], 201);
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $this->assertStyleBrandScope($scopedAccess, $tenantId, $actorId, $data['style_id'], 'CREATE');
+
+        return response()->json(['data' => $this->manufacturing->createRouteVersion($tenantId, $actorId, $data)], 201);
     }
 
     public function addRouteSteps(Request $request, string $routeId, ScopedAccessService $scopedAccess): JsonResponse
@@ -51,21 +159,35 @@ class ManufacturingController extends Controller
             'steps.*.work_instruction_reference' => ['nullable', 'string', 'max:180'],
         ]);
 
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $route = DB::table('process_route_versions')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $routeId)
+            ->first(['style_id']);
+        abort_if($route === null, 404);
+        $this->assertStyleBrandScope($scopedAccess, $tenantId, $actorId, (string) $route->style_id, 'CREATE');
+
         foreach ($data['steps'] as $step) {
-            $scopedAccess->assertDepartmentCode($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $step['department_code'], 'CREATE');
+            $scopedAccess->assertDepartmentCode($tenantId, $actorId, $step['department_code'], 'CREATE');
         }
 
         return response()->json(['data' => $this->manufacturing->addRouteSteps($this->tenant->requireTenantId(), $routeId, $data['steps'])]);
     }
 
-    public function submitRoute(string $routeId): JsonResponse
+    public function submitRoute(string $routeId, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('manufacturing.submit-route');
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $route = DB::table('process_route_versions')->where('tenant_id', $tenantId)->where('id', $routeId)->first(['style_id']);
+        abort_if($route === null, 404);
+        $this->assertStyleBrandScope($scopedAccess, $tenantId, $actorId, (string) $route->style_id, 'CREATE');
 
-        return response()->json(['data' => $this->manufacturing->submitRoute($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $routeId)]);
+        return response()->json(['data' => $this->manufacturing->submitRoute($tenantId, $actorId, $routeId)]);
     }
 
-    public function decideRoute(Request $request, string $routeId): JsonResponse
+    public function decideRoute(Request $request, string $routeId, ScopedAccessService $scopedAccess): JsonResponse
     {
         Gate::authorize('manufacturing.approve-route');
         $data = $request->validate([
@@ -73,7 +195,13 @@ class ManufacturingController extends Controller
             'reason' => ['required', 'string', 'max:2000'],
         ]);
 
-        return response()->json(['data' => $this->manufacturing->decideRoute($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $routeId, $data['approve'], $data['reason'])]);
+        $tenantId = $this->tenant->requireTenantId();
+        $actorId = $this->tenant->requireActorId();
+        $route = DB::table('process_route_versions')->where('tenant_id', $tenantId)->where('id', $routeId)->first(['style_id']);
+        abort_if($route === null, 404);
+        $this->assertStyleBrandScope($scopedAccess, $tenantId, $actorId, (string) $route->style_id, 'APPROVE');
+
+        return response()->json(['data' => $this->manufacturing->decideRoute($tenantId, $actorId, $routeId, $data['approve'], $data['reason'])]);
     }
 
     public function storeProductionOrder(Request $request, ScopedAccessService $scopedAccess): JsonResponse
@@ -95,6 +223,10 @@ class ManufacturingController extends Controller
         $actorId = $this->tenant->requireActorId();
         $scopedAccess->assertEntity($tenantId, $actorId, $data['legal_entity_id'], 'CREATE');
         $scopedAccess->assertSite($tenantId, $actorId, $data['site_id'], 'CREATE');
+        $styleId = DB::table('tech_pack_versions')->where('tenant_id', $tenantId)->where('id', $data['tech_pack_version_id'])->value('style_id');
+        if ($styleId !== null) {
+            $this->assertStyleBrandScope($scopedAccess, $tenantId, $actorId, (string) $styleId, 'CREATE');
+        }
 
         return response()->json(['data' => $this->manufacturing->createProductionOrder($this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data)], 201);
     }
@@ -111,6 +243,30 @@ class ManufacturingController extends Controller
         Gate::authorize('manufacturing.start-production-order');
 
         return response()->json(['data' => $this->manufacturing->startProductionOrder($this->tenant->requireTenantId(), $orderId)]);
+    }
+
+    private function assertStyleBrandScope(
+        ScopedAccessService $scopedAccess,
+        string $tenantId,
+        string $actorId,
+        string $styleId,
+        string $permission
+    ): void {
+        $brandId = DB::table('styles as style')
+            ->join('product_briefs as brief', function ($join): void {
+                $join->on('brief.tenant_id', '=', 'style.tenant_id')
+                    ->on('brief.id', '=', 'style.product_brief_id');
+            })
+            ->join('collections as collection', function ($join): void {
+                $join->on('collection.tenant_id', '=', 'brief.tenant_id')
+                    ->on('collection.id', '=', 'brief.collection_id');
+            })
+            ->where('style.tenant_id', $tenantId)
+            ->where('style.id', $styleId)
+            ->value('collection.brand_id');
+
+        abort_if($brandId === null, 404, 'The style does not resolve to a tenant-owned brand.');
+        $scopedAccess->assertBrand($tenantId, $actorId, (string) $brandId, $permission);
     }
 
     public function recordOperationEvent(Request $request, string $orderId, string $operationId): JsonResponse

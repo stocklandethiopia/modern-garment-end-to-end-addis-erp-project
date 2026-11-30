@@ -30,6 +30,7 @@ export class AppComponent {
     { label: 'Measurement & pattern engineering', path: '/product/technical-development', icon: '▦' },
     { label: 'Sample room & fit review', path: '/product/sample-fit', icon: '✓' },
     { label: 'Demand & commercial planning', path: '/product/planning-workbench', icon: '∑' },
+    { label: 'Manufacturing route governance', path: '/manufacturing/routes', icon: '⇢' },
   ];
 
   readonly domainGroups = [
@@ -39,7 +40,7 @@ export class AppComponent {
     },
     {
       label: 'Supply & operations',
-      items: ['Procurement & materials', 'Production routes & SOP', 'Factory execution', 'Quality & HSE'],
+      items: ['Procurement & materials', 'Factory execution', 'Quality & HSE'],
     },
     {
       label: 'Enterprise',

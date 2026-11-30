@@ -1,0 +1,214 @@
+<section class="routes-page" aria-labelledby="routes-heading">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">WP-08 · EXECUTABLE PROCESS ROUTES</span>
+      <h1 id="routes-heading">Manufacturing route governance</h1>
+      <p>Build versioned, department-specific process sequences from approved style revisions. Conditional optional steps are evaluated against persisted style, BOM and site facts at production-order creation.</p>
+    </div>
+    <div class="heading-actions">
+      <button type="button" class="secondary-button" (click)="refresh()" [disabled]="loading() || saving()">Refresh</button>
+      <button type="button" class="primary-button" (click)="showCreateForm.set(!showCreateForm())" [disabled]="saving()">
+        {{ showCreateForm() ? 'Close new route' : 'Create route version' }}
+      </button>
+    </div>
+  </header>
+
+  @if (errorMessage()) { <div class="notice error" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="notice success" role="status">{{ successMessage() }}</div> }
+
+  <section class="governance-note">
+    <strong>Route decisions are versioned and maker-checker controlled</strong>
+    <p>A draft route cannot be used for production. A route author or submitter cannot approve their own submission. The server evaluates every conditional step from persisted source records; client-provided evaluation facts are not accepted.</p>
+  </section>
+
+  @if (showCreateForm()) {
+    <section class="panel create-panel" aria-labelledby="create-route-heading">
+      <div class="panel-heading">
+        <div>
+          <span class="panel-kicker">ROUTE AUTHORING</span>
+          <h2 id="create-route-heading">New route version</h2>
+          <p>Choose a style revision, identify the route purpose and define an ordered list of department operations.</p>
+        </div>
+      </div>
+      <form [formGroup]="routeForm" (ngSubmit)="createRoute()">
+        <div class="form-grid">
+          <label>Product style
+            <select formControlName="style_id" (change)="selectStyle($any($event.target).value)">
+              <option value="">Choose a tenant style</option>
+              @for (style of styles(); track style.id) {
+                <option [value]="style.id">{{ style.style_code }} · {{ style.name }}</option>
+              }
+            </select>
+          </label>
+          <label>Style revision
+            <select formControlName="style_revision_no">
+              <option value="">Choose an existing revision</option>
+              @for (revision of selectedStyle()?.revisions ?? []; track revision.id) {
+                <option [value]="revision.revision_no">R{{ revision.revision_no }} · {{ revision.status }}</option>
+              }
+            </select>
+          </label>
+          <label>Route code
+            <input formControlName="route_code" maxlength="100" placeholder="JACKET-CORE-ROUTE">
+          </label>
+          <label>Version number
+            <input type="number" min="1" formControlName="version_no">
+          </label>
+          <label>Effective from
+            <input type="date" formControlName="effective_from">
+          </label>
+          <label>Effective through
+            <input type="date" formControlName="effective_to">
+          </label>
+          <label class="full-span">Route reason / process intent
+            <textarea formControlName="route_reason" rows="2" maxlength="2000" placeholder="Explain why this route and these department handoffs apply to the style revision."></textarea>
+          </label>
+        </div>
+
+        <div class="steps-editor-heading">
+          <div>
+            <h3>Ordered route steps</h3>
+            <p>Each step is immutable after insertion. Create a new route version to change a submitted or approved route.</p>
+          </div>
+          <span class="count-tag">1–120 steps</span>
+        </div>
+        <label class="json-label">Step definition JSON
+          <textarea class="json-editor" rows="17" spellcheck="false" formControlName="steps_json"></textarea>
+        </label>
+        <div class="expression-help">
+          <strong>Optional-step condition example</strong>
+          <code>&#123;&quot;version&quot;:1,&quot;all&quot;:[&#123;&quot;field&quot;:&quot;material_direction.requires_wash&quot;,&quot;operator&quot;:&quot;equals&quot;,&quot;value&quot;:true&#125;]&#125;</code>
+          <p>Supported fields are allow-listed. Optional steps require a condition. A false condition is recorded as not applicable; a missing fact fails closed rather than silently skipping the operation.</p>
+        </div>
+        <div class="form-actions">
+          <span class="form-hint">A failed step save leaves the route header as a draft so its steps can be corrected without losing the version record.</span>
+          <button class="primary-button" type="submit" [disabled]="saving() || routeForm.invalid">
+            @if (saving()) { Saving route… } @else { Save draft route and steps }
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <div class="routes-layout">
+    <section class="panel register-panel" aria-labelledby="register-heading">
+      <div class="panel-heading">
+        <div>
+          <span class="panel-kicker">TENANT ROUTE REGISTER</span>
+          <h2 id="register-heading">Route versions</h2>
+          <p>{{ totalRoutes() }} route versions in the active tenant</p>
+        </div>
+        <select aria-label="Filter route status" [value]="filterStatus()" (change)="filterStatus.set($any($event.target).value); applyFilter()">
+          <option value="">All statuses</option>
+          <option value="DRAFT">Draft</option>
+          <option value="SUBMITTED">Submitted</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+      </div>
+
+      @if (loading()) {
+        <div class="empty-state" role="status">Loading route register…</div>
+      } @else if (routes().length === 0) {
+        <div class="empty-state">
+          <strong>No route versions found</strong>
+          <p>Create a route from a tenant style revision, or clear the status filter.</p>
+        </div>
+      } @else {
+        <div class="route-list">
+          @for (route of routes(); track route.id) {
+            <button type="button" class="route-item" [class.selected]="selectedRoute()?.id === route.id" (click)="openRoute(route.id)">
+              <span class="route-code">{{ route.route_code }} · v{{ route.version_no }}</span>
+              <span class="route-style">{{ route.style_code }} · {{ route.style_name }}</span>
+              <span class="route-meta">Revision {{ route.style_revision_no }} · {{ route.step_count ?? 0 }} steps</span>
+              <span class="status-pill" [class]="'status-pill ' + route.status.toLowerCase()">{{ statusLabel(route.status) }}</span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="panel detail-panel" aria-labelledby="detail-heading">
+      @if (loadingDetail()) {
+        <div class="empty-state" role="status">Loading route version…</div>
+      } @else if (selectedRoute(); as route) {
+        <div class="panel-heading detail-heading">
+          <div>
+            <span class="panel-kicker">VERSIONED ROUTE DETAIL</span>
+            <h2 id="detail-heading">{{ route.route_code }} · v{{ route.version_no }}</h2>
+            <p>{{ route.style_code }} · {{ route.style_name }} · style revision {{ route.style_revision_no }}</p>
+          </div>
+          <span class="status-pill" [class]="'status-pill ' + route.status.toLowerCase()">{{ statusLabel(route.status) }}</span>
+        </div>
+        <p class="route-reason">{{ route.route_reason }}</p>
+        <div class="route-facts">
+          <span>Effective from {{ route.effective_from ? (route.effective_from | date:'d MMM y') : 'Not specified' }}</span>
+          <span>Effective through {{ route.effective_to ? (route.effective_to | date:'d MMM y') : 'Open-ended' }}</span>
+          <span>Created {{ route.created_at | date:'d MMM y, HH:mm' }}</span>
+          <span>{{ routeSteps().length }} ordered steps</span>
+        </div>
+
+        <div class="steps-table-wrap">
+          <table class="steps-table">
+            <thead>
+              <tr><th>Step</th><th>Department / operation</th><th>Predecessor</th><th>Control</th></tr>
+            </thead>
+            <tbody>
+              @for (step of routeSteps(); track step.id ?? step.step_no) {
+                <tr>
+                  <td><strong>{{ step.step_no }} · {{ step.step_code }}</strong></td>
+                  <td><strong>{{ step.department_code }}</strong><span>{{ step.operation_name }}</span></td>
+                  <td>{{ step.predecessor_step_no ?? 'Start' }}</td>
+                  <td>
+                    @if (step.is_optional) { <span class="mini-tag conditional">Conditional</span> }
+                    @else { <span class="mini-tag mandatory">Mandatory</span> }
+                    @if (step.quality_gate) { <span class="mini-tag quality">Quality gate</span> }
+                    @if (step.subcontract_allowed) { <span class="mini-tag subcontract">Subcontract</span> }
+                    @if (step.condition_expression) {
+                      <code class="condition-code">{{ step.condition_expression | json }}</code>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (route.status === 'DRAFT') {
+          <div class="workflow-actions">
+            <p>Review the ordered steps and conditions before submission. Submission freezes this version for independent review.</p>
+            <button type="button" class="primary-button" (click)="submitSelectedRoute()" [disabled]="saving() || routeSteps().length === 0">Submit for independent approval</button>
+          </div>
+        } @else if (route.status === 'SUBMITTED') {
+          <form class="decision-form" [formGroup]="decisionForm">
+            <strong>Independent route review</strong>
+            <label>Decision reason
+              <textarea rows="2" maxlength="2000" minlength="10" formControlName="reason"></textarea>
+            </label>
+            <div class="decision-actions">
+              <button type="button" class="primary-button" (click)="decideSelectedRoute(true)" [disabled]="saving() || decisionForm.invalid">Approve route</button>
+              <button type="button" class="secondary-button" (click)="decideSelectedRoute(false)" [disabled]="saving() || decisionForm.invalid">Reject route</button>
+            </div>
+            <p class="form-hint">The server rejects approval by the route author or submitter. A rejected submission requires a new version.</p>
+          </form>
+        } @else if (route.status === 'APPROVED') {
+          <div class="approval-note">
+            <strong>Approved route version</strong>
+            <p>This version may be selected for a production order only when the approved technical pack references the same style revision and its effective dates cover the planned start date.</p>
+          </div>
+        } @else {
+          <div class="rejected-note">
+            <strong>Rejected route version</strong>
+            <p>{{ route.decision_reason }}</p>
+            <span>History is retained. Create a new version for correction.</span>
+          </div>
+        }
+      } @else {
+        <div class="empty-state detail-empty">
+          <strong>Select a route version</strong>
+          <p>Inspect ordered department steps, conditional decisions, review history and workflow status.</p>
+        </div>
+      }
+    </section>
+  </div>
+</section>
