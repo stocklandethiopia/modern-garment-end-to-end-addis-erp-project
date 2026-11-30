@@ -26,7 +26,7 @@ Exact final-SHA backend/frontend/API/E2E, migration upgrade/recovery, RLS advers
 
 PR #39 candidate `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [#46263877381](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877381) and combined WP-00–WP-16 [#46263877375](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46263877375); all five combined jobs passed, including candidate assembly. Exact-head evidence: 153 backend tests / 1,827 assertions; 40 Angular tests across 12 files and production build; PHP Pint 160 files; clean PostgreSQL 18.7 migrations; schema/RLS inventory 138 tables / 1,997 columns / 2,679 constraints / 528 indexes / 475 FK relationships / 134 forced-RLS tenant/domain tables. Candidate artifact ID `15310663925`; schema catalog artifact ID `15311272513`.
 
-Next WP-16 actions: upgrade rehearsal from the 000032 baseline through 000041, forward recovery and backup/restore/PITR/DR, portable reproducible installer, non-root images, SBOM/provenance/signature, E2E-001–008 and Miret journeys, concurrency/soak/load, adversarial tenant/security, accessibility, staging/UAT and monitoring/rollback. A GitHub Release must be created only from a tag whose manifest validates AT-REL-001–012 on that exact commit with required accountable approvals. Current CI evidence is candidate/component evidence, not completion of those release gates.
+Remaining WP-16 actions: complete forward recovery and backup/restore/PITR/DR, portable reproducible installer, non-root images, SBOM/provenance/signature, E2E-001–008 and Miret journeys, concurrency/soak/load, adversarial tenant/security, accessibility, staging/UAT and monitoring/rollback. A GitHub Release must be created only from a tag whose manifest validates AT-REL-001–012 on that exact commit with required accountable approvals. Current CI evidence is candidate/component evidence, not completion of those release gates.
 
 
 ## 30 November 2026 — CAP-030 migration integrity and promotion-preview gate
@@ -40,3 +40,14 @@ Next WP-16 actions: upgrade rehearsal from the 000032 baseline through 000041, f
 - Main at `4828ddcc772bd2e8606c6cae05383b054d1a6457` contains a separate malformed `2026_11_27_000038_repair_quality_inspection_review_state.php`; combining branches creates a second 000038 and repeats the migration slug. The main PR merge-preview is expected to fail this static gate until the collision is reconciled safely.
 - This is a fast static gate only. PostgreSQL 18 upgrade/migration, restricted-role, forced-RLS, schema catalog, feature tests, full WP checks, recovery/restore and final AT-REL evidence remain required.
 - Current baseline ERP CI run [#46335924693](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46335924693) passed on the parent delivery SHA. The new guard's GitHub Actions result is pending its PR-head execution.
+
+## 30 November 2026 — exact PR #43 verification and delivery migration depth
+
+PR #43 guard branch head `0611af9fa205cc62e3703f55e68233433efec848` passed all exact-head gates:
+- Migration static integrity [#46336923904](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923904): 25 regression tests and scan of all 45 PHP migrations; zero errors and one approved historical 000009 warning.
+- ERP CI [#46336923888](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923888): Laravel/PostgreSQL and Angular build/test jobs passed.
+- Combined WP-00–WP-16 [#46336923913](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923913): all five jobs passed; backend 163 tests / 1,853 assertions; Angular 42 tests / 13 files; schema catalogue 138 tables, 2,000 columns, 2,682 constraints, 528 indexes and 475 FK relationships; 134 forced-RLS tables; combined evidence artifact assembled.
+
+The verified delivery migration inventory is 45 PHP files and includes migrations through 000043. The PostgreSQL 18 upgrade rehearsal begins at 000032 and executes the ordered delivery migrations under the restricted migration role. Do not rely on the older historical 000041-only checkpoint below for current migration depth.
+
+PR #1 → `main` remains open/draft and dirty. Its merge preview cannot yet be relied upon to execute the new main-targeted static gate until the same-path quality test conflict is resolved. The main-only malformed 000038 must be reconciled without renaming or mutating the already-integrated delivery migration, and its applied state in any target database must first be verified.

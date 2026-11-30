@@ -1,16 +1,17 @@
 # Corrective Action Execution Ledger — WP-00–WP-16
 
-**Record date:** 29 November 2026  
-**Record date:** 28 November 2026  
+**Record date:** 30 November 2026  
+**Historical record date:** 28 November 2026  
 **Control item:** CAP-001–CAP-030 — sequenced corrective-action execution ledger  
-**Active engineering branch:** `work/wp03-enterprise-org-migration-train-2026-11-29`, exact-head candidate `7068f5853896df384fa892e509b4cac9ca829b27` in PR #39. The migration candidates have been consolidated in this branch.  
-**Canonical delivery target:** `delivery/autonomous-wp-01-16`; PR #39 is open/draft against base `55deb5c00639aab42607decada2fd5dae2647c11`.  
-**Default branch (last observed 29 November 2026):** `main` at `4828ddcc772bd2e8606c6cae05383b054d1a6457`; main contains separate WP-11 candidate migration/test content not present on canonical delivery. CAP-003 PRs did not alter `main`.  
+**Active WP-16 branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`; PR #43 to canonical delivery, tested at `0611af9fa205cc62e3703f55e68233433efec848`.  
+**Active WP-01 workstream:** CAP-004; its candidate register and method traces are integrated by PR #40 at `044f788bb02445845038a2ee654fc1d0db29acd8`.  
+**Canonical delivery:** `delivery/autonomous-wp-01-16` at `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`. PR #39 is closed/merged.  
+**Main:** `4828ddcc772bd2e8606c6cae05383b054d1a6457`; PR #1 remains open/draft and `dirty` due to main-side quality test/migration changes. The main-only migration application status has not been established from repository evidence.  
 **Master audit:** [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60`.
 
 ## 1. Control and evidence rules
 
-This ledger records the ordered CAP-001–CAP-030 execution sequence and is the current index for implementation, evidence and handover status. **Superseding status as of 29 November:** CAP-002 is CLOSED; CAP-004 is IN PROGRESS; CAP-030 has one consolidated migration train 000033–000041 on PR #39. Earlier checkpoint paragraphs are dated history and are superseded by the current control table and execution receipt. The full action definitions, exit conditions, WP-level gap details and dependency waves remain in the [WP-00–WP-16 master reconciliation audit](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/blob/audit/wp00-wp16-master-reconciliation-2026-11-28/docs/audit/wp00-wp16-master-reconciliation-audit-2026-11-28.md).
+This ledger records the ordered CAP-001–CAP-030 execution sequence and is the current index for implementation, evidence and handover status. **Superseding status as of 30 November:** CAP-001/002/003 are closed; CAP-004 is the active WP-01 implementation workstream; CAP-030 migration train 000033–000043 is integrated in delivery and the promotion-static guard is in PR #43. CAP-030 remains open for recovery/restore and cross-branch reconciliation. Earlier checkpoint paragraphs are dated history and are superseded by the current control table and execution receipt. The full action definitions, exit conditions, WP-level gap details and dependency waves remain in the [WP-00–WP-16 master reconciliation audit](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/blob/audit/wp00-wp16-master-reconciliation-2026-11-28/docs/audit/wp00-wp16-master-reconciliation-audit-2026-11-28.md).
 
 - A branch, PR, source file, migration or artifact is not proof that its change is integrated or accepted.
 - A CI result is bound to the exact SHA and workflow run. Never transfer a PASS to another commit.
@@ -288,6 +289,6 @@ CAP-004 is the active next WP-01 engineering task. The 128-row candidate registe
 - `scripts/migration-sequence-baseline.json` protects the exact two-file 000009 historical duplicate; both missing and added files on the exception sequence fail.
 - `scripts/tests/test_check_migrations.py` contains 25 regression tests.
 
-**Local evidence:** 25/25 tests PASS; current delivery's 45 filenames produce 0 errors and one accepted 000009 warning. A simulated main+delivery filename inventory produces the expected duplicate-000038 sequence and slug errors. GitHub exact-head execution of the new workflow is pending; no pass is claimed for it yet.
+**Exact-head evidence:** at PR #43 head `0611af9fa205cc62e3703f55e68233433efec848`, migration static run [#46336923904](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923904), ERP CI [#46336923888](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923888) and combined WP verification [#46336923913](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923913) all PASS. The combined run reports 163 Laravel tests / 1,853 assertions, 42 Angular tests / 13 files, schema 138/2,000/2,682/528/475, and 134 forced-RLS tables. PR #43 remains draft; the documentation receipt commit triggers a new exact-SHA verification cycle.
 
-**CAP-030 next steps:** run exact-head PR checks; merge the guard only after ERP/WP/security gates pass; verify the PR #1 merge preview detects the main-side issue; prepare controlled cross-branch reconciliation and complete forward-recovery/backup-restore rehearsal. Keep main, applied migration history, PR #1 and production systems unchanged until the prescribed final-promotion gates are met.
+**CAP-030 next steps:** integrate PR #43 only after its final exact-head checks pass; reconcile PR #1's same-path test conflict and main-only 000038 migration in a controlled work branch after verifying whether that migration exists in any relevant database; complete forward-recovery/backup-restore rehearsal. Keep `main` and applied migration history unchanged until the prescribed final-promotion procedure is satisfied.
