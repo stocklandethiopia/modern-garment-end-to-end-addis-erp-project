@@ -5,7 +5,7 @@
 **Canonical R3:** `INI-004 / AT-INI-004` (acceptance remains NOT_VERIFIED for the full stage-gated lifecycle)  
 **Base delivery:** `5dca0c86885bef33c8dd6348daee0dbf816026a0`  
 **Current candidate branch:** `work/wp04-cap034-initiative-lifecycle-2026-11-30`  
-**Disposition:** implementation candidate assembled; exact-SHA ERP/PostgreSQL/Angular/migration/combined-WP verification pending for the integrated revision + conditional-approval train.
+**Disposition:** exact-head ERP/PostgreSQL/Angular/migration/combined-WP verification PASS on c1a25b8378376c8482d0496f0852784871446f31; PR #54 remains draft/unmerged until the fixed WP predecessor handovers permit integration.
 
 ## CAP numbering and migration preservation
 
@@ -59,3 +59,8 @@ Prior PR #53 evidence is supporting history only. It does not replace the integr
 CAP-034 implements these initiative lifecycle controls; it does not complete every phase of INI-004, all INI-001–005, or any complete WP-04 task. Explore/concept/prototype/range-review/launch/hold/redesign/retire, full explainable portfolio scoring, all market feedback/sell-through sources, full range/channel execution and initiative-to-sale E2E remain open. CRM-001–005 are a separate CAP-033 ownership reconciliation across WP-03/04/07/12. CAP-014 forecast/OTB/pricing/source lineage remains separate.
 
 All canonical R3 implementation statuses remain `not_started`; all acceptance statuses remain `NOT_VERIFIED` until requirement-specific evidence proves each acceptance scenario. No live customer, finance, statutory, supplier, production, payment or production deployment action is authorized.
+
+
+## 6. Exact-head evidence
+
+See CAP-034-exact-sha-verification-2026-11-30.md. ERP CI #46504486203, combined WP #46504486131 and migration static #46504486286 all PASS on c1a25b8378376c8482d0496f0852784871446f31. Backend: 174 tests / 2,010 assertions. PostgreSQL upgrade: 13 ordered migrations from 000032 to 000045; schema 140 tables / 2,029 columns / 2,728 constraints / 539 indexes / 486 FKs / 136 forced-RLS tables. Combined artifact ID 15420625754; SHA-256 395ac2dd36cf1f42a01e0d7d5e88f1022c37b3e5c50302651c7f64ca8faa1bdd. PR #54 remains draft/unmerged because fixed WP predecessor handovers are not yet accepted.

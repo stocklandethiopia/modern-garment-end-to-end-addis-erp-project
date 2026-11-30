@@ -99,9 +99,10 @@ Exact-head GitHub evidence:
 
 ## CAP-034 — WP-04 combined initiative lifecycle and conditional approval
 
-**Status:** integrated candidate assembled; exact-head verification pending.  
+**Status:** exact-head CI PASS; draft PR held for fixed WP predecessor handovers.  
 **Branch:** `work/wp04-cap034-initiative-lifecycle-2026-11-30`  
 **Base:** canonical delivery after merged PR #53 at `5dca0c86885bef33c8dd6348daee0dbf816026a0`.  
+**Verified head:** c1a25b8378376c8482d0496f0852784871446f31; PR #54 ERP #46504486203, combined-WP #46504486131 and migration static #46504486286 all PASS. Artifact 15420625754 (SHA-256 395ac2dd36cf1f42a01e0d7d5e88f1022c37b3e5c50302651c7f64ca8faa1bdd).  
 **Scope:** `PROD-WP04-001` and bounded R3 `INI-004 / AT-INI-004`; no new PROD-WP task IDs.
 
 The conditional-approval sub-workflow merged in PR #53 was originally labelled CAP-031. CAP-031 is already used by the separate WP-12/WP-15 order/agent workstream, so current WP-04 references use CAP-034. The merged PR and existing migration are preserved.
@@ -115,7 +116,7 @@ Combined correction includes:
 
 **Migration rule:** preserve merged `000044_create_initiative_condition_fulfillment`; append version-control migration `000045_add_versioned_initiative_revision_controls`. Upgrade validation expects 13 ordered migrations after baseline 000032 and ends at 000045.
 
-**Carry-over:** full INI-004 and WP-04 remain open. Exact-SHA integrated CI and destination verification are required; prior CAP-032 and CAP-031 checks are historical supporting evidence only.
+**Carry-over:** full INI-004 and WP-04 remain open. Exact candidate checks pass, but destination verification requires integration after fixed WP predecessor handovers are accepted. Prior CAP-032 and PR #53 checks are historical supporting evidence only. No production GitHub Release/tag or deployment is claimed.
 
 
 ## CAP-035 — WP-04 forecast and effective OTB (parallel-ready scope)
