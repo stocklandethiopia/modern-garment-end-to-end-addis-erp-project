@@ -46,6 +46,7 @@ class PayrollRunLineIntegrityTest extends TestCase
         $this->assertContains('payroll_run_lines_insert_draft_only', $triggerNames);
         $this->assertContains('payroll_run_lines_immutable', $triggerNames);
     }
+
     public function test_payroll_statutory_rule_snapshots_are_tenant_isolated_and_immutable(): void
     {
         $runtime = DB::connection('pgsql');
@@ -93,5 +94,4 @@ SQL);
 
         $this->assertContains('regulatory_transaction_rule_snapshots_immutable', $triggerNames);
     }
-
 }
