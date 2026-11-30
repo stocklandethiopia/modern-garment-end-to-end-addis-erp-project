@@ -81,10 +81,22 @@ echo "Apply the candidate migration train to the existing baseline database"
 )
 
 TRAIN_COUNT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
-  "SELECT count(*) FROM public.migrations WHERE migration LIKE '2026_11_29_0000%'")"
+  "SELECT count(*) FROM public.migrations WHERE migration IN (
+    '2026_11_29_000033_create_organization_structure_masters',
+    '2026_11_29_000034_create_platform_operator_grant_lifecycle',
+    '2026_11_29_000035_secure_tenant_access_scope_mutations',
+    '2026_11_29_000036_isolate_identity_control_functions',
+    '2026_11_29_000037_grant_agent_and_device_runtime_transition_columns',
+    '2026_11_29_000038_repair_quality_inspection_review_state',
+    '2026_11_29_000039_require_stored_statutory_source_document',
+    '2026_11_29_000040_require_payroll_line_evidence_hash',
+    '2026_11_29_000041_protect_payroll_run_line_evidence',
+    '2026_11_29_000042_extend_resource_scope_types',
+    '2026_11_30_000043_add_route_condition_evaluation_evidence'
+  )")"
 FINAL_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
   "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
-if [[ "$TRAIN_COUNT" != "10" || "$FINAL_LAST" != "2026_11_29_000042_extend_resource_scope_types" ]]; then
+if [[ "$TRAIN_COUNT" != "11" || "$FINAL_LAST" != "2026_11_30_000043_add_route_condition_evaluation_evidence" ]]; then
   echo "Upgrade migration history mismatch: train-count=$TRAIN_COUNT final=$FINAL_LAST." >&2
   exit 1
 fi
@@ -99,4 +111,4 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
   php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-11-29.csv
 )
 
-echo "PostgreSQL upgrade rehearsal PASS: $EXPECTED_BASELINE -> $FINAL_LAST; 10 ordered migrations applied without migrate:fresh on the target database."
+echo "PostgreSQL upgrade rehearsal PASS: $EXPECTED_BASELINE -> $FINAL_LAST; 11 ordered migrations applied without migrate:fresh on the target database."
