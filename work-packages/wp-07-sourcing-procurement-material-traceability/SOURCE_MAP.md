@@ -18,7 +18,7 @@ Complete supplier qualification, RFQ/quotation/PO amendments, receipts/inspectio
 
 ## Current integrated baseline — 30 November 2026
 
-**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
 
 - Existing task inventory for this package: **7** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **7**.
 - Current package disposition: Sourcing/procurement and material-lot/ledger foundations exist; full supplier/PO/receipt/AP/customs workflows and separate material custody/genealogy acceptance remain open.
