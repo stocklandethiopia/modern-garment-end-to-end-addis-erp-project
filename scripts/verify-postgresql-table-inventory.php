@@ -52,4 +52,4 @@ foreach ($tables as $name=>$table) {
     if (!$exception && (!(bool)($rls['enabled']??false)||!(bool)($rls['forced']??false))) $errors[] = "{$name} must have RLS enabled and forced.";
 }
 if ($errors) { fwrite(STDERR,"PostgreSQL table inventory FAIL:\n - ".implode("\n - ",$errors)."\n"); exit(1); }
-echo "PostgreSQL table inventory PASS: 140 tables, 2,029 columns, 2,705 constraints, 539 indexes, 486 FK relationships; 136 forced-RLS tables; four documented global/framework review boundaries.\n";
+echo "PostgreSQL table inventory PASS: 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 FK relationships; 136 forced-RLS tables; four documented global/framework review boundaries.\n";
