@@ -323,3 +323,7 @@ The production execution plan now makes the technology/agent standard a governin
 
 The standard is version 1.0.1. The WP-00 GARE source inventory is version 1.2 and the validator's pinned source set is synchronized to the exact updated standard and production-plan blobs. The latest PR head must pass the full exact-SHA WP-00, WP-01, backend/PostgreSQL, frontend and release-manifest checks before this documentation increment can be considered verified.
 
+## 30 November 2026 — WP-00 source-map status reconciliation
+
+The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 November CAP-002 closeout and current handover: CAP-001/002/003 are closed; CAP-004 is the active WP-01 source-to-runtime traceability/build task. The older PR #35 checkpoint is explicitly identified as historical (its 28 November state preceded the 29 November semantic closeout). The original 128 R3 and 120 GAR identifiers remain distinct; all R3 implementation statuses remain not_started; no requirement implementation acceptance is inferred from source indexes alone. WP-16 release evidence remains outstanding.
+
