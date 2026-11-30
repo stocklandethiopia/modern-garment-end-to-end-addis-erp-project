@@ -584,7 +584,7 @@ class RegulatorySourceGovernanceService
                 'updated_at' => $now,
             ]);
             DB::table('statutory_rule_versions')->where('tenant_id', $tenantId)->where('id', $ruleId)->update([
-                'verification_status' => 'PROFESSIONALLY_APPROVED',
+                'verification_status' => 'PROFESSIONAL_APPROVED',
                 'verified_by' => $review->reviewer_id,
                 'verified_at' => $review->decided_at,
                 'professional_approval_reference' => trim($review->qualification_reference),
@@ -610,7 +610,7 @@ class RegulatorySourceGovernanceService
                 throw ValidationException::withMessages(['proposal' => 'Only an approved regulatory proposal with its immutable rule version can be activated.']);
             }
             $rule = $this->find('statutory_rule_versions', $tenantId, $proposal->statutory_rule_version_id, true);
-            if ($rule->verification_status !== 'PROFESSIONALLY_APPROVED' || $rule->activation_status !== 'APPROVED_FOR_ACTIVATION') {
+            if ($rule->verification_status !== 'PROFESSIONAL_APPROVED' || $rule->activation_status !== 'APPROVED_FOR_ACTIVATION') {
                 throw ValidationException::withMessages(['rule' => 'The rule must carry an independent professional review and a compliance approval before activation.']);
             }
             $review = DB::table('regulatory_review_decisions')->where('tenant_id', $tenantId)->where('proposal_id', $proposalId)

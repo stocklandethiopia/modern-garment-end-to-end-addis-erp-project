@@ -655,8 +655,8 @@ BEGIN
         RAISE EXCEPTION 'An active statutory rule may only remain active, be suspended, or be superseded.'
             USING ERRCODE = '55000';
     END IF;
-    IF NEW.verification_status = 'PROFESSIONALLY_APPROVED'
-       AND OLD.verification_status <> 'PROFESSIONALLY_APPROVED' THEN
+    IF NEW.verification_status = 'PROFESSIONAL_APPROVED'
+       AND OLD.verification_status <> 'PROFESSIONAL_APPROVED' THEN
         IF NEW.instrument_version_id IS NULL
            OR NEW.clause_id IS NULL
            OR NEW.applicability_profile_id IS NULL
@@ -727,7 +727,7 @@ BEGIN
         END IF;
     END IF;
     IF NEW.activation_status = 'ACTIVE' AND OLD.activation_status <> 'ACTIVE' THEN
-        IF NEW.verification_status <> 'PROFESSIONALLY_APPROVED'
+        IF NEW.verification_status <> 'PROFESSIONAL_APPROVED'
            OR NEW.activation_status <> 'ACTIVE'
            OR NEW.instrument_version_id IS NULL
            OR NEW.clause_id IS NULL

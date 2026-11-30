@@ -28,7 +28,7 @@ class DomainRlsSecurityTest extends TestCase
             'production_plan_versions', 'production_plan_lines', 'workforce_skill_records',
             'workforce_assignments', 'incentive_policy_versions', 'incentive_calculation_drafts',
             'finance_periods', 'finance_accounts', 'finance_journals', 'finance_journal_lines',
-            'statutory_rule_versions', 'payroll_run_drafts', 'payroll_run_lines',
+            'statutory_rule_versions', 'regulatory_authorities', 'regulatory_instruments', 'regulatory_instrument_versions', 'regulatory_source_verifications', 'regulatory_clauses', 'regulatory_instrument_relationships', 'regulatory_applicability_profiles', 'regulatory_change_proposals', 'regulatory_proposal_impacts', 'regulatory_review_decisions', 'regulatory_rule_activation_events', 'regulatory_obligations', 'regulatory_obligation_occurrences', 'regulatory_transaction_rule_snapshots', 'payroll_run_drafts', 'payroll_run_lines',
             'document_assets', 'document_extraction_runs', 'integration_endpoint_registry',
             'integration_outbox_events', 'agent_run_audits', 'agent_action_proposals',
             'agent_approval_decisions', 'agent_action_events', 'device_scan_events',
