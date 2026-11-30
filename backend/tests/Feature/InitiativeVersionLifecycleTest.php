@@ -303,6 +303,22 @@ class InitiativeVersionLifecycleTest extends TestCase
         );
     }
 
+    public function test_runtime_can_read_but_cannot_update_or_delete_append_only_initiative_decisions(): void
+    {
+        $privileges = DB::connection('pgsql_test_admin')->selectOne(
+            "SELECT
+                has_table_privilege('app_runtime', 'initiative_decisions', 'SELECT') AS can_read,
+                has_table_privilege('app_runtime', 'initiative_decisions', 'INSERT') AS can_append,
+                has_table_privilege('app_runtime', 'initiative_decisions', 'UPDATE') AS can_update,
+                has_table_privilege('app_runtime', 'initiative_decisions', 'DELETE') AS can_delete",
+        );
+
+        self::assertTrue($privileges->can_read);
+        self::assertTrue($privileges->can_append);
+        self::assertFalse($privileges->can_update);
+        self::assertFalse($privileges->can_delete);
+    }
+
     public function test_runtime_cannot_change_initiative_content_without_an_exact_new_version_snapshot(): void
     {
         $initiativeId = $this->createInitiative('VERSIONED-06');

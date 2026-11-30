@@ -547,12 +547,15 @@ class InitiativeController extends Controller
                 'The initiative has changed since it was loaded. Refresh the record before reopening.',
             );
 
+            // The parent initiative row is already locked above. All decision and
+            // reopening commands lock that same parent before appending to this
+            // immutable ledger, so it serializes competing decisions without
+            // requiring UPDATE privilege on initiative_decisions.
             $lastDecision = DB::table('initiative_decisions')
                 ->where('tenant_id', $tenantId)
                 ->where('initiative_id', $initiativeId)
                 ->orderByDesc('decided_at')
                 ->orderByDesc('id')
-                ->lockForUpdate()
                 ->first();
 
             abort_unless($lastDecision !== null, 422, 'A recorded park or rejection decision is required before reopening.');
