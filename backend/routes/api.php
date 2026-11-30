@@ -17,6 +17,7 @@ use App\Http\Controllers\Merchandising\InitiativeConditionController;
 use App\Http\Controllers\Merchandising\InitiativeController;
 use App\Http\Controllers\Merchandising\InsightSourceController;
 use App\Http\Controllers\Merchandising\MarketInsightController;
+use App\Http\Controllers\Merchandising\MarketInsightReviewController;
 use App\Http\Controllers\Merchandising\MerchandisingPlanningController;
 use App\Http\Controllers\Merchandising\MerchandisingReportingController;
 use App\Http\Controllers\Merchandising\OtbPlanningController;
@@ -111,6 +112,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/product/insight-sources', [InsightSourceController::class, 'store']);
         Route::get('/product/market-insights', [MarketInsightController::class, 'index']);
         Route::post('/product/market-insights', [MarketInsightController::class, 'store']);
+        Route::post('/product/market-insights/{insightId}/reviews', [MarketInsightReviewController::class, 'store']);
 
         Route::get('/product/brands', [MerchandisingPlanningController::class, 'brands']);
         Route::post('/product/brands', [MerchandisingPlanningController::class, 'createBrand']);

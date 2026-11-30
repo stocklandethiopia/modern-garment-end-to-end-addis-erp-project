@@ -26,14 +26,29 @@ class MarketInsightController extends Controller
 
     public function index(Request $request, TenantContext $tenantContext): JsonResponse
     {
+        $latestReviews = DB::table('market_insight_reviews')
+            ->select('tenant_id', 'market_insight_id')
+            ->selectRaw('MAX(review_no) AS latest_review_no')
+            ->groupBy('tenant_id', 'market_insight_id');
+
         $query = DB::table('market_insights as i')
             ->join('insight_sources as s', function ($join): void {
                 $join->on('s.id', '=', 'i.source_id')->on('s.tenant_id', '=', 'i.tenant_id');
+            })
+            ->leftJoinSub($latestReviews, 'latest_review', function ($join): void {
+                $join->on('latest_review.tenant_id', '=', 'i.tenant_id')
+                    ->on('latest_review.market_insight_id', '=', 'i.id');
+            })
+            ->leftJoin('market_insight_reviews as review', function ($join): void {
+                $join->on('review.tenant_id', '=', 'latest_review.tenant_id')
+                    ->on('review.market_insight_id', '=', 'latest_review.market_insight_id')
+                    ->on('review.review_no', '=', 'latest_review.latest_review_no');
             })
             ->where('i.tenant_id', $tenantContext->tenantId())
             ->select([
                 'i.id',
                 'i.initiative_id',
+                'i.analyst_user_id',
                 'i.insight_type',
                 'i.title',
                 'i.summary',
@@ -54,6 +69,8 @@ class MarketInsightController extends Controller
                 's.id as source_id',
                 's.source_name',
                 's.source_type',
+                'review.decision as latest_review_decision',
+                'review.reviewed_at as latest_reviewed_at',
             ])
             ->orderByDesc('i.observed_at');
 

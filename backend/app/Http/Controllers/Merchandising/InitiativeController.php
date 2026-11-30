@@ -231,12 +231,13 @@ class InitiativeController extends Controller
             $coverage = $evidenceSufficiency->evaluate($tenantId, $initiative, 'ASSESSMENT');
 
             if ($coverage['status'] === 'NOT_CONFIGURED') {
-                $hasEvidence = DB::table('market_insights')
-                    ->where('tenant_id', $tenantId)
-                    ->where('initiative_id', $initiativeId)
-                    ->exists();
+                $hasEvidence = $evidenceSufficiency->hasValidatedInsight($tenantId, $initiativeId);
 
-                abort_unless($hasEvidence, 422, 'At least one sourced market insight is required before assessment.');
+                abort_unless(
+                    $hasEvidence,
+                    422,
+                    'At least one independently validated, sourced market insight is required before assessment.',
+                );
             } else {
                 abort_unless(
                     $coverage['status'] === 'MET',

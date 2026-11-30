@@ -34,18 +34,34 @@ class EvidenceSufficiencyService
             ->get();
 
         $results = $rules->map(function (object $rule) use ($tenantId, $initiative): array {
+            $latestReviews = DB::table('market_insight_reviews')
+                ->select('tenant_id', 'market_insight_id')
+                ->selectRaw('MAX(review_no) AS latest_review_no')
+                ->groupBy('tenant_id', 'market_insight_id');
+
             $base = DB::table('market_insights as mi')
                 ->join('insight_sources as src', function ($join): void {
                     $join->on('src.tenant_id', '=', 'mi.tenant_id')
                         ->on('src.id', '=', 'mi.source_id');
+                })
+                ->leftJoinSub($latestReviews, 'latest_review', function ($join): void {
+                    $join->on('latest_review.tenant_id', '=', 'mi.tenant_id')
+                        ->on('latest_review.market_insight_id', '=', 'mi.id');
+                })
+                ->leftJoin('market_insight_reviews as review', function ($join): void {
+                    $join->on('review.tenant_id', '=', 'latest_review.tenant_id')
+                        ->on('review.market_insight_id', '=', 'latest_review.market_insight_id')
+                        ->on('review.review_no', '=', 'latest_review.latest_review_no');
                 })
                 ->where('mi.tenant_id', $tenantId)
                 ->where('mi.initiative_id', $initiative->id)
                 ->where('mi.insight_type', $rule->insight_type);
 
             $observedCount = (clone $base)->count();
+            $validated = (clone $base)->where('review.decision', 'VALIDATE');
+            $validatedCount = (clone $validated)->count();
             $latestObservedAt = (clone $base)->max('mi.observed_at');
-            $qualifying = clone $base;
+            $qualifying = clone $validated;
 
             if ($rule->max_age_days !== null) {
                 $qualifying->where('mi.observed_at', '>=', now()->subDays((int) $rule->max_age_days));
@@ -84,6 +100,8 @@ class EvidenceSufficiencyService
 
             if ($observedCount === 0) {
                 $gaps[] = 'NO_MATCHING_INSIGHTS';
+            } elseif ($validatedCount === 0) {
+                $gaps[] = 'NO_VALIDATED_INSIGHTS';
             }
 
             if ($qualifyingCount < (int) $rule->minimum_records) {
@@ -94,63 +112,63 @@ class EvidenceSufficiencyService
                 $gaps[] = 'MINIMUM_DISTINCT_SOURCES_NOT_MET';
             }
 
-            if ($rule->max_age_days !== null && $qualifyingCount < $observedCount) {
-                $freshCount = (clone $base)
+            if ($rule->max_age_days !== null && $qualifyingCount < $validatedCount) {
+                $freshCount = (clone $validated)
                     ->where('mi.observed_at', '>=', now()->subDays((int) $rule->max_age_days))
                     ->count();
-                if ($freshCount < $observedCount) {
+                if ($freshCount < $validatedCount) {
                     $gaps[] = 'STALE_EVIDENCE_PRESENT';
                 }
             }
 
             if ($rule->minimum_confidence !== null) {
-                $confidenceCount = (clone $base)
+                $confidenceCount = (clone $validated)
                     ->whereNotNull('mi.confidence')
                     ->where('mi.confidence', '>=', $rule->minimum_confidence)
                     ->count();
-                if ($confidenceCount < $observedCount) {
+                if ($confidenceCount < $validatedCount) {
                     $gaps[] = 'CONFIDENCE_THRESHOLD_NOT_MET';
                 }
             }
 
             if ($rule->minimum_source_reliability !== null) {
-                $reliableCount = (clone $base)
+                $reliableCount = (clone $validated)
                     ->whereNotNull('src.reliability_score')
                     ->where('src.reliability_score', '>=', $rule->minimum_source_reliability)
                     ->count();
-                if ($reliableCount < $observedCount) {
+                if ($reliableCount < $validatedCount) {
                     $gaps[] = 'SOURCE_RELIABILITY_THRESHOLD_NOT_MET';
                 }
             }
 
             if ($rule->require_geography) {
-                $geographyCount = (clone $base)
+                $geographyCount = (clone $validated)
                     ->whereNotNull('mi.geography')
                     ->where('mi.geography', '<>', '')
                     ->count();
-                if ($geographyCount < $observedCount) {
+                if ($geographyCount < $validatedCount) {
                     $gaps[] = 'GEOGRAPHY_MISSING';
                 }
             }
 
             if ($rule->require_target_segment) {
-                $segmentCount = (clone $base)
+                $segmentCount = (clone $validated)
                     ->whereNotNull('mi.target_segment')
                     ->where('mi.target_segment', '<>', '')
                     ->count();
-                if ($segmentCount < $observedCount) {
+                if ($segmentCount < $validatedCount) {
                     $gaps[] = 'TARGET_SEGMENT_MISSING';
                 }
             }
 
             if ($rule->require_sample_denominator) {
-                $sampleCount = (clone $base)
+                $sampleCount = (clone $validated)
                     ->whereNotNull('mi.sample_size')
                     ->whereNotNull('mi.denominator')
                     ->where('mi.sample_size', '>', 0)
                     ->where('mi.denominator', '>', 0)
                     ->count();
-                if ($sampleCount < $observedCount) {
+                if ($sampleCount < $validatedCount) {
                     $gaps[] = 'SAMPLE_DENOMINATOR_MISSING';
                 }
             }
@@ -165,6 +183,7 @@ class EvidenceSufficiencyService
                 'mandatory' => (bool) $rule->is_mandatory,
                 'status' => $met ? 'MET' : 'GAP',
                 'observed_records' => $observedCount,
+                'validated_records' => $validatedCount,
                 'qualifying_records' => $qualifyingCount,
                 'distinct_sources' => $distinctSources,
                 'minimum_records' => (int) $rule->minimum_records,
@@ -210,6 +229,29 @@ class EvidenceSufficiencyService
                 ? 'All mandatory evidence requirements are satisfied.'
                 : 'One or more mandatory evidence requirements are not satisfied.',
         ];
+    }
+
+    public function hasValidatedInsight(string $tenantId, string $initiativeId): bool
+    {
+        $latestReviews = DB::table('market_insight_reviews')
+            ->select('tenant_id', 'market_insight_id')
+            ->selectRaw('MAX(review_no) AS latest_review_no')
+            ->groupBy('tenant_id', 'market_insight_id');
+
+        return DB::table('market_insights as mi')
+            ->joinSub($latestReviews, 'latest_review', function ($join): void {
+                $join->on('latest_review.tenant_id', '=', 'mi.tenant_id')
+                    ->on('latest_review.market_insight_id', '=', 'mi.id');
+            })
+            ->join('market_insight_reviews as review', function ($join): void {
+                $join->on('review.tenant_id', '=', 'latest_review.tenant_id')
+                    ->on('review.market_insight_id', '=', 'latest_review.market_insight_id')
+                    ->on('review.review_no', '=', 'latest_review.latest_review_no');
+            })
+            ->where('mi.tenant_id', $tenantId)
+            ->where('mi.initiative_id', $initiativeId)
+            ->where('review.decision', 'VALIDATE')
+            ->exists();
     }
 
     private function resolvePolicy(string $tenantId, object $initiative, string $stage): ?object
