@@ -4,7 +4,8 @@ Before doing any work in this repository, read:
 1. `docs/agent/project-governance-agreement.md`
 2. `README.md`
 3. docs/architecture/enterprise-technology-and-agent-platform-standard.md
-4. The relevant approved domain, architecture, localization, payroll, security and engineering specifications referenced by the agreement.
+4. `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md` for the current cross-WP dependency/status/technology/agent/release reconciliation (refresh it against current GitHub before acting).
+5. The relevant approved domain, architecture, localization, payroll, security and engineering specifications referenced by the agreement.
 
 ## Non-negotiable project rules
 
@@ -31,6 +32,7 @@ Before doing any work in this repository, read:
 ## Current checkpoint and advancement gate
 
 - WP-00 is accepted by the Product Owner on 22 November 2026.
+- The governance/delegation acceptance is distinct from the WP-00 execution-plan checkboxes: all five PROD-WP00-001–005 rows remain unchecked in the current 126-task plan until their individual evidence is recorded.
 - The Product Owner expressly authorized ChatGPT to execute WP-01 through WP-16 autonomously, make in-scope engineering and delivery decisions, internally approve packages on evidence, and proceed without routine owner involvement.
 - Preserve the fixed package order, complete each package's definition of done and record the numbered handover before advancing.
 - Stop only the affected action for a genuine baseline conflict, unresolved law, missing external permission/credential, or human-only irreversible/high-impact operational approval. Continue independent safe work.
