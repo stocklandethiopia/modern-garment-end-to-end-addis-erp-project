@@ -179,6 +179,7 @@ Migration ownership by sequence:
 | `2026_11_22_000001–000003` | Tenant/entity/site/location foundation, access token and licensing evidence |
 | `2026_11_22_000004–000008` | Initiative/market insight, brand/range planning and evidence policies |
 | `2026_11_30_000044` | Conditional initiative approval condition records, evidence events, forced RLS, narrow runtime grants and immutable event history |
+| `2026_11_30_000045` | Versioned initiative content updates, expected-version guard, immutable revision snapshot enforcement and column-limited runtime grants |
 | `2026_11_22_000009–000012` | Samples/fit, scoped access, member scope verification, assortment terms, BOM/tech-pack controlled releases |
 | `2026_11_24_000013–000014` | Secure membership lifecycle and tenant invitations |
 | `2026_11_26_000015–000021` | Sourcing/material traceability, routes/MES, quality/CAPA, distribution, IE/workforce, finance/payroll draft controls, documents/integrations/agents |
@@ -481,3 +482,6 @@ The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2
 - The static gate is additive to PostgreSQL 18 execution, restricted-role, forced-RLS, schema-export and backend test gates; it does not replace them.
 - PR #1 remains dirty because the `QualityInspectionReviewStateTest.php` path differs across the branches and main adds a separate malformed 000038 migration. The migration's applied state in any target database is unverified; investigate before branch-history reconciliation.
 - CAP-004 PR #40 is merged at `044f788bb02445845038a2ee654fc1d0db29acd8`. Its 128-row candidate register is NOT_VERIFIED discovery evidence. The next implementation wave starts in WP-02, then follows the fixed WP sequence.
+
+
+WP-04 initiative lifecycle additions: `InitiativeController::revise` and `InitiativeController::reopen` (CAP-032, integrated under CAP-034); migration 000045 enforces versioned update snapshots. The existing conditional approval / condition evidence path remains migration 000044 and is not renamed.
