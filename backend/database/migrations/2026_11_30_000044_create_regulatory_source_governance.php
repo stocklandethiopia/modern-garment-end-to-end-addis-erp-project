@@ -612,7 +612,9 @@ CREATE TRIGGER regulatory_change_proposals_transition
 CREATE OR REPLACE FUNCTION public.guard_statutory_rule_activation() RETURNS trigger
 LANGUAGE plpgsql
 AS $$
-DECLARE event_exists boolean;
+DECLARE event_row public.regulatory_rule_activation_events%ROWTYPE;
+DECLARE proposal_row public.regulatory_change_proposals%ROWTYPE;
+DECLARE review_row public.regulatory_review_decisions%ROWTYPE;
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.activation_status <> 'INACTIVE'
@@ -625,7 +627,7 @@ BEGIN
         END IF;
         RETURN NEW;
     END IF;
-    IF OLD.activation_status = 'ACTIVE'
+    IF OLD.activation_status IN ('ACTIVE','SUSPENDED','SUPERSEDED')
        AND (
           NEW.jurisdiction_code IS DISTINCT FROM OLD.jurisdiction_code
           OR NEW.rule_domain IS DISTINCT FROM OLD.rule_domain
@@ -654,6 +656,14 @@ BEGIN
     END IF;
     IF OLD.activation_status = 'ACTIVE' AND NEW.activation_status NOT IN ('ACTIVE','SUSPENDED','SUPERSEDED') THEN
         RAISE EXCEPTION 'An active statutory rule may only remain active, be suspended, or be superseded.'
+            USING ERRCODE = '55000';
+    END IF;
+    IF OLD.activation_status = 'SUSPENDED' AND NEW.activation_status NOT IN ('SUSPENDED','SUPERSEDED') THEN
+        RAISE EXCEPTION 'A suspended statutory rule cannot be reactivated; create a new reviewed rule version.'
+            USING ERRCODE = '55000';
+    END IF;
+    IF OLD.activation_status = 'SUPERSEDED' AND NEW.activation_status <> 'SUPERSEDED' THEN
+        RAISE EXCEPTION 'A superseded statutory rule is terminal; create a new rule version.'
             USING ERRCODE = '55000';
     END IF;
     IF NEW.verification_status = 'PROFESSIONAL_APPROVED'
@@ -748,8 +758,11 @@ BEGIN
         END IF;
     END IF;
     IF NEW.activation_status = 'ACTIVE' AND OLD.activation_status <> 'ACTIVE' THEN
+        IF OLD.activation_status <> 'APPROVED_FOR_ACTIVATION' THEN
+            RAISE EXCEPTION 'A statutory rule can activate only from APPROVED_FOR_ACTIVATION.'
+                USING ERRCODE = '23514';
+        END IF;
         IF NEW.verification_status <> 'PROFESSIONAL_APPROVED'
-           OR NEW.activation_status <> 'ACTIVE'
            OR NEW.instrument_version_id IS NULL
            OR NEW.clause_id IS NULL
            OR NEW.applicability_profile_id IS NULL
@@ -758,17 +771,70 @@ BEGIN
             RAISE EXCEPTION 'A statutory rule cannot activate without professional approval and exact source/applicability provenance.'
                 USING ERRCODE = '23514';
         END IF;
-        SELECT EXISTS (
-            SELECT 1 FROM public.regulatory_rule_activation_events e
-             WHERE e.tenant_id = NEW.tenant_id
-               AND e.statutory_rule_version_id = NEW.id
-               AND e.activation_sha256 = NEW.activation_sha256
-        ) INTO event_exists;
-        IF NOT event_exists THEN
-            RAISE EXCEPTION 'A durable regulatory activation event is required before a rule can become active.'
+
+        SELECT * INTO event_row
+          FROM public.regulatory_rule_activation_events e
+         WHERE e.tenant_id = NEW.tenant_id
+           AND e.statutory_rule_version_id = NEW.id
+           AND e.activation_sha256 = NEW.activation_sha256
+           AND e.proposal_id = NEW.change_proposal_id
+           AND e.effective_from = NEW.effective_from
+           AND e.effective_to IS NOT DISTINCT FROM NEW.effective_to;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'A matching durable regulatory activation event is required before a rule can become active.'
                 USING ERRCODE = '23514';
         END IF;
-    END IF;
+
+        SELECT * INTO proposal_row
+          FROM public.regulatory_change_proposals p
+         WHERE p.tenant_id = NEW.tenant_id
+           AND p.id = NEW.change_proposal_id
+           AND p.status = 'APPROVED'
+           AND p.statutory_rule_version_id = NEW.id
+           AND p.approved_by IS NOT NULL
+           AND p.approved_by <> p.proposed_by;
+        IF NOT FOUND
+           OR event_row.proposer_id IS DISTINCT FROM proposal_row.proposed_by
+           OR event_row.compliance_approver_id IS DISTINCT FROM proposal_row.approved_by
+           OR event_row.activated_by IN (proposal_row.proposed_by, proposal_row.approved_by) THEN
+            RAISE EXCEPTION 'Activation actors must match the approved proposal and remain separated from author and compliance approver.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        SELECT * INTO review_row
+          FROM public.regulatory_review_decisions d
+         WHERE d.tenant_id = NEW.tenant_id
+           AND d.proposal_id = NEW.change_proposal_id
+         ORDER BY d.decided_at DESC, d.id DESC
+         LIMIT 1;
+        IF NOT FOUND
+           OR review_row.decision <> 'ACCEPT'
+           OR NOT review_row.source_text_verified
+           OR NOT review_row.applicability_verified
+           OR NOT review_row.impact_mapping_reviewed
+           OR NOT review_row.test_vectors_reviewed
+           OR review_row.reviewer_id IS DISTINCT FROM event_row.professional_reviewer_id
+           OR review_row.reviewer_id IN (proposal_row.proposed_by, proposal_row.approved_by, event_row.activated_by) THEN
+            RAISE EXCEPTION 'Activation requires the latest ACCEPT review and four distinct proposal, reviewer, approver and activator identities.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+              FROM public.statutory_rule_versions existing
+             WHERE existing.tenant_id = NEW.tenant_id
+               AND existing.id <> NEW.id
+               AND existing.jurisdiction_code = NEW.jurisdiction_code
+               AND existing.rule_domain = NEW.rule_domain
+               AND existing.rule_code = NEW.rule_code
+               AND existing.activation_status = 'ACTIVE'
+               AND existing.effective_from <= COALESCE(NEW.effective_to, DATE '9999-12-31')
+               AND (existing.effective_to IS NULL OR existing.effective_to >= NEW.effective_from)
+        ) THEN
+            RAISE EXCEPTION 'An overlapping active statutory rule version already exists for this jurisdiction, domain and rule code; formally supersede it before activation.'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;    END IF;
     RETURN NEW;
 END;
 $$;
