@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -216,8 +218,8 @@ SQL);
         }
 
         $runtime = DB::connection('pgsql');
-        $tenantId = (string) \Illuminate\Support\Str::uuid();
-        $userId = (string) \Illuminate\Support\Str::uuid();
+        $tenantId = (string) Str::uuid();
+        $userId = (string) Str::uuid();
 
         foreach ([
             ['verification_status' => 'UNVERIFIED', 'activation_status' => 'ACTIVE'],
@@ -228,16 +230,16 @@ SQL);
                     $runtime->statement('SET LOCAL ROLE app_runtime');
                     $runtime->selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$tenantId]);
                     $runtime->table('statutory_rule_versions')->insert([
-                        'id' => (string) \Illuminate\Support\Str::uuid(),
+                        'id' => (string) Str::uuid(),
                         'tenant_id' => $tenantId,
                         'jurisdiction_code' => 'ET',
                         'rule_domain' => 'OTHER',
-                        'rule_code' => 'TEST-UNAPPROVED-'.strtoupper(\Illuminate\Support\Str::random(6)),
+                        'rule_code' => 'TEST-UNAPPROVED-'.strtoupper(Str::random(6)),
                         'source_authority' => 'Test Authority',
                         'source_title' => 'Test source title',
                         'source_reference' => 'TEST-SOURCE-REFERENCE',
                         'source_sha256' => str_repeat('a', 64),
-                        'source_document_reference' => (string) \Illuminate\Support\Str::uuid(),
+                        'source_document_reference' => (string) Str::uuid(),
                         'effective_from' => '2026-01-01',
                         'rule_payload' => json_encode(['test' => true], JSON_THROW_ON_ERROR),
                         'verification_status' => $state['verification_status'],
@@ -252,7 +254,7 @@ SQL);
                     ]);
                 });
                 self::fail('The database accepted a statutory rule inserted outside the approved source/review/activation workflow.');
-            } catch (\Illuminate\Database\QueryException $exception) {
+            } catch (QueryException $exception) {
                 self::assertStringContainsString(
                     'statutory rule must be inserted unverified and inactive',
                     strtolower($exception->getMessage()),
@@ -299,5 +301,4 @@ SQL);
             $this->assertTrue((bool) $row->has_tenant_policy, "{$table} must have tenant isolation policy.");
         }
     }
-
 }
