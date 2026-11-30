@@ -612,9 +612,10 @@ CREATE TRIGGER regulatory_change_proposals_transition
 CREATE OR REPLACE FUNCTION public.guard_statutory_rule_activation() RETURNS trigger
 LANGUAGE plpgsql
 AS $$
-DECLARE event_row public.regulatory_rule_activation_events%ROWTYPE;
-DECLARE proposal_row public.regulatory_change_proposals%ROWTYPE;
-DECLARE review_row public.regulatory_review_decisions%ROWTYPE;
+DECLARE
+    event_row public.regulatory_rule_activation_events%ROWTYPE;
+    proposal_row public.regulatory_change_proposals%ROWTYPE;
+    review_row public.regulatory_review_decisions%ROWTYPE;
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.activation_status <> 'INACTIVE'
@@ -627,6 +628,7 @@ BEGIN
         END IF;
         RETURN NEW;
     END IF;
+
     IF OLD.activation_status IN ('ACTIVE','SUSPENDED','SUPERSEDED')
        AND (
           NEW.jurisdiction_code IS DISTINCT FROM OLD.jurisdiction_code
@@ -651,14 +653,15 @@ BEGIN
           OR NEW.professional_approval_reference IS DISTINCT FROM OLD.professional_approval_reference
           OR NEW.activation_sha256 IS DISTINCT FROM OLD.activation_sha256
        ) THEN
-        RAISE EXCEPTION 'An active statutory rule version is immutable; supersede it with a new version.'
+        RAISE EXCEPTION 'An activated statutory rule is immutable; create a new reviewed rule version.'
             USING ERRCODE = '55000';
     END IF;
-    IF OLD.activation_status = 'ACTIVE' AND NEW.activation_status NOT IN ('ACTIVE','SUSPENDED','SUPERSEDED') THEN
-        RAISE EXCEPTION 'An active statutory rule may only remain active, be suspended, or be superseded.'
+
+    IF OLD.activation_status = 'ACTIVE' AND NEW.activation_status <> 'ACTIVE' THEN
+        RAISE EXCEPTION 'Active rule suspension and supersession require a separate lifecycle-event workflow; direct status changes are prohibited.'
             USING ERRCODE = '55000';
     END IF;
-    IF OLD.activation_status = 'SUSPENDED' AND NEW.activation_status NOT IN ('SUSPENDED','SUPERSEDED') THEN
+    IF OLD.activation_status = 'SUSPENDED' AND NEW.activation_status <> 'SUSPENDED' THEN
         RAISE EXCEPTION 'A suspended statutory rule cannot be reactivated; create a new reviewed rule version.'
             USING ERRCODE = '55000';
     END IF;
@@ -666,97 +669,7 @@ BEGIN
         RAISE EXCEPTION 'A superseded statutory rule is terminal; create a new rule version.'
             USING ERRCODE = '55000';
     END IF;
-    IF NEW.verification_status = 'PROFESSIONAL_APPROVED'
-       AND OLD.verification_status <> 'PROFESSIONAL_APPROVED' THEN
-        IF NEW.instrument_version_id IS NULL
-           OR NEW.clause_id IS NULL
-           OR NEW.applicability_profile_id IS NULL
-           OR NEW.change_proposal_id IS NULL
-           OR NEW.verified_by IS NULL
-           OR NEW.verified_at IS NULL
-           OR NEW.professional_approval_reference IS NULL THEN
-            RAISE EXCEPTION 'Professional approval requires complete version, clause, applicability, proposal and reviewer evidence.'
-                USING ERRCODE = '23514';
-        END IF;
-        IF NOT EXISTS (
-            SELECT 1
-              FROM public.regulatory_change_proposals p
-             WHERE p.tenant_id = NEW.tenant_id
-               AND p.id = NEW.change_proposal_id
-               AND p.status = 'APPROVED'
-               AND p.statutory_rule_version_id = NEW.id
-               AND p.approved_by IS NOT NULL
-               AND p.approved_by <> p.proposed_by
-        ) THEN
-            RAISE EXCEPTION 'A statutory rule requires a separately approved regulatory change proposal.'
-                USING ERRCODE = '23514';
-        END IF;
-        IF NOT EXISTS (
-            SELECT 1
-              FROM public.regulatory_review_decisions d
-              JOIN public.regulatory_change_proposals p
-                ON p.tenant_id = d.tenant_id AND p.id = d.proposal_id
-             WHERE d.tenant_id = NEW.tenant_id
-               AND d.proposal_id = NEW.change_proposal_id
-               AND d.decision = 'ACCEPT'
-               AND d.reviewer_id = NEW.verified_by
-               AND d.reviewer_id <> p.proposed_by
-               AND d.source_text_verified
-               AND d.applicability_verified
-               AND d.impact_mapping_reviewed
-               AND d.test_vectors_reviewed
-               AND NOT EXISTS (
-                   SELECT 1
-                     FROM public.regulatory_review_decisions newer
-                    WHERE newer.tenant_id = d.tenant_id
-                      AND newer.proposal_id = d.proposal_id
-                      AND (
-                          newer.decided_at > d.decided_at
-                          OR (newer.decided_at = d.decided_at AND newer.id > d.id)
-                      )
-               )
-        ) THEN
-            RAISE EXCEPTION 'A qualified accepted review decision is required before professional approval.'
-                USING ERRCODE = '23514';
-        END IF;
-        IF NOT EXISTS (
-            SELECT 1
-              FROM public.regulatory_source_verifications v
-             WHERE v.tenant_id = NEW.tenant_id
-               AND v.instrument_version_id = NEW.instrument_version_id
-               AND v.decision = 'VERIFIED'
-               AND v.official_source_confirmed
-               AND v.checksum_confirmed
-               AND v.metadata_complete
-               AND NOT EXISTS (
-                   SELECT 1
-                     FROM public.regulatory_source_verifications newer
-                    WHERE newer.tenant_id = v.tenant_id
-                      AND newer.instrument_version_id = v.instrument_version_id
-                      AND (
-                          newer.verified_at > v.verified_at
-                          OR (newer.verified_at = v.verified_at AND newer.id > v.id)
-                      )
-               )
-        ) THEN
-            RAISE EXCEPTION 'A verified official primary source is required before professional approval.'
-                USING ERRCODE = '23514';
-        END IF;
-        IF NOT EXISTS (
-            SELECT 1
-              FROM public.regulatory_applicability_profiles a
-             WHERE a.tenant_id = NEW.tenant_id
-               AND a.id = NEW.applicability_profile_id
-               AND a.instrument_version_id = NEW.instrument_version_id
-               AND a.clause_id = NEW.clause_id
-               AND a.determination = 'APPLIES'
-               AND a.effective_from <= NEW.effective_from
-               AND (a.effective_to IS NULL OR NEW.effective_to IS NULL OR a.effective_to >= NEW.effective_to)
-        ) THEN
-            RAISE EXCEPTION 'A matching APPLIES applicability profile covering the rule period is required.'
-                USING ERRCODE = '23514';
-        END IF;
-    END IF;
+
     IF NEW.activation_status = 'ACTIVE' AND OLD.activation_status <> 'ACTIVE' THEN
         IF OLD.activation_status <> 'APPROVED_FOR_ACTIVATION' THEN
             RAISE EXCEPTION 'A statutory rule can activate only from APPROVED_FOR_ACTIVATION.'
@@ -819,6 +732,48 @@ BEGIN
                 USING ERRCODE = '23514';
         END IF;
 
+        IF NOT EXISTS (
+            SELECT 1
+              FROM public.regulatory_source_verifications v
+             WHERE v.tenant_id = NEW.tenant_id
+               AND v.instrument_version_id = NEW.instrument_version_id
+               AND v.decision = 'VERIFIED'
+               AND v.official_source_confirmed
+               AND v.checksum_confirmed
+               AND v.metadata_complete
+               AND NOT EXISTS (
+                   SELECT 1
+                     FROM public.regulatory_source_verifications newer
+                    WHERE newer.tenant_id = v.tenant_id
+                      AND newer.instrument_version_id = v.instrument_version_id
+                      AND (
+                          newer.verified_at > v.verified_at
+                          OR (newer.verified_at = v.verified_at AND newer.id > v.id)
+                      )
+               )
+        ) THEN
+            RAISE EXCEPTION 'The latest official source verification must remain VERIFIED at activation time.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF NOT EXISTS (
+            SELECT 1
+              FROM public.regulatory_applicability_profiles a
+             WHERE a.tenant_id = NEW.tenant_id
+               AND a.id = NEW.applicability_profile_id
+               AND a.instrument_version_id = NEW.instrument_version_id
+               AND a.clause_id = NEW.clause_id
+               AND a.determination = 'APPLIES'
+               AND a.effective_from <= NEW.effective_from
+               AND (
+                   (NEW.effective_to IS NOT NULL AND (a.effective_to IS NULL OR a.effective_to >= NEW.effective_to))
+                   OR (NEW.effective_to IS NULL AND a.effective_to IS NULL)
+               )
+        ) THEN
+            RAISE EXCEPTION 'A matching APPLIES applicability profile covering the exact rule period is required.'
+                USING ERRCODE = '23514';
+        END IF;
+
         IF EXISTS (
             SELECT 1
               FROM public.statutory_rule_versions existing
@@ -834,10 +789,12 @@ BEGIN
             RAISE EXCEPTION 'An overlapping active statutory rule version already exists for this jurisdiction, domain and rule code; formally supersede it before activation.'
                 USING ERRCODE = '23514';
         END IF;
-    END IF;    END IF;
+    END IF;
+
     RETURN NEW;
 END;
 $$;
+
 CREATE TRIGGER statutory_rule_activation_guard
     BEFORE INSERT OR UPDATE ON public.statutory_rule_versions
     FOR EACH ROW EXECUTE FUNCTION public.guard_statutory_rule_activation();
