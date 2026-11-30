@@ -8,6 +8,7 @@ use App\Services\ScopedAccessService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ManufacturingController extends Controller
@@ -16,6 +17,79 @@ class ManufacturingController extends Controller
         private readonly ManufacturingExecutionService $manufacturing,
         private readonly TenantContextResolver $tenant
     ) {}
+
+    public function indexRoutes(Request $request): JsonResponse
+    {
+        $this->authorizeRouteRead();
+        $tenantId = $this->tenant->requireTenantId();
+
+        $query = DB::table('process_route_versions as route')
+            ->join('styles as style', function ($join): void {
+                $join->on('style.tenant_id', '=', 'route.tenant_id')
+                    ->on('style.id', '=', 'route.style_id');
+            })
+            ->where('route.tenant_id', $tenantId)
+            ->when($request->query('status'), fn ($builder, $status) => $builder->where('route.status', strtoupper((string) $status)))
+            ->when($request->query('style_id'), fn ($builder, $styleId) => $builder->where('route.style_id', $styleId))
+            ->orderByDesc('route.updated_at')
+            ->select([
+                'route.id', 'route.style_id', 'route.style_revision_no', 'route.version_no',
+                'route.route_code', 'route.route_reason', 'route.status', 'route.effective_from',
+                'route.effective_to', 'route.created_by', 'route.submitted_by', 'route.submitted_at',
+                'route.decided_by', 'route.decided_at', 'route.decision_reason',
+                'route.created_at', 'route.updated_at', 'style.style_code', 'style.name as style_name',
+            ])
+            ->selectSub(
+                DB::table('process_route_steps as step')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('step.tenant_id', 'route.tenant_id')
+                    ->whereColumn('step.route_version_id', 'route.id'),
+                'step_count'
+            );
+
+        return response()->json(['data' => $query->paginate(50)]);
+    }
+
+    public function showRoute(string $routeId): JsonResponse
+    {
+        $this->authorizeRouteRead();
+        $tenantId = $this->tenant->requireTenantId();
+        $route = DB::table('process_route_versions as route')
+            ->join('styles as style', function ($join): void {
+                $join->on('style.tenant_id', '=', 'route.tenant_id')
+                    ->on('style.id', '=', 'route.style_id');
+            })
+            ->where('route.tenant_id', $tenantId)
+            ->where('route.id', $routeId)
+            ->first([
+                'route.*', 'style.style_code', 'style.name as style_name',
+            ]);
+        abort_if($route === null, 404);
+
+        $steps = DB::table('process_route_steps')
+            ->where('tenant_id', $tenantId)
+            ->where('route_version_id', $routeId)
+            ->orderBy('step_no')
+            ->get();
+        foreach ($steps as $step) {
+            $step->condition_expression = is_string($step->condition_expression)
+                ? json_decode($step->condition_expression, true, 512, JSON_THROW_ON_ERROR)
+                : $step->condition_expression;
+        }
+
+        return response()->json(['data' => $route, 'steps' => $steps]);
+    }
+
+    private function authorizeRouteRead(): void
+    {
+        abort_unless(
+            Gate::allows('manufacturing.manage-routes')
+                || Gate::allows('manufacturing.submit-route')
+                || Gate::allows('manufacturing.approve-route'),
+            403,
+            'The current user cannot read manufacturing route governance records.'
+        );
+    }
 
     public function storeRoute(Request $request): JsonResponse
     {
