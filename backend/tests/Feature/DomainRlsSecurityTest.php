@@ -177,4 +177,88 @@ SQL);
             self::assertFalse((bool) $privileges->{$column}, "app_runtime has an unexpected update/delete privilege: {$column}.");
         }
     }
+
+    public function test_regulatory_runtime_mutations_are_column_scoped(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL privilege verification requires PostgreSQL.');
+        }
+
+        $roles = DB::select("SELECT 1 FROM pg_roles WHERE rolname = 'app_runtime'");
+        if ($roles === []) {
+            $this->markTestSkipped('The app_runtime role is provisioned by the PostgreSQL CI environment.');
+        }
+
+        $privileges = DB::connection('pgsql')->selectOne(<<<'SQL'
+SELECT
+    has_table_privilege('app_runtime', 'public.regulatory_change_proposals', 'UPDATE') AS proposal_table_update,
+    has_table_privilege('app_runtime', 'public.regulatory_change_proposals', 'DELETE') AS proposal_delete,
+    has_column_privilege('app_runtime', 'public.regulatory_change_proposals', 'status', 'UPDATE') AS proposal_status_update,
+    has_column_privilege('app_runtime', 'public.regulatory_change_proposals', 'title', 'UPDATE') AS proposal_title_update,
+    has_table_privilege('app_runtime', 'public.statutory_rule_versions', 'UPDATE') AS statutory_table_update,
+    has_column_privilege('app_runtime', 'public.statutory_rule_versions', 'activation_status', 'UPDATE') AS statutory_activation_update,
+    has_column_privilege('app_runtime', 'public.statutory_rule_versions', 'source_title', 'UPDATE') AS statutory_source_title_update
+SQL);
+
+        self::assertFalse((bool) $privileges->proposal_table_update, 'Proposal content must not have table-wide UPDATE permission.');
+        self::assertFalse((bool) $privileges->proposal_delete, 'Proposal records must not be deleted by the runtime role.');
+        self::assertTrue((bool) $privileges->proposal_status_update, 'The runtime role must be able to perform approved proposal state transitions.');
+        self::assertFalse((bool) $privileges->proposal_title_update, 'Submitted proposal content must remain immutable.');
+        self::assertFalse((bool) $privileges->statutory_table_update, 'Statutory source and rule content must not have table-wide UPDATE permission.');
+        self::assertTrue((bool) $privileges->statutory_activation_update, 'The activation workflow must be able to request an audited activation transition.');
+        self::assertFalse((bool) $privileges->statutory_source_title_update, 'Statutory source provenance must not be editable by runtime users.');
+    }
+
+    public function test_statutory_rule_cannot_be_inserted_already_approved_or_active(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('The statutory activation guard requires PostgreSQL.');
+        }
+
+        $runtime = DB::connection('pgsql');
+        $tenantId = (string) \Illuminate\Support\Str::uuid();
+        $userId = (string) \Illuminate\Support\Str::uuid();
+
+        foreach ([
+            ['verification_status' => 'UNVERIFIED', 'activation_status' => 'ACTIVE'],
+            ['verification_status' => 'PROFESSIONAL_APPROVED', 'activation_status' => 'INACTIVE'],
+        ] as $state) {
+            try {
+                $runtime->transaction(function () use ($runtime, $tenantId, $userId, $state): void {
+                    $runtime->statement('SET LOCAL ROLE app_runtime');
+                    $runtime->selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$tenantId]);
+                    $runtime->table('statutory_rule_versions')->insert([
+                        'id' => (string) \Illuminate\Support\Str::uuid(),
+                        'tenant_id' => $tenantId,
+                        'jurisdiction_code' => 'ET',
+                        'rule_domain' => 'OTHER',
+                        'rule_code' => 'TEST-UNAPPROVED-'.strtoupper(\Illuminate\Support\Str::random(6)),
+                        'source_authority' => 'Test Authority',
+                        'source_title' => 'Test source title',
+                        'source_reference' => 'TEST-SOURCE-REFERENCE',
+                        'source_sha256' => str_repeat('a', 64),
+                        'source_document_reference' => (string) \Illuminate\Support\Str::uuid(),
+                        'effective_from' => '2026-01-01',
+                        'rule_payload' => json_encode(['test' => true], JSON_THROW_ON_ERROR),
+                        'verification_status' => $state['verification_status'],
+                        'verified_by' => null,
+                        'verified_at' => null,
+                        'professional_approval_reference' => null,
+                        'created_by' => $userId,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'activation_status' => $state['activation_status'],
+                        'activation_sha256' => null,
+                    ]);
+                });
+                self::fail('The database accepted a statutory rule inserted outside the approved source/review/activation workflow.');
+            } catch (\Illuminate\Database\QueryException $exception) {
+                self::assertStringContainsString(
+                    'statutory rule must be inserted unverified and inactive',
+                    strtolower($exception->getMessage()),
+                );
+            }
+        }
+    }
+
 }
