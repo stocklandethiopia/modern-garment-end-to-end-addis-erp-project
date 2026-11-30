@@ -337,7 +337,7 @@
                 <div>
                   <strong>{{ decision.decision.replaceAll('_', ' ') }}</strong>
                   <p>{{ decision.reason }}</p>
-                  <small>{{ decision.stage }} · version {{ record.data.current_version }} · {{ decision.decided_at | date:'d MMM y, HH:mm' }}</small>
+                  <small>{{ decision.stage }} · version {{ decision.initiative_version }} · {{ decision.decided_at | date:'d MMM y, HH:mm' }}</small>
                 </div>
                 @if (decision.review_date) {
                   <span class="confidence-chip">Review {{ decision.review_date | date:'d MMM y' }}</span>

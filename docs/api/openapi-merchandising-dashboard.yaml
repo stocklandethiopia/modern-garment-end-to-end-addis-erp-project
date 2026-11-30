@@ -41,6 +41,81 @@ paths:
           description: Authenticated actor lacks ERP access or selected tenant membership.
         '422':
           description: Tenant selection header is missing or invalid.
+  /api/v1/product/initiatives/{initiativeId}/revisions:
+    post:
+      operationId: createInitiativeRevision
+      summary: Create a new immutable version of a draft initiative
+      description: >
+        The initiative owner or tenant administrator may revise a DRAFT initiative.
+        The caller supplies the version they loaded; stale requests return 409.
+        The server appends a version snapshot and updates the current initiative atomically.
+        Initiative code and type remain fixed. Content cannot be edited after screening.
+      security:
+        - sanctumBearer: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: initiativeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, change_reason]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                change_reason: { type: string, minLength: 10, maxLength: 500 }
+                sponsor_entity_id: { type: [string, 'null'], format: uuid }
+                title: { type: string, maxLength: 200 }
+                problem_statement: { type: string, minLength: 10, maxLength: 10000 }
+                objective: { type: string, minLength: 5, maxLength: 10000 }
+                target_market: { type: string, maxLength: 160 }
+                target_consumer: { type: [string, 'null'], maxLength: 160 }
+                expected_benefit: { type: [string, 'null'], maxLength: 5000 }
+      responses:
+        '200':
+          description: New immutable initiative version recorded.
+        '403': { description: Initiative owner or tenant administrator required. }
+        '404': { description: Initiative is not in the selected tenant. }
+        '409': { description: Expected version is stale. }
+        '422': { description: Initiative is not a draft or the revision is invalid. }
+  /api/v1/product/initiatives/{initiativeId}/reopen:
+    post:
+      operationId: reopenInitiative
+      summary: Reopen a parked or rejected initiative as a new draft version
+      description: >
+        The initiative owner or a tenant administrator different from the
+        latest park/rejection decision maker may request reopening. The new
+        version and REOPEN decision are appended atomically; historical decisions
+        are never rewritten. Reopening does not constitute initiative approval.
+      security:
+        - sanctumBearer: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: initiativeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, reason]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                reason: { type: string, minLength: 10, maxLength: 5000 }
+      responses:
+        '200':
+          description: A new draft version and immutable REOPEN decision were recorded.
+        '403': { description: Owner/admin scope or independent maker-checker requirement denied. }
+        '404': { description: Initiative is not in the selected tenant. }
+        '409': { description: Expected version is stale. }
+        '422': { description: Initiative is not parked/rejected or the latest decision does not match its state. }
   /api/v1/product/evidence-policies:
     get:
       operationId: listEvidencePolicies

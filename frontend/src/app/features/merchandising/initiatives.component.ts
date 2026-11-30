@@ -58,6 +58,26 @@ export class InitiativesComponent {
       && creatorId !== currentUserId;
   });
 
+  readonly canRevise = computed(() => {
+    const record = this.detail()?.data;
+    const role = this.session.activeTenant()?.membership_role;
+    const currentUserId = this.session.user()?.id;
+    return !!record && !!currentUserId
+      && (record.owner_user_id === currentUserId || role === 'OWNER' || role === 'ADMIN');
+  });
+
+  readonly canReopen = computed(() => {
+    const detail = this.detail();
+    if (!detail || !this.canRevise()) return false;
+    const status = detail.data.status;
+    const lastDecision = detail.decisions[0];
+    return (status === 'PARKED' || status === 'REJECTED')
+      && !!lastDecision
+      && ((status === 'PARKED' && lastDecision.decision === 'PARK')
+        || (status === 'REJECTED' && lastDecision.decision === 'REJECT'))
+      && lastDecision.decided_by !== this.session.user()?.id;
+  });
+
   readonly selectedStatus = computed(() => this.detail()?.data.status ?? null);
 
   readonly decisionOptions = computed(() => {
@@ -148,6 +168,48 @@ export class InitiativesComponent {
       validators: [Validators.maxLength(5000)],
     }),
     review_date: new FormControl('', { nonNullable: true }),
+  });
+
+  readonly showRevisionForm = signal(false);
+  readonly showReopenForm = signal(false);
+
+  readonly revisionForm = new FormGroup({
+    change_reason: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(10), Validators.maxLength(500)],
+    }),
+    sponsor_entity_id: new FormControl('', { nonNullable: true }),
+    title: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(200)],
+    }),
+    problem_statement: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(10), Validators.maxLength(10000)],
+    }),
+    objective: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(5), Validators.maxLength(10000)],
+    }),
+    target_market: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(160)],
+    }),
+    target_consumer: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(160)],
+    }),
+    expected_benefit: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(5000)],
+    }),
+  });
+
+  readonly reopenForm = new FormGroup({
+    reason: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(10), Validators.maxLength(5000)],
+    }),
   });
 
   private readonly tenantReloadEffect = effect(() => {
@@ -257,6 +319,18 @@ export class InitiativesComponent {
         this.decisionForm.patchValue({
           decision: response.data.status === 'SCREENING' ? 'APPROVE_RESEARCH' : 'APPROVE',
         });
+        this.revisionForm.patchValue({
+          change_reason: '',
+          sponsor_entity_id: response.data.sponsor_entity_id ?? '',
+          title: response.data.title,
+          problem_statement: response.data.problem_statement,
+          objective: response.data.objective,
+          target_market: response.data.target_market,
+          target_consumer: response.data.target_consumer ?? '',
+          expected_benefit: response.data.expected_benefit ?? '',
+        });
+        this.showRevisionForm.set(false);
+        this.showReopenForm.set(false);
       },
       error: (error: HttpErrorResponse) => {
         if (
@@ -398,6 +472,49 @@ export class InitiativesComponent {
     );
   }
 
+  recordRevision(): void {
+    const selected = this.detail()?.data;
+    if (!selected || !this.canRevise() || selected.status !== 'DRAFT' || this.revisionForm.invalid || this.saving()) {
+      this.revisionForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.revisionForm.getRawValue();
+    this.showRevisionForm.set(false);
+    this.runCommand(
+      () => this.api.reviseInitiative(selected.id, {
+        expected_version: selected.current_version,
+        change_reason: value.change_reason.trim(),
+        sponsor_entity_id: value.sponsor_entity_id || null,
+        title: value.title.trim(),
+        problem_statement: value.problem_statement.trim(),
+        objective: value.objective.trim(),
+        target_market: value.target_market.trim(),
+        target_consumer: value.target_consumer.trim() || null,
+        expected_benefit: value.expected_benefit.trim() || null,
+      }),
+      'Initiative revision saved as a new immutable version.',
+    );
+  }
+
+  reopenInitiative(): void {
+    const selected = this.detail()?.data;
+    if (!selected || !this.canReopen() || this.reopenForm.invalid || this.saving()) {
+      this.reopenForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.reopenForm.getRawValue();
+    this.showReopenForm.set(false);
+    this.runCommand(
+      () => this.api.reopenInitiative(selected.id, {
+        expected_version: selected.current_version,
+        reason: value.reason.trim(),
+      }),
+      'Initiative reopened as a new draft version. The prior decision remains in the audit trail.',
+    );
+  }
+
   private runCommand(
     request: () => ReturnType<MerchandisingService['submitInitiative']>,
     successMessage: string,
@@ -422,10 +539,12 @@ export class InitiativesComponent {
         if (this.session.activeTenant()?.id !== tenantId || this.selectedId() !== selectedId) return;
         this.saving.set(false);
         this.errorMessage.set(error.status === 403
-          ? 'This decision requires tenant owner/admin approval.'
-          : error.status === 422
-            ? error.error?.message || 'The initiative cannot take this action in its current state.'
-            : 'The initiative action could not be completed.');
+          ? 'This action requires the initiative owner or an independent tenant approver.'
+          : error.status === 409
+            ? 'The initiative changed in another session. Refresh it and review the latest version before retrying.'
+            : error.status === 422
+              ? error.error?.message || 'The initiative cannot take this action in its current state.'
+              : 'The initiative action could not be completed.');
       },
     });
   }

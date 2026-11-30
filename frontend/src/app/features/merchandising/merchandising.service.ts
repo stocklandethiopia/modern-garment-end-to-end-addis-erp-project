@@ -64,12 +64,31 @@ export interface InitiativeDecisionInput {
 
 export interface InitiativeDecision {
   id: string;
+  initiative_version: number;
   stage: string;
   decision: string;
   reason: string;
   actions: string[] | string;
   review_date: string | null;
+  decided_by: string;
   decided_at: string;
+}
+
+export interface InitiativeRevisionInput {
+  expected_version: number;
+  change_reason: string;
+  sponsor_entity_id: string | null;
+  title: string;
+  problem_statement: string;
+  objective: string;
+  target_market: string;
+  target_consumer: string | null;
+  expected_benefit: string | null;
+}
+
+export interface InitiativeReopenInput {
+  expected_version: number;
+  reason: string;
 }
 
 export interface InitiativeVersion {
@@ -231,6 +250,26 @@ export class MerchandisingService {
   decideInitiative(id: string, input: InitiativeDecisionInput): Observable<ResourceResponse<Initiative>> {
     return this.http.post<ResourceResponse<Initiative>>(
       '/api/v1/product/initiatives/' + encodeURIComponent(id) + '/decisions',
+      input,
+    );
+  }
+
+  reviseInitiative(
+    id: string,
+    input: InitiativeRevisionInput,
+  ): Observable<ResourceResponse<Initiative> & { version: number }> {
+    return this.http.post<ResourceResponse<Initiative> & { version: number }>(
+      '/api/v1/product/initiatives/' + encodeURIComponent(id) + '/revisions',
+      input,
+    );
+  }
+
+  reopenInitiative(
+    id: string,
+    input: InitiativeReopenInput,
+  ): Observable<ResourceResponse<Initiative> & { version: number }> {
+    return this.http.post<ResourceResponse<Initiative> & { version: number }>(
+      '/api/v1/product/initiatives/' + encodeURIComponent(id) + '/reopen',
       input,
     );
   }
