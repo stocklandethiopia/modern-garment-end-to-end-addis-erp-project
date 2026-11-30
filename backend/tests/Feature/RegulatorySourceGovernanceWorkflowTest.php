@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Finance\FinanceControlService;
 use App\Services\Integration\DocumentIntegrationService;
 use App\Services\Localization\RegulatorySourceGovernanceService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -263,8 +264,14 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             $service = app(RegulatorySourceGovernanceService::class);
             $version = $this->captureSyntheticSource($service);
 
-            $this->verifySyntheticSource($service, $version->id, $this->actors[1], 'VERIFIED');
-            $this->verifySyntheticSource($service, $version->id, $this->actors[2], 'NEEDS_REVIEW');
+            // Equal wall-clock timestamps must still have a deterministic append order.
+            Carbon::setTestNow('2026-11-30 12:00:00 UTC');
+            try {
+                $this->verifySyntheticSource($service, $version->id, $this->actors[1], 'VERIFIED');
+                $this->verifySyntheticSource($service, $version->id, $this->actors[2], 'NEEDS_REVIEW');
+            } finally {
+                Carbon::setTestNow();
+            }
 
             try {
                 $service->recordClause($this->tenantId, $this->actors[3], $version->id, [
@@ -278,13 +285,19 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 self::assertArrayHasKey('source_verification', $exception->errors());
             }
 
+            $verifications = DB::table('regulatory_source_verifications')
+                ->where('tenant_id', $this->tenantId)
+                ->where('instrument_version_id', $version->id)
+                ->orderBy('verification_sequence')
+                ->get();
+
+            self::assertSame(2, $verifications->count());
             self::assertSame(
-                2,
-                DB::table('regulatory_source_verifications')
-                    ->where('tenant_id', $this->tenantId)
-                    ->where('instrument_version_id', $version->id)
-                    ->count(),
+                [1, 2],
+                $verifications->pluck('verification_sequence')->map(static fn ($value): int => (int) $value)->all(),
             );
+            self::assertSame('NEEDS_REVIEW', $verifications->last()->decision);
+            self::assertSame($verifications->first()->verified_at, $verifications->last()->verified_at);
             self::assertSame(
                 0,
                 DB::table('regulatory_clauses')
