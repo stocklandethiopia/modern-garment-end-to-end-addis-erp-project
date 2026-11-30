@@ -6,7 +6,6 @@ namespace App\Services\Localization;
 
 use App\Services\Integration\DocumentIntegrationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -313,19 +312,18 @@ class RegulatorySourceGovernanceService
                 throw ValidationException::withMessages(['decision' => 'A source can be verified only after official-source, checksum and metadata checks all pass.']);
             }
 
-            $latestVerifiedAt = DB::table('regulatory_source_verifications')
+            $latestVerificationSequence = DB::table('regulatory_source_verifications')
                 ->where('tenant_id', $tenantId)
                 ->where('instrument_version_id', $versionId)
-                ->max('verified_at');
+                ->max('verification_sequence');
+            $verificationSequence = ((int) $latestVerificationSequence) + 1;
             $now = now();
-            if ($latestVerifiedAt !== null && $now->lessThanOrEqualTo(Carbon::parse($latestVerifiedAt))) {
-                $now = Carbon::parse($latestVerifiedAt)->addMicrosecond();
-            }
             $id = (string) Str::uuid();
             DB::table('regulatory_source_verifications')->insert([
                 'id' => $id,
                 'tenant_id' => $tenantId,
                 'instrument_version_id' => $versionId,
+                'verification_sequence' => $verificationSequence,
                 'decision' => $data['decision'],
                 'official_source_confirmed' => (bool) $data['official_source_confirmed'],
                 'checksum_confirmed' => (bool) $data['checksum_confirmed'],
@@ -985,8 +983,7 @@ class RegulatorySourceGovernanceService
         $verification = DB::table('regulatory_source_verifications')
             ->where('tenant_id', $tenantId)
             ->where('instrument_version_id', $versionId)
-            ->orderByDesc('verified_at')
-            ->orderByDesc('id')
+            ->orderByDesc('verification_sequence')
             ->first();
         if ($verification === null
             || $verification->decision !== 'VERIFIED'
