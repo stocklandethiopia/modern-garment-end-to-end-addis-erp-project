@@ -523,14 +523,17 @@ class RegulatorySourceGovernanceService
             $review = DB::table('regulatory_review_decisions')
                 ->where('tenant_id', $tenantId)
                 ->where('proposal_id', $proposalId)
-                ->where('decision', 'ACCEPT')
-                ->where('source_text_verified', true)
-                ->where('applicability_verified', true)
-                ->where('impact_mapping_reviewed', true)
-                ->where('test_vectors_reviewed', true)
                 ->orderByDesc('decided_at')
+                ->orderByDesc('id')
                 ->first();
-            if ($review === null || (string) $review->reviewer_id === $actorId || (string) $review->reviewer_id === (string) $proposal->proposed_by) {
+            if ($review === null
+                || $review->decision !== 'ACCEPT'
+                || ! $review->source_text_verified
+                || ! $review->applicability_verified
+                || ! $review->impact_mapping_reviewed
+                || ! $review->test_vectors_reviewed
+                || (string) $review->reviewer_id === $actorId
+                || (string) $review->reviewer_id === (string) $proposal->proposed_by) {
                 throw ValidationException::withMessages(['professional_review' => 'A qualified accepted review from an independent professional is required before compliance approval.']);
             }
             $version = $this->find('regulatory_instrument_versions', $tenantId, $proposal->instrument_version_id);
@@ -614,19 +617,28 @@ class RegulatorySourceGovernanceService
                 throw ValidationException::withMessages(['rule' => 'The rule must carry an independent professional review and a compliance approval before activation.']);
             }
             $review = DB::table('regulatory_review_decisions')->where('tenant_id', $tenantId)->where('proposal_id', $proposalId)
-                ->where('decision', 'ACCEPT')->orderByDesc('decided_at')->first();
-            if ($review === null) {
-                throw ValidationException::withMessages(['review' => 'The accepted professional review decision is missing.']);
+                ->orderByDesc('decided_at')->orderByDesc('id')->first();
+            if ($review === null || $review->decision !== 'ACCEPT'
+                || ! $review->source_text_verified || ! $review->applicability_verified
+                || ! $review->impact_mapping_reviewed || ! $review->test_vectors_reviewed) {
+                throw ValidationException::withMessages(['review' => 'The latest qualified professional review decision must be ACCEPT with all source, applicability, impact and test-vector checks.']);
             }
             $actors = [(string) $proposal->proposed_by, (string) $review->reviewer_id, (string) $proposal->approved_by, $actorId];
             if (count(array_unique($actors)) !== 4) {
                 throw ValidationException::withMessages(['activation' => 'Proposal author, professional reviewer, compliance approver and statutory activator must be four distinct actors.']);
             }
-            $this->assertSourceVerified($tenantId, $rule->instrument_version_id);
+            $sourceVerification = $this->assertSourceVerified($tenantId, $rule->instrument_version_id);
             $profile = $this->find('regulatory_applicability_profiles', $tenantId, $rule->applicability_profile_id);
-            if ($profile->determination !== 'APPLIES') {
-                throw ValidationException::withMessages(['applicability' => 'A rule cannot activate without an APPLIES determination.']);
+            $clause = $this->find('regulatory_clauses', $tenantId, $rule->clause_id);
+            if ($profile->determination !== 'APPLIES'
+                || (string) $profile->instrument_version_id !== (string) $rule->instrument_version_id
+                || (string) $profile->clause_id !== (string) $rule->clause_id
+                || (string) $clause->instrument_version_id !== (string) $rule->instrument_version_id) {
+                throw ValidationException::withMessages(['applicability' => 'A rule cannot activate without a matching APPLIES profile and exact source clause.']);
             }
+            $rulePayload = is_string($rule->rule_payload)
+                ? json_decode($rule->rule_payload, true, 512, JSON_THROW_ON_ERROR)
+                : (array) $rule->rule_payload;
 
             $activationPayload = [
                 'tenant_id' => $tenantId,
@@ -639,6 +651,17 @@ class RegulatorySourceGovernanceService
                 'applicability_profile_id' => (string) $rule->applicability_profile_id,
                 'effective_from' => (string) $rule->effective_from,
                 'effective_to' => $rule->effective_to,
+                'rule_payload_sha256' => hash('sha256', $this->canonicalJson($rulePayload)),
+                'clause_excerpt_sha256' => strtolower((string) $clause->excerpt_sha256),
+                'applicability_basis_sha256' => strtolower((string) $profile->basis_sha256),
+                'source_verification_id' => (string) $sourceVerification->id,
+                'source_verified_by' => (string) $sourceVerification->verified_by,
+                'source_verified_at' => (string) $sourceVerification->verified_at,
+                'proposer_id' => (string) $proposal->proposed_by,
+                'professional_reviewer_id' => (string) $review->reviewer_id,
+                'compliance_approver_id' => (string) $proposal->approved_by,
+                'activated_by' => $actorId,
+                'activation_reason' => trim($reason),
             ];
             $activationHash = hash('sha256', $this->canonicalJson($activationPayload));
             $now = now();

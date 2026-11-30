@@ -695,6 +695,16 @@ BEGIN
                AND d.applicability_verified
                AND d.impact_mapping_reviewed
                AND d.test_vectors_reviewed
+               AND NOT EXISTS (
+                   SELECT 1
+                     FROM public.regulatory_review_decisions newer
+                    WHERE newer.tenant_id = d.tenant_id
+                      AND newer.proposal_id = d.proposal_id
+                      AND (
+                          newer.decided_at > d.decided_at
+                          OR (newer.decided_at = d.decided_at AND newer.id > d.id)
+                      )
+               )
         ) THEN
             RAISE EXCEPTION 'A qualified accepted review decision is required before professional approval.'
                 USING ERRCODE = '23514';
@@ -766,7 +776,78 @@ CREATE TRIGGER statutory_rule_activation_guard
     BEFORE INSERT OR UPDATE ON public.statutory_rule_versions
     FOR EACH ROW EXECUTE FUNCTION public.guard_statutory_rule_activation();
 
-DO $$
+CREATE OR REPLACE FUNCTION public.guard_regulatory_obligation_occurrence_transition() RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'Regulatory obligation occurrences are audited; do not delete them.'
+            USING ERRCODE = '55000';
+    END IF;
+
+    IF TG_OP = 'UPDATE' THEN
+        IF OLD.tenant_id IS DISTINCT FROM NEW.tenant_id
+           OR OLD.obligation_id IS DISTINCT FROM NEW.obligation_id
+           OR OLD.period_key IS DISTINCT FROM NEW.period_key
+           OR OLD.due_date IS DISTINCT FROM NEW.due_date
+           OR OLD.recorded_by IS DISTINCT FROM NEW.recorded_by
+           OR OLD.created_at IS DISTINCT FROM NEW.created_at THEN
+            RAISE EXCEPTION 'Regulatory occurrence identity and period are immutable.'
+                USING ERRCODE = '55000';
+        END IF;
+        IF OLD.status NOT IN ('OPEN','OVERDUE') THEN
+            RAISE EXCEPTION 'A terminal regulatory occurrence cannot be changed.'
+                USING ERRCODE = '55000';
+        END IF;
+        IF OLD.status = 'OPEN' AND NEW.status NOT IN ('OPEN','OVERDUE','SUBMITTED','COMPLETED','WAIVED') THEN
+            RAISE EXCEPTION 'Invalid regulatory occurrence transition from OPEN to %.', NEW.status
+                USING ERRCODE = '23514';
+        END IF;
+        IF OLD.status = 'OVERDUE' AND NEW.status NOT IN ('OVERDUE','SUBMITTED','COMPLETED','WAIVED') THEN
+            RAISE EXCEPTION 'Invalid regulatory occurrence transition from OVERDUE to %.', NEW.status
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    IF NEW.status IN ('OPEN','OVERDUE') THEN
+        IF NEW.completed_at IS NOT NULL
+           OR NEW.evidence_document_reference IS NOT NULL
+           OR NEW.submission_reference IS NOT NULL
+           OR NEW.waiver_reason IS NOT NULL THEN
+            RAISE EXCEPTION 'An open or overdue occurrence cannot carry completion, submission or waiver evidence.'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF NEW.status IN ('SUBMITTED','COMPLETED') THEN
+        IF NEW.completed_at IS NULL
+           OR NEW.evidence_document_reference IS NULL
+           OR NEW.submission_reference IS NULL THEN
+            RAISE EXCEPTION 'A submitted or completed occurrence requires stored evidence, submission reference and completion timestamp.'
+                USING ERRCODE = '23514';
+        END IF;
+        IF NEW.waiver_reason IS NOT NULL THEN
+            RAISE EXCEPTION 'A submitted or completed occurrence cannot carry a waiver reason.'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF NEW.status = 'WAIVED' THEN
+        IF NEW.completed_at IS NULL
+           OR NEW.waiver_reason IS NULL
+           OR length(btrim(NEW.waiver_reason)) < 10 THEN
+            RAISE EXCEPTION 'A waived occurrence requires a timestamp and documented waiver reason.'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSE
+        RAISE EXCEPTION 'Unsupported regulatory occurrence state %.', NEW.status
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$;
+CREATE TRIGGER regulatory_obligation_occurrences_transition
+    BEFORE INSERT OR UPDATE OR DELETE ON public.regulatory_obligation_occurrences
+    FOR EACH ROW EXECUTE FUNCTION public.guard_regulatory_obligation_occurrence_transition();
+
+DO $
 DECLARE t text;
 BEGIN
     FOREACH t IN ARRAY ARRAY[
