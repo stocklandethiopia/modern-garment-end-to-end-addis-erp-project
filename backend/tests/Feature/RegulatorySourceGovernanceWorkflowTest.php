@@ -357,9 +357,19 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 ],
             );
 
+            $ruleSet = json_decode((string) $draft->statutory_rule_set, true, 512, JSON_THROW_ON_ERROR);
+            $profileEntityIds = array_map(
+                fn (array $rule): mixed => DB::table('regulatory_applicability_profiles')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('id', $rule['applicability_profile_id'])
+                    ->value('legal_entity_id'),
+                $ruleSet,
+            );
+
             return [
                 'draft' => $draft,
-                'rule_set' => json_decode((string) $draft->statutory_rule_set, true, 512, JSON_THROW_ON_ERROR),
+                'rule_set' => $ruleSet,
+                'profile_entity_ids' => $profileEntityIds,
             ];
         });
 
@@ -372,11 +382,8 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             self::assertSame('ACTIVE', $rule['activation_status']);
             self::assertSame('PROFESSIONAL_APPROVED', $rule['verification_status']);
             self::assertSame(64, strlen($rule['activation_sha256']));
-            self::assertSame($this->legalEntityId, DB::table('regulatory_applicability_profiles')
-                ->where('tenant_id', $this->tenantId)
-                ->where('id', $rule['applicability_profile_id'])
-                ->value('legal_entity_id'));
         }
+        self::assertSame([$this->legalEntityId, $this->legalEntityId], $state['profile_entity_ids']);
 
         self::assertSame(0, DB::table('payroll_run_lines')
             ->where('tenant_id', $this->tenantId)
