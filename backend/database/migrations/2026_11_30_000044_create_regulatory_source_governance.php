@@ -614,18 +614,41 @@ LANGUAGE plpgsql
 AS $$
 DECLARE event_exists boolean;
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.activation_status <> 'INACTIVE' THEN
+            RAISE EXCEPTION 'A statutory rule must be inserted inactive; activation requires a separate approved activation event.'
+                USING ERRCODE = '23514';
+        END IF;
+        RETURN NEW;
+    END IF;
     IF OLD.activation_status = 'ACTIVE'
        AND (
-          NEW.rule_payload IS DISTINCT FROM OLD.rule_payload
+          NEW.jurisdiction_code IS DISTINCT FROM OLD.jurisdiction_code
+          OR NEW.rule_domain IS DISTINCT FROM OLD.rule_domain
+          OR NEW.rule_code IS DISTINCT FROM OLD.rule_code
+          OR NEW.source_authority IS DISTINCT FROM OLD.source_authority
+          OR NEW.source_title IS DISTINCT FROM OLD.source_title
+          OR NEW.source_reference IS DISTINCT FROM OLD.source_reference
           OR NEW.source_sha256 IS DISTINCT FROM OLD.source_sha256
           OR NEW.source_document_reference IS DISTINCT FROM OLD.source_document_reference
+          OR NEW.publication_date IS DISTINCT FROM OLD.publication_date
+          OR NEW.effective_from IS DISTINCT FROM OLD.effective_from
+          OR NEW.effective_to IS DISTINCT FROM OLD.effective_to
+          OR NEW.rule_payload IS DISTINCT FROM OLD.rule_payload
           OR NEW.instrument_version_id IS DISTINCT FROM OLD.instrument_version_id
           OR NEW.clause_id IS DISTINCT FROM OLD.clause_id
           OR NEW.applicability_profile_id IS DISTINCT FROM OLD.applicability_profile_id
           OR NEW.change_proposal_id IS DISTINCT FROM OLD.change_proposal_id
-          OR NEW.effective_from IS DISTINCT FROM OLD.effective_from
+          OR NEW.verification_status IS DISTINCT FROM OLD.verification_status
+          OR NEW.verified_by IS DISTINCT FROM OLD.verified_by
+          OR NEW.verified_at IS DISTINCT FROM OLD.verified_at
+          OR NEW.professional_approval_reference IS DISTINCT FROM OLD.professional_approval_reference
        ) THEN
         RAISE EXCEPTION 'An active statutory rule version is immutable; supersede it with a new version.'
+            USING ERRCODE = '55000';
+    END IF;
+    IF OLD.activation_status = 'ACTIVE' AND NEW.activation_status NOT IN ('ACTIVE','SUSPENDED','SUPERSEDED') THEN
+        RAISE EXCEPTION 'An active statutory rule may only remain active, be suspended, or be superseded.'
             USING ERRCODE = '55000';
     END IF;
     IF NEW.activation_status = 'ACTIVE' AND OLD.activation_status <> 'ACTIVE' THEN
@@ -653,7 +676,7 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER statutory_rule_activation_guard
-    BEFORE UPDATE ON public.statutory_rule_versions
+    BEFORE INSERT OR UPDATE ON public.statutory_rule_versions
     FOR EACH ROW EXECUTE FUNCTION public.guard_statutory_rule_activation();
 
 DO $$
@@ -686,7 +709,7 @@ GRANT SELECT, INSERT ON TABLE public.regulatory_instrument_versions,
     public.regulatory_instrument_relationships, public.regulatory_applicability_profiles,
     public.regulatory_proposal_impacts, public.regulatory_review_decisions,
     public.regulatory_rule_activation_events, public.regulatory_transaction_rule_snapshots TO app_runtime;
-GRANT SELECT, INSERT, UPDATE ON TABLE public.regulatory_change_proposals TO app_runtime;
+GRANT SELECT, INSERT ON TABLE public.regulatory_change_proposals TO app_runtime;
 GRANT UPDATE (status, submitted_at, approved_by, approved_at, professional_approval_reference, statutory_rule_version_id, updated_at)
     ON TABLE public.regulatory_change_proposals TO app_runtime;
 GRANT SELECT, INSERT ON TABLE public.regulatory_obligations TO app_runtime;
