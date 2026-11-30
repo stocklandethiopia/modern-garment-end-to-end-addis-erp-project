@@ -39,9 +39,11 @@ Exact checks: ERP CI [#46488209032](https://github.com/stocklandethiopia/modern-
 **Branch:** `work/wp04-cap032-initiative-market-evidence-2026-11-30`  
 **Base:** `f008939d147a77947b13806d3b312613755cc8e6`  
 **Initial implementation commit:** `c5522c6f71d1e14592a8d7d32546a8d54ff5a2e2`  
-**Corrected commit:** `68a556b8cbdec9c7163fc29246d15d7d812aa19a`
+**Style correction commit:** `68a556b8cbdec9c7163fc29246d15d7d812aa19a`  
+**Migration verifier correction commits:** `fb7fedddba5143757ed163856bf77dab4e14010e`, `cbd443f49286001d0f279f9f4e957db9ce374a91`  
+**Latest code correction:** `22d1364f351aa9be85b61b769744bfee17b411b6`
 
-Scope owner: existing `PROD-WP04-001), R3 `INI-004` revision/reopen sub-scenario.
+Scope owner: existing `PROD-WP04-001`, R3 `INI-004` revision/reopen sub-scenario.
 
 Candidate behavior:
 - Version-checked draft revision appends a new immutable snapshot and audit event.
@@ -49,7 +51,7 @@ Candidate behavior:
 - PARKED/REJECTED reopening requires the latest state-matching decision and an actor distinct from the decision maker; it appends a new version and REOPEN decision before returning to DRAFT.
 - Database trigger/grants protect version sequencing/snapshot matching; Angular UI, OpenAPI and regression tests are included.
 
-The first exact-head run on `c5522c6...` passed migration static integrity, Angular tests/build, WP-00 and WP-01 checks, but Pint caught two formatting issues and stopped backend tests. Both are corrected at `68a556...`; only exact-head reruns on that corrected SHA count. INI-004 acceptance remains NOT_VERIFIED for all later prototype, range review, launch, hold, redesign and retirement phases. WP-04 remains in progress and no PROD-WP04 task is marked complete by this partial CAP.
+The first exact-head run on `c5522c6...` passed migration static integrity, Angular tests/build, WP-00 and WP-01 checks, but Pint caught two formatting issues and stopped backend tests. Both were corrected at `68a556...`. The PostgreSQL 18 upgrade verifier was then updated to include migration 000044, expect 12 ordered migrations and assert 000044 as the final migration. The exact-head run at `0f5da52...` passed the upgrade rehearsal and Angular/WP-00/WP-01 checks, but failed two backend reopen tests because `reopen()` requested `FOR UPDATE` on append-only `initiative_decisions`; `app_runtime` correctly lacks UPDATE privilege. Corrective commit `22d1364...` removes that child-table lock (the parent initiative row is locked by both decision writers and reopen) and adds a privilege-boundary regression test. No migration privilege was widened. Fresh PR checks must run on this latest SHA before this CAP can be considered verified. INI-004 acceptance remains NOT_VERIFIED for all later prototype, range review, launch, hold, redesign and retirement phases. WP-04 remains in progress and no PROD-WP04 task is marked complete by this partial CAP.
 
 ## CAP-033 — R3 CRM party-master ownership crosswalk
 
@@ -71,4 +73,4 @@ Continue with remaining approved `PROD-WP04-001/002` lifecycle/evidence gaps, th
 - ERP backend/combined WP Laravel tests: 168 tests / 1,882 assertions; **2 failures**. Both reopened-PARKED/REJECTED scenarios failed because the new controller requested `FOR UPDATE` on `initiative_decisions`, where `app_runtime` intentionally has SELECT/INSERT but no UPDATE/DELETE.
 - Root cause: child decision row lock violated the append-only least-privilege contract. Decision writers (`decide`) already lock the same parent `initiatives` row; `reopen` locks that parent too. That shared parent lock serializes decision append and reopening, making a child row lock unnecessary.
 - Corrective commit: `22d1364f351aa9be85b61b769744bfee17b411b6`. Removed `FOR UPDATE` from the last-decision read; added a code comment and a PostgreSQL privilege regression asserting SELECT/INSERT allowed and UPDATE/DELETE denied.
-- **Disposition:** corrected candidate, exact-head ERP CI/combined WP verification still required at SHA `22d1364...`. No acceptance state is upgraded until the rerun passes.
+- **Disposition:** corrected candidate at `22d1364f351aa9be85b61b769744bfee17b411b6`. GitHub Actions did not start a new PR-triggered run for this SHA after the connector-created ref update; the prior PASS/FAIL runs belong to older SHAs and cannot be reused. The CI workflows support `workflow_dispatch`, but the connected GitHub action interface in this session does not expose workflow dispatch. Trigger exact-head ERP CI, migration static integrity and combined WP verification from GitHub Actions or via a normal Git push, then record their run IDs. No acceptance state is upgraded until those exact-head checks pass.
