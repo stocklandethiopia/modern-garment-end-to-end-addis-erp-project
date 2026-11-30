@@ -443,7 +443,7 @@
                 <div>
                   <strong>{{ decision.decision.replaceAll('_', ' ') }}</strong>
                   <p>{{ decision.reason }}</p>
-                  <small>{{ decision.stage }} · version {{ record.data.current_version }} · {{ decision.decided_at | date:'d MMM y, HH:mm' }}</small>
+                  <small>{{ decision.stage }} · version {{ decision.initiative_version }} · {{ decision.decided_at | date:'d MMM y, HH:mm' }}</small>
                 </div>
                 @if (decision.review_date) {
                   <span class="confidence-chip">Review {{ decision.review_date | date:'d MMM y' }}</span>
@@ -466,6 +466,78 @@
               <span>{{ version.change_reason }}</span>
               <small>{{ version.created_at | date:'d MMM y, HH:mm' }}</small>
             </div>
+          }
+
+          <div class="initiative-version-actions">
+            <span>Current revision: v{{ record.data.current_version }}</span>
+            @if (canRevise() && record.data.status === 'DRAFT') {
+              <button type="button" class="secondary-button" (click)="showRevisionForm.set(!showRevisionForm())">
+                {{ showRevisionForm() ? 'Close revision' : 'Revise draft' }}
+              </button>
+            }
+            @if (canReopen()) {
+              <button type="button" class="secondary-button" (click)="showReopenForm.set(!showReopenForm())">
+                {{ showReopenForm() ? 'Close reopening' : 'Request reopening' }}
+              </button>
+            }
+          </div>
+
+          @if (showRevisionForm()) {
+            <form class="revision-form" [formGroup]="revisionForm" (ngSubmit)="recordRevision()">
+              <h3>Create a new immutable draft version</h3>
+              <p>Only the initiative owner or tenant administrator can revise a draft. Earlier versions and decisions are retained.</p>
+              <div class="field">
+                <label for="revision-reason">Change reason</label>
+                <input id="revision-reason" formControlName="change_reason" maxlength="500" required>
+              </div>
+              <div class="field">
+                <label for="revision-sponsor">Sponsor legal entity ID (optional)</label>
+                <input id="revision-sponsor" formControlName="sponsor_entity_id" maxlength="36" placeholder="UUID from the tenant legal-entity register">
+              </div>
+              <div class="field">
+                <label for="revision-title">Initiative title</label>
+                <input id="revision-title" formControlName="title" maxlength="200" required>
+              </div>
+              <div class="field">
+                <label for="revision-problem">Problem / opportunity</label>
+                <textarea id="revision-problem" formControlName="problem_statement" rows="3" maxlength="10000" required></textarea>
+              </div>
+              <div class="field">
+                <label for="revision-objective">Objective</label>
+                <textarea id="revision-objective" formControlName="objective" rows="3" maxlength="10000" required></textarea>
+              </div>
+              <div class="field">
+                <label for="revision-market">Target market</label>
+                <input id="revision-market" formControlName="target_market" maxlength="160" required>
+              </div>
+              <div class="field">
+                <label for="revision-consumer">Target consumer (optional)</label>
+                <input id="revision-consumer" formControlName="target_consumer" maxlength="160">
+              </div>
+              <div class="field">
+                <label for="revision-benefit">Expected benefit (optional)</label>
+                <textarea id="revision-benefit" formControlName="expected_benefit" rows="2" maxlength="5000"></textarea>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="secondary-button" (click)="showRevisionForm.set(false)">Cancel</button>
+                <button type="submit" class="primary-button" [disabled]="revisionForm.invalid || saving()">Save new version</button>
+              </div>
+            </form>
+          }
+
+          @if (showReopenForm()) {
+            <form class="revision-form" [formGroup]="reopenForm" (ngSubmit)="reopenInitiative()">
+              <h3>Request independent reopening</h3>
+              <p>The actor who made the latest park/rejection decision cannot reopen it. Reopening creates a new draft version; it does not approve the initiative.</p>
+              <div class="field">
+                <label for="reopen-reason">Reason and new evidence context</label>
+                <textarea id="reopen-reason" formControlName="reason" rows="3" maxlength="5000" required></textarea>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="secondary-button" (click)="showReopenForm.set(false)">Cancel</button>
+                <button type="submit" class="primary-button" [disabled]="reopenForm.invalid || saving()">Reopen as draft</button>
+              </div>
+            </form>
           }
         </div>
       } @else {
