@@ -101,6 +101,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/product/initiatives', [InitiativeController::class, 'index']);
         Route::post('/product/initiatives', [InitiativeController::class, 'store']);
         Route::get('/product/initiatives/{initiativeId}', [InitiativeController::class, 'show']);
+        Route::post('/product/initiatives/{initiativeId}/reopen', [InitiativeController::class, 'reopen']);
+        Route::post('/product/initiatives/{initiativeId}/revisions', [InitiativeController::class, 'revise']);
         Route::post('/product/initiatives/{initiativeId}/submit', [InitiativeController::class, 'submit']);
         Route::post('/product/initiatives/{initiativeId}/advance-to-assessment', [InitiativeController::class, 'advanceToAssessment']);
         Route::post('/product/initiatives/{initiativeId}/decisions', [InitiativeController::class, 'decide']);
