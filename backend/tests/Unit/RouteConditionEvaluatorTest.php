@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use App\Services\Manufacturing\RouteConditionEvaluator;
 use Illuminate\Validation\ValidationException;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class RouteConditionEvaluatorTest extends TestCase
 {
