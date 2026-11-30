@@ -98,7 +98,14 @@ class AgentGovernanceService
             return false;
         }
 
-        return $this->canonicalizeJsonValue($storedValue) === $this->canonicalizeJsonValue($expectedValue);
+        try {
+            $storedCanonical = json_encode($this->canonicalizeJsonValue($storedValue), JSON_THROW_ON_ERROR);
+            $expectedCanonical = json_encode($this->canonicalizeJsonValue($expectedValue), JSON_THROW_ON_ERROR);
+        } catch (\\JsonException) {
+            return false;
+        }
+
+        return $storedCanonical === $expectedCanonical;
     }
 
     /**
