@@ -26,6 +26,7 @@ Inventory every applicable federal/regional authority, source instrument, articl
 
 - Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
 - Current package disposition: PR #44 remains open/draft/unmerged at head 27a3760ab35e3489973ec8d2e8ecf43e8b8577c9. Candidate exact-head tests passed, but WP-01 predecessor completion and qualified legal review/activation are not established; no statutory rule is active by this PR.
-- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Functional application/source baseline audited for this reconciliation (before the WP-00 documentation synchronization): `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Current canonical delivery head after PR #49: `f008939d147a77947b13806d3b312613755cc8e6` on `delivery/autonomous-wp-01-16`.
 - Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
 - The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
