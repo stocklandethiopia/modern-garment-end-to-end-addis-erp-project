@@ -647,6 +647,7 @@ BEGIN
           OR NEW.verified_by IS DISTINCT FROM OLD.verified_by
           OR NEW.verified_at IS DISTINCT FROM OLD.verified_at
           OR NEW.professional_approval_reference IS DISTINCT FROM OLD.professional_approval_reference
+          OR NEW.activation_sha256 IS DISTINCT FROM OLD.activation_sha256
        ) THEN
         RAISE EXCEPTION 'An active statutory rule version is immutable; supersede it with a new version.'
             USING ERRCODE = '55000';
@@ -707,6 +708,16 @@ BEGIN
                AND v.official_source_confirmed
                AND v.checksum_confirmed
                AND v.metadata_complete
+               AND NOT EXISTS (
+                   SELECT 1
+                     FROM public.regulatory_source_verifications newer
+                    WHERE newer.tenant_id = v.tenant_id
+                      AND newer.instrument_version_id = v.instrument_version_id
+                      AND (
+                          newer.verified_at > v.verified_at
+                          OR (newer.verified_at = v.verified_at AND newer.id > v.id)
+                      )
+               )
         ) THEN
             RAISE EXCEPTION 'A verified official primary source is required before professional approval.'
                 USING ERRCODE = '23514';

@@ -798,14 +798,15 @@ class RegulatorySourceGovernanceService
         $verification = DB::table('regulatory_source_verifications')
             ->where('tenant_id', $tenantId)
             ->where('instrument_version_id', $versionId)
-            ->where('decision', 'VERIFIED')
-            ->where('official_source_confirmed', true)
-            ->where('checksum_confirmed', true)
-            ->where('metadata_complete', true)
             ->orderByDesc('verified_at')
+            ->orderByDesc('id')
             ->first();
-        if ($verification === null) {
-            throw ValidationException::withMessages(['source_verification' => 'A qualified verified official source is required before clause, applicability or proposal actions.']);
+        if ($verification === null
+            || $verification->decision !== 'VERIFIED'
+            || ! $verification->official_source_confirmed
+            || ! $verification->checksum_confirmed
+            || ! $verification->metadata_complete) {
+            throw ValidationException::withMessages(['source_verification' => 'The latest source verification must confirm the official source, checksum and complete metadata. A later review or rejection supersedes an earlier verification.']);
         }
         return $verification;
     }
