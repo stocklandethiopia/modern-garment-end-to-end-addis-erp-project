@@ -1,7 +1,7 @@
 # Governance decision, assumption, risk and exception register
 
 **Register ID:** GARE-WP00-2026-11-28  
-**Version:** 1.1  
+**Version:** 1.2  
 **Record date:** 28 November 2026  
 **Canonical baseline:** `delivery/autonomous-wp-01-16` at `0a12c85cbfdc6a18c1bf1b67bf0e543e513b4374`  
 **Execution authority:** WP-00 owner acceptance and autonomous sequential execution authorization recorded on 22 November 2026; standing amendments recorded in the governance agreement  
@@ -137,9 +137,9 @@ A PR may be internally engineering-accepted without routine owner acceptance whe
 | Source | Exact evidence |
 |---|---|
 | Governance / delegation | `docs/agent/project-governance-agreement.md`, blob SHA `b91b7ef666602551f96f1311a1136c0c269953b4` |
-| Product/build plan | `docs/work-packages/production-execution-plan-wp00-wp16.md`, blob SHA `c886b3dcb4bbb5e4bc5a66f7fe73ac050bf89507` |
+| Product/build plan | `docs/work-packages/production-execution-plan-wp00-wp16.md`, blob SHA `af7e9762c8524fae6eb4c1b7811e7e4f7fd1add2` |
 | Platform architecture | `docs/architecture/platform-standard.md`, blob SHA `b1e4b49d97fbc48c4053d369314d5dca8e981a0a` |
-| Technology and agent platform | `docs/architecture/enterprise-technology-and-agent-platform-standard.md`, blob SHA `d73223dc6da9438cf686793ee056fd1a52b953f5` |
+| Technology and agent platform | `docs/architecture/enterprise-technology-and-agent-platform-standard.md`, blob SHA `c3728de10d99d26a307e50f95a4fa2d8244552af` |
 | Code quality | `docs/engineering/code-quality.md`, blob SHA `56d48713f20e6dbd6bbb9bf3405a075d6b534356` |
 | SaaS security | `docs/security/saas-security.md`, blob SHA `305a0c34738e20607868e760cdcd976847af9781` |
 | Deployment baseline | `docs/engineering/development-deployment.md`, blob SHA `c77af400eb1022696c654d6e30601eaa05882757` |
