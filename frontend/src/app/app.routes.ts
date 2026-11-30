@@ -14,6 +14,7 @@ import { RangePlanningComponent } from './features/merchandising/range-planning.
 import { ProductDevelopmentComponent } from './features/product-development/product-development.component';
 import { TechnicalProductDevelopmentComponent } from './features/product-development/technical-product-development.component';
 import { SampleFitComponent } from './features/product-development/sample-fit.component';
+import { ManufacturingRoutesComponent } from './features/manufacturing/manufacturing-routes.component';
 import { PlatformOperatorsComponent } from './features/platform/platform-operators.component';
 import { PlatformTenantsComponent } from './features/platform/platform-tenants.component';
 
@@ -34,5 +35,6 @@ export const routes: Routes = [
   { path: 'product/technical-development', component: TechnicalProductDevelopmentComponent, title: 'Measurement & pattern engineering · Modern Garment ERP' },
   { path: 'product/sample-fit', component: SampleFitComponent, title: 'Sample room & fit review · Modern Garment ERP' },
   { path: 'product/planning-workbench', component: PlanningWorkbenchComponent, title: 'Demand & commercial planning · Modern Garment ERP' },
+  { path: 'manufacturing/routes', component: ManufacturingRoutesComponent, title: 'Manufacturing route governance · Modern Garment ERP' },
   { path: '**', redirectTo: '' },
 ];
