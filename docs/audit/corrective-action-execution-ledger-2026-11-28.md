@@ -1,8 +1,8 @@
 # Corrective Action Execution Ledger — WP-00–WP-16
 
-**Record date:** 30 November 2026  
+**Record date:** 1 December 2026  
 **Historical record date:** 28 November 2026  
-**Control item:** CAP-001–CAP-031 — sequenced corrective-action execution ledger  
+**Control item:** CAP-001–CAP-036 — sequenced corrective-action execution ledger  
 **Active WP-16 branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`; PR #43 to canonical delivery, tested at `0611af9fa205cc62e3703f55e68233433efec848`.  
 **Active WP-01 workstream:** CAP-004; its candidate register and method traces are integrated by PR #40 at `044f788bb02445845038a2ee654fc1d0db29acd8`.  
 **Canonical delivery:** `delivery/autonomous-wp-01-16` at `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`. PR #39 is closed/merged.  
@@ -334,3 +334,16 @@ Acceptance boundary: CAP-031 covers this conditional-approval sub-workflow only.
 ### Disposition
 
 The CAP-031 conditional-approval sub-workflow is **verified for integration** on the exact candidate SHA. PR #53 still requires merge into canonical delivery and post-merge destination verification. The GitHub integration does not expose a release/tag-creation action in this session, so no GitHub Release is claimed here. WP-04 remains IN PROGRESS; full INI-004 and the remaining CRM, market-feedback, range/assortment, forecast/OTB/pricing and initiative-to-sale journeys remain open. CAP-014 is unchanged.
+
+
+## 1 December 2026 — CAP-036 WP-02 statutory-source governance
+
+- **Base:** canonical delivery at `5dca0c86885bef33c8dd6348daee0dbf816026a0`.
+- **Branch:** `work/wp02-cap036-regulatory-source-governance-2026-12-01`.
+- **Scope:** partial engineering implementation for existing PROD-WP02-001/002/003/008; no task or WP IDs added.
+- **Migration conflict resolved:** old PR #44 used migration 000044, but 000044 is now the immutable WP-04 conditional-approval migration merged by PR #53. CAP-036 preserves that history and uses `2026_12_01_000045_create_regulatory_source_governance.php`.
+- **Implemented candidate:** fourteen tenant-scoped regulatory source/governance tables; tenant composite keys; forced RLS; least-privilege grants; append-only source/clause/review/activation/transaction evidence; guarded proposal/obligation transitions; source verification ordering through transaction advisory locks; eight distinct actors for statutory activation; exact source/clause/applicability/review/proposal hash binding; payroll active-rule provenance and immutable per-run-line snapshots.
+- **R3 mapping:** REG-001→PROD-WP02-001; REG-002→PROD-WP02-002; REG-003→PROD-WP02-008; REG-004→PROD-WP02-008; REG-005→PROD-WP02-003. Method-trace and disposition evidence now states the mappings and downstream WP-07/WP-13/WP-14 dependencies.
+- **Acceptance boundary:** REG-001–005 remain NOT_VERIFIED; their canonical source implementation status remains not_started until branch integration and each exact acceptance scenario passes. No source document, legal instrument, rate, threshold or applicability has been declared verified; no statutory rule is active.
+- **Pending verification:** final exact-head ERP CI, combined WP-00–WP-16, migration-static, PostgreSQL 18 13-migration upgrade from 000032, restricted-role/forced-RLS/schema catalog, 000045 rollback/reapply, backend tests and candidate artifacts.
+- **Remaining:** legal-source Angular/review workbench; actual official authority/source-byte inventory; Ethiopia calendar/locale; full tax/employment/pension/customs/FX/privacy/HSE/environment/product legal packs; change monitoring; per-task operational runbooks/restore and independent qualified local review.

@@ -80,3 +80,21 @@ The exact non-forced list is emitted in `summary.tables_without_forced_rls` and 
 These are **observed non-RLS tables, not blanket approved exemptions**. The three identity/authentication tables are global in the current application model and are resolved before or outside some tenant-scoped requests; the dedicated register records the controls still needing assessment. Tenant-owned business tables must continue to have both RLS enabled and forced. The integration test requires this exact four-table list so a new unprotected table fails until the exception register and tests are deliberately reviewed.
 
 The catalog is from an isolated CI database migrated at the exact pull-request merge candidate. It is not a live/production database snapshot.
+
+
+## Expected PostgreSQL 18 inventory after current delivery plus CAP-036 (candidate; verification pending)
+
+The canonical delivery base for CAP-036 already contains 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 foreign-key relationships and 136 forced-RLS tables. The WP-02 candidate contributes fourteen regulatory tables. The inventory also preserves the two WP-04 conditional-approval tables already merged in migration 000044.
+
+| Measure | Expected candidate result |
+|---|---:|
+| Tables | 154 |
+| Columns | 2,252 |
+| Constraints | 3,083 |
+| Indexes | 594 |
+| Foreign-key relationships | 553 |
+| Tables with RLS enabled | 150 |
+| Tables with RLS forced | 150 |
+| Tables without forced RLS | 4 |
+
+**Evidence boundary:** these values are the expected arithmetic contract formed from the observed 140-table delivery baseline plus the previously tested 14-table regulatory schema candidate. They are not yet an observed PostgreSQL catalog at the CAP-036 branch head. The exact CI schema catalog and `verify-postgresql-table-inventory.php` result will replace/confirm them after PostgreSQL 18 migration and catalog export. The four existing global/framework exceptions remain exactly `migrations`, `users`, `password_reset_tokens` and `personal_access_tokens`; none of the new regulatory tables is an exception.

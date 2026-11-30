@@ -481,3 +481,18 @@ The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2
 - The static gate is additive to PostgreSQL 18 execution, restricted-role, forced-RLS, schema-export and backend test gates; it does not replace them.
 - PR #1 remains dirty because the `QualityInspectionReviewStateTest.php` path differs across the branches and main adds a separate malformed 000038 migration. The migration's applied state in any target database is unverified; investigate before branch-history reconciliation.
 - CAP-004 PR #40 is merged at `044f788bb02445845038a2ee654fc1d0db29acd8`. Its 128-row candidate register is NOT_VERIFIED discovery evidence. The next implementation wave starts in WP-02, then follows the fixed WP sequence.
+
+
+## WP-02 — statutory source governance candidate (CAP-036, 1 December 2026)
+
+| Concern | Canonical candidate path | Responsibility / evidence boundary |
+|---|---|---|
+| Regulatory schema and guards | `backend/database/migrations/2026_12_01_000045_create_regulatory_source_governance.php` | Fourteen tenant-scoped authority, instrument/version, verification, clause, applicability, proposal/impact/review/activation, obligation and transaction-snapshot tables; composite tenant FKs, forced RLS, scoped runtime grants and immutable/transition triggers. Migration 000044 remains the previously merged WP-04 conditional-approval migration. |
+| Regulatory domain service | `backend/app/Services/Localization/RegulatorySourceGovernanceService.php` | Registers authorities/instruments/versions; verifies stored source checksum/official-domain metadata; records clauses/relationships/applicability; manages proposals, review, approval, activation and obligations. |
+| Regulatory API | `backend/app/Http/Controllers/Localization/RegulatorySourceGovernanceController.php`; `backend/routes/domain-api.php` | Validated commands and tenant-scoped read endpoints guarded by dedicated regulatory abilities. |
+| Role/capability controls | `backend/app/Services/Authorization/DomainCapabilityAuthorizer.php`; `backend/app/Providers/AppServiceProvider.php`; `backend/app/Http/Controllers/Enterprise/TenantDomainRoleAssignmentController.php` | Compliance role/capability allowlist and action-specific authority checks. |
+| Payroll rule consumer | `backend/app/Services/Finance/FinanceControlService.php` | Uses only source-verified, applicable, approved/activated rule versions; binds activation/source/applicability provenance to a payroll draft line and stores an immutable transaction rule snapshot. |
+| Verification | `backend/tests/Feature/RegulatorySourceGovernanceWorkflowTest.php`; `DomainRlsSecurityTest.php`; `PayrollRunLineIntegrityTest.php` | PostgreSQL source-verification ordering, eight-actor separation, tenant RLS/grants, and same-entity/period payroll provenance checks. |
+| Upgrade / inventory | `scripts/verify-postgresql-upgrade.sh`; `scripts/verify-postgresql-table-inventory.php`; `docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv` | Rehearses 13 migrations from canonical 000032 through 000045 and verifies 154 expected tenant-aware tables; rollback/reapply of 000045 is included. Observed catalog values await exact-head CI. |
+
+This is a WP-02 engineering candidate, not accepted legal content. No statutory instrument is inserted or activated; qualified local review and the complete WP-02 task handovers remain outstanding.
