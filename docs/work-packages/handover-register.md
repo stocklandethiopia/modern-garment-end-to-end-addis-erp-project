@@ -1,3 +1,20 @@
+# Current active engineering checkpoint — 1 December 2026
+
+**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `5dca0c86885bef33c8dd6348daee0dbf816026a0`.  
+**Active CAP:** CAP-035 — WP-04 market-insight observation-time integrity.  
+**Work branch:** `work/wp04-cap035-observation-time-integrity-2026-12-01`.  
+**GitHub intake:** [Issue #56](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/56).
+
+- The active branch is a clean work branch from the verified current delivery head; no working commit is made directly on delivery or main.
+- CAP-035 is a bounded slice of `PROD-WP04-002`: future-dated market observations are rejected so freshness rules cannot count future timestamps as current evidence. A PostgreSQL feature regression verifies 422 and no persistence.
+- The full `PROD-WP04-002` task remains open: source rights, independent evidence validation, source verification and feedback from sell-through/returns/fit/quality are not completed by this fix.
+- WP-04's other approved tasks remain open until their complete acceptance criteria are evidenced.
+- PR #54 remains a separate draft candidate (head `97c03bc0dc510b5e20a6ddd7dc99aafe31dc3e76`) containing CAP-032 revision/reopening plus CAP-034 conditional approval. Its exact-head ERP CI, combined WP and migration-static checks passed, but integration remains held for the fixed WP-02/WP-03 predecessor sequence. It is not merged or a WP-04 package acceptance.
+- PR #52 is closed unmerged as superseded by PR #54; do not continue work on its old branch or migration 000044 candidate.
+- All changes under CAP-035 must update this handover, WP-04 source map, application code map and the linked audit receipt in the same PR. Exact-SHA ERP CI, combined WP verification and migration static checks must pass before an integration decision.
+
+---
+
 # Delivery Handover Register — WP-00 to WP-16
 
 ## Current authoritative snapshot — 30 November 2026 (supersedes earlier snapshots below)

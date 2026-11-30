@@ -1,0 +1,132 @@
+openapi: 3.1.0
+info:
+  title: Modern Garment ERP — Market Insight and Source API
+  version: 1.0.0
+  description: >
+    Tenant-scoped market insight capture and source provenance contract.
+    Observation timestamps are facts supplied by an authorized analyst or
+    trusted ingestion adapter and must not be later than server time.
+servers:
+  - url: /
+security:
+  - sanctumBearer: []
+paths:
+  /api/v1/product/insight-sources:
+    get:
+      operationId: listInsightSources
+      summary: List source records for the selected tenant
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200': { description: Paginated tenant source register. }
+        '401': { description: Authentication required. }
+        '403': { description: Tenant access denied. }
+    post:
+      operationId: createInsightSource
+      summary: Register an immutable market-research source
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InsightSourceInput' }
+      responses:
+        '201': { description: Source registered with provenance and permitted-use basis. }
+        '422': { description: Input validation failed. }
+  /api/v1/product/market-insights:
+    get:
+      operationId: listMarketInsights
+      summary: List tenant market observations
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - name: initiative_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: insight_type
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Paginated tenant observations with linked source metadata. }
+        '401': { description: Authentication required. }
+        '403': { description: Tenant access denied. }
+    post:
+      operationId: createMarketInsight
+      summary: Capture a source-linked market observation
+      description: >
+        observed_at is the time the event or observation occurred, not the
+        ingestion time. It must be less than or equal to server time. A future
+        timestamp is rejected with HTTP 422 so it cannot satisfy a freshness
+        rule. When source_system/source_event_id are used, both are required
+        and the same event ID cannot be reused with a different payload.
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarketInsightInput' }
+      responses:
+        '201': { description: New immutable market observation captured. }
+        '200': { description: Identical source-event retry deduplicated to the original observation. }
+        '409': { description: Existing source event ID was replayed with a different payload. }
+        '422': { description: Validation failed, including future observed_at. }
+components:
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      scheme: bearer
+  parameters:
+    TenantId:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      description: Tenant UUID selected for the authenticated membership.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    InsightSourceInput:
+      type: object
+      required: [source_type, source_name, capture_method, permitted_use_basis]
+      properties:
+        source_type:
+          type: string
+          enum: [STORE_OBSERVATION, CUSTOMER_FEEDBACK, WHOLESALE_REQUEST, ECOMMERCE_ANALYTICS, SURVEY, COMPETITOR_RESEARCH, EXTERNAL_BENCHMARK, INTERNAL_SYSTEM, SUPPLIER_SIGNAL, PRODUCTION_CAPABILITY, OTHER]
+        source_name: { type: string, maxLength: 200 }
+        source_reference: { type: [string, 'null'], maxLength: 1000 }
+        capture_method: { type: string, maxLength: 80 }
+        geography: { type: [string, 'null'], maxLength: 160 }
+        reliability_score: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        permitted_use_basis: { type: string, minLength: 3, maxLength: 200 }
+        limitations: { type: [string, 'null'], maxLength: 5000 }
+    MarketInsightInput:
+      type: object
+      required: [source_id, insight_type, title, summary, observed_at, privacy_basis]
+      properties:
+        source_id: { type: string, format: uuid }
+        initiative_id: { type: [string, 'null'], format: uuid }
+        insight_type:
+          type: string
+          enum: [OBSERVED_FACT, SURVEY_RESULT, QUALITATIVE_EVIDENCE, EXTERNAL_BENCHMARK, HYPOTHESIS, FORECAST_SIGNAL, CUSTOMER_REQUEST, FIT_OR_QUALITY_FEEDBACK, SUPPLY_OR_CAPACITY_SIGNAL]
+        title: { type: string, maxLength: 200 }
+        summary: { type: string, minLength: 5, maxLength: 10000 }
+        observed_at:
+          type: string
+          format: date-time
+          description: Must be less than or equal to server time; future observations are rejected with HTTP 422.
+        geography: { type: [string, 'null'], maxLength: 160 }
+        target_segment: { type: [string, 'null'], maxLength: 160 }
+        channel_code: { type: [string, 'null'], maxLength: 60 }
+        category_code: { type: [string, 'null'], maxLength: 80 }
+        metric_name: { type: [string, 'null'], maxLength: 120 }
+        metric_value_numeric: { type: [number, 'null'] }
+        metric_value_text: { type: [string, 'null'], maxLength: 300 }
+        metric_unit: { type: [string, 'null'], maxLength: 40 }
+        sample_size: { type: [integer, 'null'], minimum: 0 }
+        denominator: { type: [integer, 'null'], minimum: 0 }
+        confidence: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        limitations: { type: [string, 'null'], maxLength: 5000 }
+        privacy_basis: { type: string, minLength: 3, maxLength: 200 }
+        source_system: { type: [string, 'null'], minLength: 2, maxLength: 80 }
+        source_event_id: { type: [string, 'null'], minLength: 1, maxLength: 160 }

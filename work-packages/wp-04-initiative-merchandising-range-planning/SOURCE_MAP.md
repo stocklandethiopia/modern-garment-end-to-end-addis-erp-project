@@ -46,3 +46,19 @@ Acceptance boundary: this CAP does not complete all of INI-004, the rest of WP-0
 - Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
 - Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
 - The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
+
+
+## CAP-035 — market-insight observation-time integrity
+
+**Intake:** [GitHub issue #56](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/56).  
+**Task:** `PROD-WP04-002` — bounded corrective slice only; task remains PARTIAL.  
+**R3 linkage:** `INI-001` source-backed market-signal intake; full AT-INI-001 remains `NOT_VERIFIED`.  
+**Base:** canonical delivery `5dca0c86885bef33c8dd6348daee0dbf816026a0`.
+
+**Finding:** the market-insight API previously accepted any parseable `observed_at` date, including a future timestamp. The evidence-sufficiency evaluator applies maximum-age lower bounds; without a future-date rejection, a future observation could appear fresh enough to satisfy a configured evidence rule.
+
+**Correction:** reject `observed_at > server now` at the API boundary. Valid historical/current observations retain the existing tenant/source, confidence, geography, sample/denominator, privacy-basis, idempotency and append-only controls.
+
+**Canonical paths:** `backend/app/Http/Controllers/Merchandising/MarketInsightController.php`; PostgreSQL feature regression in `backend/tests/Feature/InitiativeWorkflowTest.php`; standalone source/API contract `docs/api/openapi-market-insights.yaml`; CAP receipt `docs/audit/CAP-035-WP04-market-insight-observation-time-integrity-2026-12-01.md`.
+
+**Acceptance boundary:** this closes only the future-date defect. Market-source rights validation, independent evidence validation, source verification, sell-through/returns/fit/quality feedback ingestion and the remaining `PROD-WP04-002` workflow are still outstanding. No R3 acceptance or WP-04 task is marked complete.

@@ -792,6 +792,42 @@ class InitiativeWorkflowTest extends TestCase
         $this->assertFalse($versionPrivileges->can_delete_account_terms);
     }
 
+    public function test_market_insight_rejects_future_observation_timestamps(): void
+    {
+        $source = $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/insight-sources', [
+                'source_type' => 'STORE_OBSERVATION',
+                'source_name' => 'Future observation validation source',
+                'capture_method' => 'STRUCTURED_STORE_OBSERVATION',
+                'permitted_use_basis' => 'Aggregated internal merchandising research',
+            ])
+            ->assertCreated();
+
+        $title = 'Future-dated market observation must be rejected';
+
+        $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights', [
+                'source_id' => $source->json('data.id'),
+                'initiative_id' => null,
+                'insight_type' => 'OBSERVED_FACT',
+                'title' => $title,
+                'summary' => 'A future-dated observation must not be stored or counted as fresh evidence.',
+                'observed_at' => now()->addMinutes(10)->toIso8601String(),
+                'privacy_basis' => 'Aggregated research with no personal consumer identifiers.',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('observed_at');
+
+        $this->assertSame(
+            0,
+            DB::connection('pgsql_test_admin')
+                ->table('market_insights')
+                ->where('tenant_id', $this->tenantId)
+                ->where('title', $title)
+                ->count(),
+        );
+    }
+
     public function test_insight_source_provenance_is_append_only(): void
     {
         $response = $this->withHeader('X-Tenant-Id', $this->tenantId)
