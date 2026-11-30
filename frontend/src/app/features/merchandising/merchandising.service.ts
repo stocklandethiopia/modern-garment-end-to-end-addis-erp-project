@@ -72,6 +72,47 @@ export interface InitiativeDecision {
   decided_at: string;
 }
 
+export type InitiativeConditionStatus = 'OPEN' | 'SUBMITTED' | 'RETURNED' | 'VERIFIED';
+
+export interface InitiativeConditionEvent {
+  id: string;
+  event_key: string;
+  event_type: 'CREATED' | 'EVIDENCE_SUBMITTED' | 'RETURNED' | 'VERIFIED';
+  actor_user_id: string;
+  details: Record<string, unknown> | string;
+  occurred_at: string;
+}
+
+export interface InitiativeCondition {
+  id: string;
+  condition_no: number;
+  condition_text: string;
+  status: InitiativeConditionStatus;
+  owner_user_id: string;
+  conditional_approver_id: string;
+  due_date: string;
+  submitted_by: string | null;
+  submitted_at: string | null;
+  evidence_reference: string | null;
+  evidence_summary: string | null;
+  submission_reason: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_reason: string | null;
+  events: InitiativeConditionEvent[];
+}
+
+export interface InitiativeConditionEvidenceInput {
+  evidence_reference: string;
+  evidence_summary: string;
+  submission_reason: string;
+}
+
+export interface InitiativeConditionDecisionInput {
+  decision: 'VERIFY' | 'RETURN';
+  reason: string;
+}
+
 export interface InitiativeVersion {
   id: string;
   version_no: number;
@@ -85,6 +126,7 @@ export interface InitiativeDetailResponse {
   versions: InitiativeVersion[];
   decisions: InitiativeDecision[];
   insights: MarketInsight[];
+  conditions?: InitiativeCondition[];
 }
 
 export type InsightSourceType =
@@ -231,6 +273,30 @@ export class MerchandisingService {
   decideInitiative(id: string, input: InitiativeDecisionInput): Observable<ResourceResponse<Initiative>> {
     return this.http.post<ResourceResponse<Initiative>>(
       '/api/v1/product/initiatives/' + encodeURIComponent(id) + '/decisions',
+      input,
+    );
+  }
+
+  submitConditionEvidence(
+    initiativeId: string,
+    conditionId: string,
+    input: InitiativeConditionEvidenceInput,
+  ): Observable<ResourceResponse<InitiativeCondition>> {
+    return this.http.post<ResourceResponse<InitiativeCondition>>(
+      '/api/v1/product/initiatives/' + encodeURIComponent(initiativeId)
+        + '/conditions/' + encodeURIComponent(conditionId) + '/evidence',
+      input,
+    );
+  }
+
+  decideCondition(
+    initiativeId: string,
+    conditionId: string,
+    input: InitiativeConditionDecisionInput,
+  ): Observable<ResourceResponse<{ condition: InitiativeCondition; initiative: Initiative }>> {
+    return this.http.post<ResourceResponse<{ condition: InitiativeCondition; initiative: Initiative }>>(
+      '/api/v1/product/initiatives/' + encodeURIComponent(initiativeId)
+        + '/conditions/' + encodeURIComponent(conditionId) + '/decisions',
       input,
     );
   }

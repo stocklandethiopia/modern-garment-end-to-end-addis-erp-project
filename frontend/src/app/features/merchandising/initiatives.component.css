@@ -14,3 +14,27 @@
 .coverage-rule>span{align-self:start;font-size:8px;font-weight:800;color:#9a5b14}
 .coverage-rule>span.rule-met{color:#166534}
 .coverage-rule .rule-gaps{grid-column:1/-1;color:#9a5b14}
+
+
+.condition-fulfillment-panel{margin-top:14px;border:1px solid #dbe4ed;border-radius:9px;padding:14px;background:#fbfcfe}
+.condition-card{padding:12px 0;border-top:1px solid #e7edf2}
+.condition-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.condition-heading>div{display:grid;gap:4px;min-width:0}
+.condition-heading strong{font-size:10px;color:#334155;line-height:1.5}
+.condition-heading small,.condition-evidence small,.condition-review small{font-size:8px;color:#64748b}
+.coverage-chip[data-status=OPEN],.coverage-chip[data-status=RETURNED]{background:#fff6e5;color:#8a5700}
+.coverage-chip[data-status=SUBMITTED]{background:#e0f2fe;color:#075985}
+.coverage-chip[data-status=VERIFIED]{background:#e9f7ee;color:#166534}
+.condition-evidence,.condition-review{margin-top:9px;padding:9px;background:#f8fafc;border-radius:6px}
+.condition-evidence p,.condition-review p{font-size:9px;line-height:1.5;color:#475569;margin:4px 0;overflow-wrap:anywhere}
+.condition-action{margin-top:10px}
+.condition-form{display:grid;gap:9px;margin-top:10px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px}
+.condition-form .field{display:grid;gap:5px}
+.condition-form label{font-size:9px;font-weight:700;color:#475569}
+.condition-form input,.condition-form textarea{width:100%;border:1px solid #cbd5e1;border-radius:5px;padding:8px;font:inherit;font-size:10px;background:white}
+.condition-form .form-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.condition-history{margin-top:10px}
+.condition-history summary{cursor:pointer;font-size:9px;color:#64748b}
+.condition-event{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #edf0f4}
+.condition-event strong,.condition-event small{font-size:8px;color:#64748b}
+@media(max-width:600px){.condition-heading{display:grid}.condition-form .form-actions{align-items:stretch;flex-direction:column}}

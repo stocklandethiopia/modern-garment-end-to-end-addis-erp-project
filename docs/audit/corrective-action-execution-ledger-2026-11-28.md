@@ -2,7 +2,7 @@
 
 **Record date:** 30 November 2026  
 **Historical record date:** 28 November 2026  
-**Control item:** CAP-001–CAP-030 — sequenced corrective-action execution ledger  
+**Control item:** CAP-001–CAP-031 — sequenced corrective-action execution ledger  
 **Active WP-16 branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`; PR #43 to canonical delivery, tested at `0611af9fa205cc62e3703f55e68233433efec848`.  
 **Active WP-01 workstream:** CAP-004; its candidate register and method traces are integrated by PR #40 at `044f788bb02445845038a2ee654fc1d0db29acd8`.  
 **Canonical delivery:** `delivery/autonomous-wp-01-16` at `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`. PR #39 is closed/merged.  
@@ -11,7 +11,7 @@
 
 ## 1. Control and evidence rules
 
-This ledger records the ordered CAP-001–CAP-030 execution sequence and is the current index for implementation, evidence and handover status. **Superseding status as of 30 November:** CAP-001/002/003 are closed; CAP-004 is the active WP-01 implementation workstream; CAP-030 migration train 000033–000043 is integrated in delivery and the promotion-static guard is in PR #43. CAP-030 remains open for recovery/restore and cross-branch reconciliation. Earlier checkpoint paragraphs are dated history and are superseded by the current control table and execution receipt. The full action definitions, exit conditions, WP-level gap details and dependency waves remain in the [WP-00–WP-16 master reconciliation audit](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/blob/audit/wp00-wp16-master-reconciliation-2026-11-28/docs/audit/wp00-wp16-master-reconciliation-audit-2026-11-28.md).
+This ledger records the ordered CAP-001–CAP-031 execution sequence and is the current index for implementation, evidence and handover status. **Superseding status as of 30 November:** CAP-001/002/003 are closed; CAP-004 is the active WP-01 implementation workstream; CAP-030 migration train 000033–000043 is integrated in delivery and the promotion-static guard is in PR #43. CAP-030 remains open for recovery/restore and cross-branch reconciliation. Earlier checkpoint paragraphs are dated history and are superseded by the current control table and execution receipt. The full action definitions, exit conditions, WP-level gap details and dependency waves remain in the [WP-00–WP-16 master reconciliation audit](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/blob/audit/wp00-wp16-master-reconciliation-2026-11-28/docs/audit/wp00-wp16-master-reconciliation-audit-2026-11-28.md).
 
 - A branch, PR, source file, migration or artifact is not proof that its change is integrated or accepted.
 - A CI result is bound to the exact SHA and workflow run. Never transfer a PASS to another commit.
@@ -157,6 +157,7 @@ Compare results against delivery SHA `3438ab47240c10ce5ea5f1f772c1570cc2191134`:
 | CAP-028 | WP-16 | P0 | OPEN — exact-head component CI and combined WP assembly pass; full E2E-001–008 and operational release evidence remain | Execute E2E, adversarial security, concurrency/load/soak, accessibility, backup/restore/DR, staging/UAT and release-manifest proof |
 | CAP-029 | Cross-WP | P1 | NOT STARTED | OpenAPI, error/pagination/correlation contracts, UX/evidence consistency |
 | CAP-030 | Cross-WP | P0 | IN PROGRESS — PR #39 migration train 000033–000042 merged; delivery also contains 000043. PG18 upgrade from 000032 and exact delivery ERP CI #46335924693 pass. Static promotion-integrity guard is on a dedicated WP-16 work branch. | Run exact-head PR checks; reconcile main-only malformed 000038 without rewriting delivery migration history; complete forward-recovery/restore and final cross-branch evidence. |
+| CAP-031 | WP-04 / INI-004 | P1 | VERIFIED FOR INTEGRATION — exact-head application, database, Angular, governance, source and artifact checks passed; merge and post-merge destination verification pending | Issue #51; PR #53; branch work/wp04-cap031-ini001-conditional-fulfillment-2026-11-30; base f008939d147a77947b13806d3b312613755cc8e6; verified candidate SHA 8c89a607204403b1f34d44540b84025b53a2d9f9. Combined run 46500318458 PASS; tenant-security run 46500318442 PASS; migration static run 46500318473 PASS. PostgreSQL upgrade applied 12 ordered migrations; schema 140 tables/2,029 columns/2,728 constraints/539 indexes/486 FKs/136 forced-RLS; Laravel 168 tests/1,965 assertions; Angular tests/build, WP-00, WP-01 and combined artifact assembly PASS. Does not accept full INI-004 or WP-04. |
 
 ## 5. CAP-001 closeout
 
@@ -292,3 +293,44 @@ CAP-004 is the active next WP-01 engineering task. The 128-row candidate registe
 **Exact-head evidence:** at PR #43 head `0611af9fa205cc62e3703f55e68233433efec848`, migration static run [#46336923904](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923904), ERP CI [#46336923888](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923888) and combined WP verification [#46336923913](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923913) all PASS. The combined run reports 163 Laravel tests / 1,853 assertions, 42 Angular tests / 13 files, schema 138/2,000/2,682/528/475, and 134 forced-RLS tables. PR #43 remains draft; the documentation receipt commit triggers a new exact-SHA verification cycle.
 
 **CAP-030 next steps:** integrate PR #43 only after its final exact-head checks pass; reconcile PR #1's same-path test conflict and main-only 000038 migration in a controlled work branch after verifying whether that migration exists in any relevant database; complete forward-recovery/backup-restore rehearsal. Keep `main` and applied migration history unchanged until the prescribed final-promotion procedure is satisfied.
+
+## 30 November 2026 — CAP-031 WP-04 INI-004 conditional approval fulfillment
+
+Intake: [GitHub issue #51](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/51).
+Dedicated branch: work/wp04-cap031-ini001-conditional-fulfillment-2026-11-30, based on canonical delivery f008939d147a77947b13806d3b312613755cc8e6.
+Candidate head at this receipt: 50146d1751f9882b77955b93f317f336b287f7b9. The PR head is authoritative for final verification.
+
+Finding: APPROVE_CONDITIONAL previously persisted free-text actions and left the initiative CONDITIONALLY_APPROVED without an executable owner-evidence, independent-review or final-approval path.
+
+Correction in candidate: each approved action becomes a tenant-scoped condition linked to the immutable decision/version; owner evidence submission; independent active tenant OWNER/ADMIN verification or return; all conditions verified before final approval; retained event history; forced RLS; narrow runtime grants; actor-bound DB guards; transactional outbox; Angular owner/reviewer journey.
+
+Verification status: exact-head Laravel/PostgreSQL/RLS, migration static, Angular, WP-00 and WP-01 checks are PENDING. No PASS is inferred from another commit.
+
+Acceptance boundary: CAP-031 covers this conditional-approval sub-workflow only. INI-004 still requires the complete stage-gated lifecycle; WP-04 remains IN PROGRESS. CAP-014 forecast/OTB/pricing/source lineage remains separate and open. No production or live business transaction is authorized.
+
+
+## 30 November 2026 — CAP-031 exact-SHA verification receipt
+
+**Verified candidate:** `8c89a607204403b1f34d44540b84025b53a2d9f9` on `work/wp04-cap031-ini001-conditional-fulfillment-2026-11-30`.  
+**PR:** [#53](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/53) against `delivery/autonomous-wp-01-16` at `f008939d147a77947b13806d3b312613755cc8e6`.
+
+### Exact-head GitHub evidence
+
+- [Combined ERP/WP-00–WP-16 candidate workflow #46500318458](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46500318458) — PASS. Laravel 13/PHP 8.5/PostgreSQL 18/Redis 8.2; 168 tests / 1,965 assertions; Angular 22 unit tests and production build; WP-00 governance; WP-01 R3/CAP-002/CAP-004 integrity; combined candidate artifact assembly.
+- [Laravel/PostgreSQL tenant-security workflow #46500318442](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46500318442) — PASS. Restricted-role migrations, forced RLS/catalogue checks, 168 backend tests / 1,965 assertions, Angular frontend tests/build.
+- [Migration name and embedded PostgreSQL SQL workflow #46500318473](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46500318473) — PASS.
+
+### Database evidence
+
+- In-place upgrade from migration `2026_11_26_000032_add_platform_entitlements_and_tenant_lifecycle` through `2026_11_30_000044_create_initiative_condition_fulfillment`; 12 ordered migrations applied without `migrate:fresh` on the target upgrade database.
+- PostgreSQL 18 catalogue: **140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 foreign-key relationships and 136 forced-RLS tables**. Four global/framework relations remain documented review boundaries.
+- New condition/event tables are in the exact schema catalogue, tenant-isolated with forced RLS, restricted runtime grants and append-only event history.
+
+### Artifact receipts
+
+- Combined WP-01–WP-16 candidate: artifact `15418870853`, SHA-256 `460fcc79830847e23043e2d57b56968b9dec3e4aef17c98993b073fc1deeb419`.
+- PostgreSQL schema catalogue: artifact `15418975323`, SHA-256 `931945dcff3f9758fd8b6f0f2fe62c9f1ea277880b31a70948486c4cb1064c9c`.
+
+### Disposition
+
+The CAP-031 conditional-approval sub-workflow is **verified for integration** on the exact candidate SHA. PR #53 still requires merge into canonical delivery and post-merge destination verification. The GitHub integration does not expose a release/tag-creation action in this session, so no GitHub Release is claimed here. WP-04 remains IN PROGRESS; full INI-004 and the remaining CRM, market-feedback, range/assortment, forecast/OTB/pricing and initiative-to-sale journeys remain open. CAP-014 is unchanged.

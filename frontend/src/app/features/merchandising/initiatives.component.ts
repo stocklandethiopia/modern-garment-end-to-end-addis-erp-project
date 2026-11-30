@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -9,6 +10,7 @@ import { EvidencePolicyCoverage, EvidencePolicyService } from './evidence-policy
 import { LegalEntity, LegalEntityService } from '../enterprise/legal-entity.service';
 import {
   Initiative,
+  InitiativeCondition,
   InitiativeDecisionInput,
   InitiativeDetailResponse,
   InitiativeType,
@@ -59,6 +61,29 @@ export class InitiativesComponent {
   });
 
   readonly selectedStatus = computed(() => this.detail()?.data.status ?? null);
+
+  readonly verifiedConditionCount = computed(() =>
+    this.detail()?.conditions?.filter((condition) => condition.status === 'VERIFIED').length ?? 0,
+  );
+  readonly totalConditionCount = computed(() => this.detail()?.conditions?.length ?? 0);
+
+  canSubmitCondition(condition: InitiativeCondition): boolean {
+    return this.selectedStatus() === 'CONDITIONALLY_APPROVED'
+      && condition.owner_user_id === this.session.user()?.id
+      && ['OPEN', 'RETURNED'].includes(condition.status);
+  }
+
+  canReviewCondition(condition: InitiativeCondition): boolean {
+    const role = this.session.activeTenant()?.membership_role;
+    const actorId = this.session.user()?.id;
+    return this.selectedStatus() === 'CONDITIONALLY_APPROVED'
+      && (role === 'OWNER' || role === 'ADMIN')
+      && !!actorId
+      && actorId !== condition.owner_user_id
+      && actorId !== condition.conditional_approver_id
+      && condition.status === 'SUBMITTED';
+  }
+
 
   readonly decisionOptions = computed(() => {
     switch (this.selectedStatus()) {
@@ -148,6 +173,29 @@ export class InitiativesComponent {
       validators: [Validators.maxLength(5000)],
     }),
     review_date: new FormControl('', { nonNullable: true }),
+  });
+
+  readonly activeEvidenceConditionId = signal<string | null>(null);
+  readonly activeReviewConditionId = signal<string | null>(null);
+  readonly conditionEvidenceForm = new FormGroup({
+    evidence_reference: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(3), Validators.maxLength(1000)],
+    }),
+    evidence_summary: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(10), Validators.maxLength(5000)],
+    }),
+    submission_reason: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(10), Validators.maxLength(2000)],
+    }),
+  });
+  readonly conditionReviewForm = new FormGroup({
+    reason: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(10), Validators.maxLength(2000)],
+    }),
   });
 
   private readonly tenantReloadEffect = effect(() => {
@@ -379,23 +427,136 @@ export class InitiativesComponent {
 
   recordDecision(): void {
     const selected = this.detail()?.data;
-    if (!selected || !this.canDecide() || this.decisionForm.invalid || this.saving()) {
+    if (!selected || !this.canDecide() || this.saving()) {
       this.decisionForm.markAllAsTouched();
       return;
     }
 
     const value = this.decisionForm.getRawValue();
+    const actions = value.actions.split('\n').map((item) => item.trim()).filter(Boolean);
+    const conditionalDecision = value.decision === 'APPROVE_CONDITIONAL';
+    const invalidConditions = actions.length === 0
+      || actions.length > 20
+      || actions.some((action) => action.length < 5 || action.length > 500);
+
+    if (conditionalDecision && invalidConditions) {
+      this.decisionForm.controls.actions.setErrors({ required: true });
+    } else {
+      this.decisionForm.controls.actions.setErrors(null);
+      this.decisionForm.controls.actions.updateValueAndValidity({ emitEvent: false });
+    }
+    if (conditionalDecision && !value.review_date) {
+      this.decisionForm.controls.review_date.setErrors({ required: true });
+    } else {
+      this.decisionForm.controls.review_date.setErrors(null);
+      this.decisionForm.controls.review_date.updateValueAndValidity({ emitEvent: false });
+    }
+    if (this.decisionForm.invalid) {
+      this.decisionForm.markAllAsTouched();
+      return;
+    }
+
     const payload: InitiativeDecisionInput = {
       decision: value.decision,
       reason: value.reason.trim(),
-      actions: value.actions.split('\n').map((item) => item.trim()).filter(Boolean),
+      actions,
       review_date: value.review_date || null,
     };
 
     this.runCommand(
       () => this.api.decideInitiative(selected.id, payload),
-      'Decision recorded with approver, reason and initiative version evidence.',
+      value.decision === 'APPROVE_CONDITIONAL'
+        ? 'Conditional approval recorded. Each condition now has its own evidence and independent review path.'
+        : 'Decision recorded with approver, reason and initiative version evidence.',
     );
+  }
+
+  beginConditionEvidence(condition: InitiativeCondition): void {
+    this.activeEvidenceConditionId.set(condition.id);
+    this.activeReviewConditionId.set(null);
+    this.conditionEvidenceForm.reset({
+      evidence_reference: '',
+      evidence_summary: '',
+      submission_reason: '',
+    });
+    this.errorMessage.set(null);
+  }
+
+  submitConditionEvidence(conditionId: string): void {
+    const selected = this.detail()?.data;
+    if (!selected || this.activeEvidenceConditionId() !== conditionId || this.conditionEvidenceForm.invalid || this.saving()) {
+      this.conditionEvidenceForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.conditionEvidenceForm.getRawValue();
+    this.runConditionCommand(
+      () => this.api.submitConditionEvidence(selected.id, conditionId, {
+        evidence_reference: value.evidence_reference.trim(),
+        evidence_summary: value.evidence_summary.trim(),
+        submission_reason: value.submission_reason.trim(),
+      }),
+      'Condition evidence submitted for independent review.',
+    );
+  }
+
+  beginConditionReview(condition: InitiativeCondition): void {
+    this.activeReviewConditionId.set(condition.id);
+    this.activeEvidenceConditionId.set(null);
+    this.conditionReviewForm.reset({ reason: '' });
+    this.errorMessage.set(null);
+  }
+
+  decideCondition(conditionId: string, decision: 'VERIFY' | 'RETURN'): void {
+    const selected = this.detail()?.data;
+    if (!selected || this.activeReviewConditionId() !== conditionId || this.conditionReviewForm.invalid || this.saving()) {
+      this.conditionReviewForm.markAllAsTouched();
+      return;
+    }
+
+    const reason = this.conditionReviewForm.controls.reason.value.trim();
+    this.runConditionCommand(
+      () => this.api.decideCondition(selected.id, conditionId, { decision, reason }),
+      decision === 'VERIFY'
+        ? 'Condition evidence independently verified.'
+        : 'Condition returned to the initiative owner with a recorded reason.',
+    );
+  }
+
+  cancelConditionAction(): void {
+    this.activeEvidenceConditionId.set(null);
+    this.activeReviewConditionId.set(null);
+  }
+
+  private runConditionCommand(request: () => Observable<unknown>, successMessage: string): void {
+    const selectedId = this.selectedId();
+    const tenantId = this.session.activeTenant()?.id;
+    if (!selectedId || !tenantId) return;
+
+    this.saving.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
+    request().subscribe({
+      next: () => {
+        if (this.session.activeTenant()?.id !== tenantId || this.selectedId() !== selectedId) return;
+        this.saving.set(false);
+        this.activeEvidenceConditionId.set(null);
+        this.activeReviewConditionId.set(null);
+        this.successMessage.set(successMessage);
+        this.loadInitiatives();
+        this.loadDetail(selectedId, tenantId);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (this.session.activeTenant()?.id !== tenantId || this.selectedId() !== selectedId) return;
+        this.saving.set(false);
+        this.errorMessage.set(error.status === 403
+          ? 'This action requires the initiative owner or a different authorized tenant owner/admin.'
+          : error.status === 422
+            ? error.error?.message || 'The condition cannot take this action in its current state.'
+            : 'The condition action could not be completed.');
+      },
+    });
   }
 
   private runCommand(

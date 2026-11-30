@@ -60,6 +60,33 @@ describe('MerchandisingService', () => {
     request.flush({ data: [], current_page: 1, last_page: 1, total: 0 });
   });
 
+  it('submits conditional initiative evidence and posts an independent verification decision', () => {
+    service.submitConditionEvidence('initiative-1', 'condition-1', {
+      evidence_reference: 'document-reference://quality/report-001',
+      evidence_summary: 'The report demonstrates completion of the required quality checks.',
+      submission_reason: 'Submitting the evidence for independent condition review.',
+    }).subscribe((response) => {
+      expect(response.data.status).toBe('SUBMITTED');
+    });
+
+    const submission = http.expectOne('/api/v1/product/initiatives/initiative-1/conditions/condition-1/evidence');
+    expect(submission.request.method).toBe('POST');
+    expect(submission.request.body.evidence_reference).toBe('document-reference://quality/report-001');
+    submission.flush({ data: { id: 'condition-1', status: 'SUBMITTED' } });
+
+    service.decideCondition('initiative-1', 'condition-1', {
+      decision: 'VERIFY',
+      reason: 'The evidence satisfies the approved condition.',
+    }).subscribe((response) => {
+      expect(response.data.initiative.status).toBe('APPROVED');
+    });
+
+    const decision = http.expectOne('/api/v1/product/initiatives/initiative-1/conditions/condition-1/decisions');
+    expect(decision.request.method).toBe('POST');
+    expect(decision.request.body.decision).toBe('VERIFY');
+    decision.flush({ data: { condition: { id: 'condition-1', status: 'VERIFIED' }, initiative: { id: 'initiative-1', status: 'APPROVED' } } });
+  });
+
   it('posts source provenance independently from the market insight record', () => {
     service.createInsightSource({
       source_type: 'STORE_OBSERVATION',

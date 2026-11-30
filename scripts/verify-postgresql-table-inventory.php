@@ -41,7 +41,7 @@ $errors = [];
 if ($expectedNames !== $actualNames) {
     $errors[] = 'Table-set difference; missing: '.implode(',', array_diff($expectedNames, $actualNames)).'; unexpected: '.implode(',', array_diff($actualNames, $expectedNames));
 }
-$metrics = ['table_count'=>138,'column_count'=>2000,'constraint_count'=>2682,'index_count'=>528,'foreign_key_relationship_count'=>475,'tables_with_rls_enabled'=>134,'tables_with_rls_forced'=>134];
+$metrics = ['table_count'=>140,'column_count'=>2029,'constraint_count'=>2728,'index_count'=>539,'foreign_key_relationship_count'=>486,'tables_with_rls_enabled'=>136,'tables_with_rls_forced'=>136];
 foreach ($metrics as $key=>$value) if (($s[$key]??null)!==$value) $errors[] = "{$key} expected {$value}, got ".(string)($s[$key]??'missing');
 $exceptions = ['migrations','password_reset_tokens','personal_access_tokens','users']; $actualExceptions = $s['tables_without_forced_rls']??[];
 sort($exceptions); sort($actualExceptions);
@@ -52,4 +52,4 @@ foreach ($tables as $name=>$table) {
     if (!$exception && (!(bool)($rls['enabled']??false)||!(bool)($rls['forced']??false))) $errors[] = "{$name} must have RLS enabled and forced.";
 }
 if ($errors) { fwrite(STDERR,"PostgreSQL table inventory FAIL:\n - ".implode("\n - ",$errors)."\n"); exit(1); }
-echo "PostgreSQL table inventory PASS: 138 tables, 2,000 columns, 2,682 constraints, 528 indexes, 475 FK relationships; 134 forced-RLS tables; four documented global/framework review boundaries.\n";
+echo "PostgreSQL table inventory PASS: 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 FK relationships; 136 forced-RLS tables; four documented global/framework review boundaries.\n";

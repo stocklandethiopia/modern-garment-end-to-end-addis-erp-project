@@ -236,16 +236,122 @@
             <div class="field">
               <label for="decision-actions">Conditions / actions (one per line)</label>
               <textarea id="decision-actions" formControlName="actions" rows="2" maxlength="5000"></textarea>
+              @if (decisionForm.controls.decision.value === 'APPROVE_CONDITIONAL') {
+                <small class="field-hint">Required for conditional approval: enter at least one actionable condition, one per line.</small>
+                @if (decisionForm.controls.actions.touched && decisionForm.controls.actions.invalid) {
+                  <span class="field-error">Enter at least one non-empty condition with a clear action.</span>
+                }
+              }
             </div>
             <div class="field">
-              <label for="decision-review">Review date (optional)</label>
-              <input id="decision-review" type="date" formControlName="review_date">
+              <label for="decision-review">Review date {{ decisionForm.controls.decision.value === 'APPROVE_CONDITIONAL' ? '(required)' : '(optional)' }}</label>
+              <input id="decision-review" type="date" formControlName="review_date" [required]="decisionForm.controls.decision.value === 'APPROVE_CONDITIONAL'">
+              @if (decisionForm.controls.review_date.touched && decisionForm.controls.review_date.invalid) {
+                <span class="field-error">A review date on or after today is required for conditional approval.</span>
+              }
             </div>
             <div class="form-actions">
               <span class="form-hint">The system records approver, stage, reason and exact initiative version.</span>
               <button type="submit" class="primary-button" [disabled]="decisionForm.invalid || saving()">Save decision</button>
             </div>
           </form>
+        }
+
+        @if (record.data.status === 'CONDITIONALLY_APPROVED'
+            || (record.data.status === 'APPROVED' && (record.conditions?.length ?? 0) > 0)) {
+          <section class="detail-section condition-fulfillment-panel" aria-labelledby="condition-fulfillment-heading">
+            <div class="section-title">
+              <div>
+                <h3 id="condition-fulfillment-heading">Conditional approval fulfillment</h3>
+                <p>Every condition must have owner-submitted evidence and independent tenant approval before this initiative becomes approved.</p>
+              </div>
+              <span class="coverage-chip">{{ verifiedConditionCount() }} / {{ totalConditionCount() }} verified</span>
+            </div>
+            @if ((record.conditions?.length ?? 0) === 0) {
+              <div class="empty-inline" role="alert">This initiative is conditionally approved but has no persisted conditions. Contact the merchandising administrator; do not treat it as approved.</div>
+            } @else {
+              @for (condition of record.conditions ?? []; track condition.id) {
+                <article class="condition-card">
+                  <div class="condition-heading">
+                    <div>
+                      <strong>Condition {{ condition.condition_no }} · {{ condition.condition_text }}</strong>
+                      <small>Review due {{ condition.due_date | date:'d MMM y' }}</small>
+                    </div>
+                    <span class="coverage-chip" [attr.data-status]="condition.status">{{ condition.status.replaceAll('_', ' ') }}</span>
+                  </div>
+
+                  @if (condition.evidence_reference) {
+                    <div class="condition-evidence">
+                      <span class="detail-label">Evidence reference</span>
+                      <p>{{ condition.evidence_reference }}</p>
+                      <p>{{ condition.evidence_summary }}</p>
+                      <small>Submitted {{ condition.submitted_at | date:'d MMM y, HH:mm' }} · {{ condition.submitted_by }}</small>
+                    </div>
+                  }
+                  @if (condition.review_reason) {
+                    <div class="condition-review">
+                      <span class="detail-label">{{ condition.status === 'VERIFIED' ? 'Verification decision' : 'Return reason' }}</span>
+                      <p>{{ condition.review_reason }}</p>
+                      <small>Reviewed {{ condition.reviewed_at | date:'d MMM y, HH:mm' }} · {{ condition.reviewed_by }}</small>
+                    </div>
+                  }
+
+                  @if (canSubmitCondition(condition)) {
+                    <button type="button" class="secondary-button condition-action" (click)="beginConditionEvidence(condition)">
+                      {{ condition.status === 'RETURNED' ? 'Resubmit evidence' : 'Submit evidence' }}
+                    </button>
+                  }
+                  @if (activeEvidenceConditionId() === condition.id) {
+                    <form class="condition-form" [formGroup]="conditionEvidenceForm" (ngSubmit)="submitConditionEvidence(condition.id)">
+                      <div class="field">
+                        <label [attr.for]="'condition-reference-' + condition.id">Evidence reference</label>
+                        <input [id]="'condition-reference-' + condition.id" formControlName="evidence_reference" maxlength="1000" required>
+                      </div>
+                      <div class="field">
+                        <label [attr.for]="'condition-summary-' + condition.id">What does the evidence prove?</label>
+                        <textarea [id]="'condition-summary-' + condition.id" formControlName="evidence_summary" rows="3" maxlength="5000" required></textarea>
+                      </div>
+                      <div class="field">
+                        <label [attr.for]="'condition-submission-reason-' + condition.id">Submission reason</label>
+                        <textarea [id]="'condition-submission-reason-' + condition.id" formControlName="submission_reason" rows="2" maxlength="2000" required></textarea>
+                      </div>
+                      <div class="form-actions">
+                        <button type="button" class="secondary-button" (click)="cancelConditionAction()">Cancel</button>
+                        <button type="submit" class="primary-button" [disabled]="conditionEvidenceForm.invalid || saving()">Submit for review</button>
+                      </div>
+                    </form>
+                  }
+
+                  @if (canReviewCondition(condition)) {
+                    <button type="button" class="secondary-button condition-action" (click)="beginConditionReview(condition)">Review submitted evidence</button>
+                  }
+                  @if (activeReviewConditionId() === condition.id) {
+                    <form class="condition-form" [formGroup]="conditionReviewForm" (ngSubmit)="decideCondition(condition.id, 'VERIFY')">
+                      <div class="field">
+                        <label [attr.for]="'condition-review-reason-' + condition.id">Independent review reason</label>
+                        <textarea [id]="'condition-review-reason-' + condition.id" formControlName="reason" rows="3" maxlength="2000" required></textarea>
+                      </div>
+                      <div class="form-actions">
+                        <button type="button" class="secondary-button" (click)="cancelConditionAction()">Cancel</button>
+                        <button type="button" class="secondary-button" [disabled]="conditionReviewForm.invalid || saving()" (click)="decideCondition(condition.id, 'RETURN')">Return for revision</button>
+                        <button type="submit" class="primary-button" [disabled]="conditionReviewForm.invalid || saving()">Verify condition</button>
+                      </div>
+                    </form>
+                  }
+
+                  <details class="condition-history">
+                    <summary>Condition history · {{ condition.events.length }} events</summary>
+                    @for (event of condition.events; track event.id) {
+                      <div class="condition-event">
+                        <strong>{{ event.event_type.replaceAll('_', ' ') }}</strong>
+                        <small>{{ event.actor_user_id }} · {{ event.occurred_at | date:'d MMM y, HH:mm' }}</small>
+                      </div>
+                    }
+                  </details>
+                </article>
+              }
+            }
+          </section>
         }
 
         @if (record.data.status === 'SCREENING' || record.data.status === 'RESEARCH' || record.data.status === 'ASSESSMENT') {

@@ -61,6 +61,7 @@ backend/app/
 │   │   │   ├── DemandPlanningController.php
 │   │   │   ├── EvidencePolicyController.php
 │   │   │   ├── InitiativeController.php
+│   │   │   ├── InitiativeConditionController.php   # owner evidence submission and independent condition review
 │   │   │   ├── InsightSourceController.php
 │   │   │   ├── MarketInsightController.php
 │   │   │   ├── MerchandisingPlanningController.php
@@ -102,6 +103,7 @@ backend/app/
 │   │   ├── AssortmentAccountTermsService.php
 │   │   ├── EvidencePolicyService.php
 │   │   ├── EvidenceSufficiencyService.php
+│   │   │   ├── InitiativeConditionService.php          # condition evidence, independent verification and final approval
 │   │   └── MerchandisingDashboardService.php
 │   ├── Planning/IndustrialEngineeringService.php
 │   ├── ProductDevelopment/BomTechnicalPackService.php
@@ -176,6 +178,7 @@ Migration ownership by sequence:
 | `0001_01_01_000000` | Global user identity |
 | `2026_11_22_000001–000003` | Tenant/entity/site/location foundation, access token and licensing evidence |
 | `2026_11_22_000004–000008` | Initiative/market insight, brand/range planning and evidence policies |
+| `2026_11_30_000044` | Conditional initiative approval condition records, evidence events, forced RLS, narrow runtime grants and immutable event history |
 | `2026_11_22_000009–000012` | Samples/fit, scoped access, member scope verification, assortment terms, BOM/tech-pack controlled releases |
 | `2026_11_24_000013–000014` | Secure membership lifecycle and tenant invitations |
 | `2026_11_26_000015–000021` | Sourcing/material traceability, routes/MES, quality/CAPA, distribution, IE/workforce, finance/payroll draft controls, documents/integrations/agents |
@@ -196,6 +199,7 @@ backend/
 │   │   ├── DomainRlsSecurityTest.php
 │   │   ├── HealthTest.php
 │   │   ├── InitiativeWorkflowTest.php
+│   │   │   ├── InitiativeConditionalApprovalTest.php # conditional approval, evidence, independent review, RLS and idempotent completion
 │   │   ├── PersonalAccessTokenTest.php
 │   │   ├── TenantInvitationLifecycleTest.php
 │   │   ├── TenantIsolationTest.php
