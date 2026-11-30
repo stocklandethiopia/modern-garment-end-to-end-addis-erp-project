@@ -42,3 +42,12 @@ The Enterprise Technology and Agent Platform Standard is a controlled cross-cutt
 
 The Enterprise Technology and Agent Platform Standard is version 1.0.1. The production execution plan now references it as a governing baseline, adds quality gates QG-13/QG-14, enriches existing PROD-WP15-005/-006/-008 and maps TAP-001–016 to existing WP task IDs. No new WP or PROD task IDs were created; existing task statuses and WP acceptance remain unchanged. The WP-00 governance validator source pins and GARE register version 1.2 have been synchronized to the exact plan and standard blob SHAs.
 
+## Current integrated baseline — 30 November 2026
+
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+
+- Existing task inventory for this package: **5** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **5**.
+- Current package disposition: Owner accepted the WP-00 governance/delegation decision on 22 Nov 2026; its five PROD-WP00 task checkboxes remain open in the canonical execution plan and are not implicitly completed by that owner decision. The old 125-task reference is superseded by the 126-task execution plan.
+- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
+- The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
