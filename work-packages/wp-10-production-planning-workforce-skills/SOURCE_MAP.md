@@ -30,3 +30,13 @@ Connect approved WP-06 methods to factory/department/line/shift/hour targets; sk
 - PROD-WP10-005 is the execution task for GAR-OPS-007: daily huddles, 5S, Kaizen, worker suggestions, root cause/countermeasures and effectiveness.
 - PROD-WP10-007 is the new approved task for PER-001: individual goals, appraisals, feedback, coaching, individual development plans, succession readiness and engagement. Apply purpose limitation, employee access/response/appeal, effective-dated history, role-scoped access and separation from incentives/payments.
 - The proposed PER-001 ↔ GAR-OPS-007 association is rejected; neither requirement is merged or retired. These tasks still require actual implementation and acceptance.
+
+## Current integrated baseline — 30 November 2026
+
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+
+- Existing task inventory for this package: **7** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **7**.
+- Current package disposition: Plan/operation queue/output/defect/downtime/skills foundations exist; complete MPS/daily/hourly plan-vs-actual, attendance/qualification and calibrated IE targets remain open. PROD-WP10-005 and PROD-WP10-007 remain separate tasks.
+- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
+- The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
