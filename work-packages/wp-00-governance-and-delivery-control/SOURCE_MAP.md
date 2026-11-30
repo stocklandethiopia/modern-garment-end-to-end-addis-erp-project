@@ -38,3 +38,7 @@ WP-00 is accepted. Every later package still needs its own implementation eviden
 
 The Enterprise Technology and Agent Platform Standard is a controlled cross-cutting architecture source, applies to the full WP-00–WP-16 sequence and is included as the eighth pinned source in the WP-00 governance validator. The GARE source inventory and SOURCE_PINS now carry the same document and exact Git blob identity. The three pre-existing pins changed by PR #42 (Project Governance Agreement, Platform Architecture Standard and WP-16 acceptance standard) are refreshed to their current branch blob SHAs. The exact-head validator and combined workflow remain the verification authority; this update does not advance WP-00 or any downstream acceptance status.
 
+## 30 November 2026 — Cross-cutting standard and execution-plan traceability
+
+The Enterprise Technology and Agent Platform Standard is version 1.0.1. The production execution plan now references it as a governing baseline, adds quality gates QG-13/QG-14, enriches existing PROD-WP15-005/-006/-008 and maps TAP-001–016 to existing WP task IDs. No new WP or PROD task IDs were created; existing task statuses and WP acceptance remain unchanged. The WP-00 governance validator source pins and GARE register version 1.2 have been synchronized to the exact plan and standard blob SHAs.
+
