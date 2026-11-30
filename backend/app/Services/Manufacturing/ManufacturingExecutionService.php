@@ -231,8 +231,8 @@ class ManufacturingExecutionService
                 'style_revision' => [
                     'silhouette' => $revision->silhouette,
                     'construction_intent' => $revision->construction_intent,
-                    'material_direction' => $materialDirection,
                 ],
+                'material_direction' => $materialDirection,
                 'bom' => [
                     'component_types' => array_values($componentTypes),
                 ],
