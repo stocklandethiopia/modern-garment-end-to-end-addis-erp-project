@@ -1,6 +1,6 @@
 # WP-03 — enterprise SaaS, identity, organization and authorization source map
 
-**Disposition:** substantial canonical foundation exists. Consolidated PR #39 candidate is exact-head CI-verified and remains draft/unmerged; full WP-03 acceptance is open.
+**Disposition:** substantial canonical foundation exists. Consolidated PR #39 was merged into delivery at `56a0b93d900f1805d8826dd15896e45cc70a2119`; full WP-03 acceptance remains open.
 
 ## Canonical source paths on delivery
 - Controllers: `backend/app/Http/Controllers/Enterprise/{TenantController,TenantMembershipController,TenantInvitationController,TenantOwnershipController,LegalEntityController,BusinessSiteController,InventoryLocationController,TenantDomainRoleAssignmentController,AccessScopeController,PlatformAdministrationController}.php`
@@ -8,7 +8,7 @@
 - Middleware/models/support: `backend/app/Http/Middleware/{ResolveTenantContext,ResolveAuthenticatedIdentityContext}.php`, `backend/app/Models/{Tenant,TenantMembership,LegalEntity,User}.php`, `backend/app/Support/TenantContext.php`.
 - Migrations: `2026_11_22_000001` tenant/entity/site foundation; `2026_11_24_000013` membership lifecycle; `000014` invitations; `2026_11_26_000027` domain roles; `000028` revoke roles; `000029` non-overlapping periods; `000030` locked membership reader; `000031` owner succession/exit; `000032` platform entitlements/lifecycle.
 - Frontend: `frontend/src/app/features/auth/` and `frontend/src/app/features/enterprise/`.
-- Tests: `backend/tests/Feature/{TenantIsolationTest,TenantMembershipLifecycleTest,TenantInvitationLifecycleTest,TenantProvisioningServiceTest,PlatformAdministrationTest}.php`; WP-03 candidate tests remain on their source branch.
+- Tests: `backend/tests/Feature/{TenantIsolationTest,TenantMembershipLifecycleTest,TenantInvitationLifecycleTest,TenantProvisioningServiceTest,PlatformAdministrationTest}.php`; the corresponding merged tests are in the canonical backend tree, while complete WP-03 acceptance coverage remains open.
 
 ## Collected/candidate source — refreshed 28 November 2026
 - Source-intake local app includes fixed Stockland roles/locations and a SQLite identity model; it is reference input only.
@@ -57,7 +57,7 @@ Current tested source head `6046d02b39390210717cea1eb03048780b503d45`, based on 
 
 **Implemented and tested:** active BRAND/MARKET READ/MANAGE filtering for brands, seasons, collections, range plans, range lines and assortment plans/lines; SITE filtering where a site is assigned; unbound brand and unmarketed season creation denied for scoped profiles; merchandising dashboard denied to scoped members until every KPI/queue is filterable. The range-freeze regression uses an independently assigned APPROVE member, preserving maker-checker separation.
 
-**Still open:** entity, department, warehouse, channel and other record-level scopes; all remaining WP API/query paths and non-merchandising dashboards; end-to-end target-resource authorization coverage; MFA/OIDC/SSO, retention/legal hold/export/recovery, audit integrity, expiry jobs, operator bootstrap, browser/accessibility/load/concurrency/restore proof and migration upgrade/recovery. This scoped-read slice does not close WP-03 or CAP-030. PR #39 remains draft/unmerged.
+**Still open:** entity, department, warehouse, channel and other record-level scopes; all remaining WP API/query paths and non-merchandising dashboards; end-to-end target-resource authorization coverage; MFA/OIDC/SSO, retention/legal hold/export/recovery, audit integrity, expiry jobs, operator bootstrap, browser/accessibility/load/concurrency/restore proof and migration upgrade/recovery. This scoped-read slice does not close WP-03 or CAP-030. PR #39 was later merged into delivery at `56a0b93d900f1805d8826dd15896e45cc70a2119`; the candidate-head test results above are historical verification of that integrated source.
 
 
 ## Current corrective-action receipt — 29 November 2026
@@ -66,7 +66,7 @@ PR #39 exact candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passes ER
 
 ## Current integrated baseline — 30 November 2026
 
-**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
 
 - Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
 - Current package disposition: PR #39 was merged into delivery at 56a0b93d900f1805d8826dd15896e45cc70a2119. Its tenant/org/identity foundations are integrated; full SaaS identity, operator UI, scope, lifecycle, entitlements and package acceptance remain open.
