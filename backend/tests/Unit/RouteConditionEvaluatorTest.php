@@ -24,7 +24,7 @@ class RouteConditionEvaluatorTest extends TestCase
             'version' => 1,
             'all' => [
                 ['field' => 'style.category_code', 'operator' => 'equals', 'value' => 'OUTERWEAR'],
-                ['field' => 'style_revision.material_direction.requires_wash', 'operator' => 'equals', 'value' => true],
+                ['field' => 'material_direction.requires_wash', 'operator' => 'equals', 'value' => true],
             ],
             'any' => [
                 ['field' => 'bom.component_types', 'operator' => 'contains', 'value' => 'FABRIC'],
@@ -34,7 +34,7 @@ class RouteConditionEvaluatorTest extends TestCase
 
         self::assertTrue($result['matches']);
         self::assertSame('OUTERWEAR', $result['evidence']['facts']['style.category_code']);
-        self::assertSame(true, $result['evidence']['facts']['style_revision.material_direction.requires_wash']);
+        self::assertSame(true, $result['evidence']['facts']['material_direction.requires_wash']);
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $result['evidence']['sha256']);
     }
 
@@ -43,13 +43,13 @@ class RouteConditionEvaluatorTest extends TestCase
         $result = $this->evaluator->evaluate([
             'version' => 1,
             'all' => [
-                ['field' => 'style_revision.material_direction.requires_embroidery', 'operator' => 'equals', 'value' => true],
+                ['field' => 'material_direction.requires_embroidery', 'operator' => 'equals', 'value' => true],
             ],
         ], $this->context());
 
         self::assertFalse($result['matches']);
         self::assertFalse($result['evidence']['all_results'][0]['passed']);
-        self::assertSame(false, $result['evidence']['facts']['style_revision.material_direction.requires_embroidery']);
+        self::assertSame(false, $result['evidence']['facts']['material_direction.requires_embroidery']);
     }
 
     public function test_string_membership_and_substring_operators_are_deterministic(): void
@@ -71,7 +71,7 @@ class RouteConditionEvaluatorTest extends TestCase
         $this->evaluator->evaluate([
             'version' => 1,
             'all' => [
-                ['field' => 'style_revision.material_direction.requires_dye', 'operator' => 'equals', 'value' => false],
+                ['field' => 'material_direction.requires_dye', 'operator' => 'equals', 'value' => false],
             ],
         ], [
             'style' => ['category_code' => 'OUTERWEAR'],
@@ -121,7 +121,7 @@ class RouteConditionEvaluatorTest extends TestCase
         $this->evaluator->evaluate([
             'version' => 1,
             'all' => [
-                ['field' => 'style_revision.material_direction.requires_wash', 'operator' => 'equals', 'value' => 'true'],
+                ['field' => 'material_direction.requires_wash', 'operator' => 'equals', 'value' => 'true'],
             ],
         ], $this->context());
     }
