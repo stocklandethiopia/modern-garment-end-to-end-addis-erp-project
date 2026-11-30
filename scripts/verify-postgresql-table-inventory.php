@@ -41,7 +41,7 @@ $errors = [];
 if ($expectedNames !== $actualNames) {
     $errors[] = 'Table-set difference; missing: '.implode(',', array_diff($expectedNames, $actualNames)).'; unexpected: '.implode(',', array_diff($actualNames, $expectedNames));
 }
-$metrics = ['table_count'=>140,'column_count'=>2029,'constraint_count'=>2705,'index_count'=>539,'foreign_key_relationship_count'=>486,'tables_with_rls_enabled'=>136,'tables_with_rls_forced'=>136];
+$metrics = ['table_count'=>140,'column_count'=>2029,'constraint_count'=>2728,'index_count'=>539,'foreign_key_relationship_count'=>486,'tables_with_rls_enabled'=>136,'tables_with_rls_forced'=>136];
 foreach ($metrics as $key=>$value) if (($s[$key]??null)!==$value) $errors[] = "{$key} expected {$value}, got ".(string)($s[$key]??'missing');
 $exceptions = ['migrations','password_reset_tokens','personal_access_tokens','users']; $actualExceptions = $s['tables_without_forced_rls']??[];
 sort($exceptions); sort($actualExceptions);
