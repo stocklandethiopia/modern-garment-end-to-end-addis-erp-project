@@ -13,6 +13,7 @@ use App\Http\Controllers\Merchandising\AssortmentAccountTermsController;
 use App\Http\Controllers\Merchandising\CommercialPricingController;
 use App\Http\Controllers\Merchandising\DemandPlanningController;
 use App\Http\Controllers\Merchandising\EvidencePolicyController;
+use App\Http\Controllers\Merchandising\InitiativeConditionController;
 use App\Http\Controllers\Merchandising\InitiativeController;
 use App\Http\Controllers\Merchandising\InsightSourceController;
 use App\Http\Controllers\Merchandising\MarketInsightController;
@@ -103,6 +104,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/product/initiatives/{initiativeId}/submit', [InitiativeController::class, 'submit']);
         Route::post('/product/initiatives/{initiativeId}/advance-to-assessment', [InitiativeController::class, 'advanceToAssessment']);
         Route::post('/product/initiatives/{initiativeId}/decisions', [InitiativeController::class, 'decide']);
+        Route::post('/product/initiatives/{initiativeId}/conditions/{conditionId}/evidence', [InitiativeConditionController::class, 'submitEvidence']);
+        Route::post('/product/initiatives/{initiativeId}/conditions/{conditionId}/decisions', [InitiativeConditionController::class, 'decide']);
 
         Route::get('/product/insight-sources', [InsightSourceController::class, 'index']);
         Route::post('/product/insight-sources', [InsightSourceController::class, 'store']);

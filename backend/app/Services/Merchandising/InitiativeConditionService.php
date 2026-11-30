@@ -221,7 +221,6 @@ class InitiativeConditionService
                 ->first();
 
             abort_if($initiative === null, 404);
-            abort_unless($initiative->status === 'CONDITIONALLY_APPROVED', 422, 'The initiative is no longer awaiting conditional approval fulfillment.');
 
             $condition = DB::table('initiative_conditions')
                 ->where('tenant_id', $tenantId)
@@ -233,6 +232,16 @@ class InitiativeConditionService
             abort_if($condition === null, 404);
 
             $reason = trim($reason);
+
+            if ($initiative->status === 'APPROVED'
+                && $condition->status === 'VERIFIED'
+                && $decision === 'VERIFY'
+                && $condition->reviewed_by === $actorId
+                && $condition->review_reason === $reason) {
+                return ['condition' => $condition, 'initiative' => $initiative];
+            }
+
+            abort_unless($initiative->status === 'CONDITIONALLY_APPROVED', 422, 'The initiative is no longer awaiting conditional approval fulfillment.');
 
             if ($condition->status === 'VERIFIED' && $decision === 'VERIFY'
                 && $condition->reviewed_by === $actorId

@@ -382,7 +382,7 @@ class InitiativeController extends Controller
                     $initiative->owner_user_id,
                     $actorId,
                     $data['review_date'],
-                    $actions,
+                    $data['actions'],
                     $documents,
                 );
             }
