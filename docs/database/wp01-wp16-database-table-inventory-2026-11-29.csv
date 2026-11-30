@@ -1,4 +1,6 @@
 table_name,primary_work_package,scope_note
+initiative_condition_events,WP-04,navigation mapping only; immutable conditional-approval evidence history; not requirement acceptance
+initiative_conditions,WP-04,navigation mapping only; conditional-approval fulfillment records; not requirement acceptance
 statutory_rule_versions,WP-02,navigation mapping only; not requirement acceptance
 audit_events,WP-03,navigation mapping only; not requirement acceptance
 branch_registrations,WP-03,navigation mapping only; not requirement acceptance
