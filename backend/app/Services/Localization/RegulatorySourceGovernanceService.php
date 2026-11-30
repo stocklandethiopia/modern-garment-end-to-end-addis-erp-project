@@ -681,14 +681,14 @@ class RegulatorySourceGovernanceService
                 })
                 ->where('regulatory_instruments.tenant_id', $tenantId)
                 ->where('regulatory_instruments.id', $version->instrument_id)
-                ->first(['regulatory_authorities.authority_name', 'regulatory_instruments.title', 'regulatory_instruments.instrument_number']);
+                ->first(['regulatory_authorities.authority_name', 'regulatory_instruments.title', 'regulatory_instruments.instrument_number', 'regulatory_instruments.jurisdiction_code']);
             $ruleId = (string) Str::uuid();
             $now = now();
             $payload = $proposal->proposed_rule_payload;
             DB::table('statutory_rule_versions')->insert([
                 'id' => $ruleId,
                 'tenant_id' => $tenantId,
-                'jurisdiction_code' => strtoupper((string) $version->jurisdiction_code),
+                'jurisdiction_code' => strtoupper((string) $authority->jurisdiction_code),
                 'rule_domain' => $proposal->rule_domain,
                 'rule_code' => $proposal->rule_code,
                 'source_authority' => (string) $authority->authority_name,
