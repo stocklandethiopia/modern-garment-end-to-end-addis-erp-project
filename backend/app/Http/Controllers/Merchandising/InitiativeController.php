@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Merchandising;
 
 use App\Http\Controllers\Controller;
+use App\Services\Integration\DocumentIntegrationService;
 use App\Services\Merchandising\EvidenceSufficiencyService;
+use App\Services\Merchandising\InitiativeConditionService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,7 +54,7 @@ class InitiativeController extends Controller
         return response()->json($items);
     }
 
-    public function show(string $initiativeId, TenantContext $tenantContext): JsonResponse
+    public function show(string $initiativeId, TenantContext $tenantContext, InitiativeConditionService $conditions): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $initiative = DB::table('initiatives')
@@ -103,6 +105,7 @@ class InitiativeController extends Controller
             'versions' => $versions,
             'decisions' => $decisions,
             'insights' => $insights,
+            'conditions' => $conditions->forInitiative($tenantId, $initiativeId),
         ]);
     }
 
@@ -266,6 +269,8 @@ class InitiativeController extends Controller
         Request $request,
         TenantContext $tenantContext,
         EvidenceSufficiencyService $evidenceSufficiency,
+        InitiativeConditionService $conditionService,
+        DocumentIntegrationService $documents,
     ): JsonResponse {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant owner or admin approval is required.');
 
@@ -281,10 +286,22 @@ class InitiativeController extends Controller
                 'REJECT',
             ])],
             'reason' => ['required', 'string', 'min:10', 'max:5000'],
-            'actions' => ['nullable', 'array', 'max:20'],
-            'actions.*' => ['string', 'max:500'],
-            'review_date' => ['nullable', 'date'],
+            'actions' => ['required_if:decision,APPROVE_CONDITIONAL', 'nullable', 'array', 'min:1', 'max:20'],
+            'actions.*' => ['required', 'string', 'min:5', 'max:500'],
+            'review_date' => ['required_if:decision,APPROVE_CONDITIONAL', 'nullable', 'date', 'after_or_equal:today'],
         ]);
+
+        $actions = array_values(array_filter(
+            array_map(static fn (string $action): string => trim($action), $data['actions'] ?? []),
+            static fn (string $action): bool => $action !== '',
+        ));
+        abort_if(
+            $data['decision'] === 'APPROVE_CONDITIONAL' && count($actions) === 0,
+            422,
+            'Conditional approval requires at least one actionable condition.',
+        );
+        $data['actions'] = $actions;
+        $decisionId = (string) Str::uuid();
 
         $result = DB::transaction(function () use (
             $initiativeId,
@@ -292,6 +309,9 @@ class InitiativeController extends Controller
             $actorId,
             $data,
             $evidenceSufficiency,
+            $conditionService,
+            $documents,
+            $decisionId,
         ): array {
             $initiative = DB::table('initiatives')
                 ->where('tenant_id', $tenantId)
@@ -333,7 +353,7 @@ class InitiativeController extends Controller
             }
 
             DB::table('initiative_decisions')->insert([
-                'id' => (string) Str::uuid(),
+                'id' => $decisionId,
                 'tenant_id' => $tenantId,
                 'initiative_id' => $initiativeId,
                 'initiative_version' => $initiative->current_version,
@@ -352,6 +372,20 @@ class InitiativeController extends Controller
             ]);
 
             $this->writeAudit($tenantId, $actorId, 'INITIATIVE_DECISION_RECORDED', 'INITIATIVE', $initiativeId, $data['reason']);
+
+            if ($data['decision'] === 'APPROVE_CONDITIONAL') {
+                $conditionService->createFromConditionalDecision(
+                    $tenantId,
+                    $initiativeId,
+                    $decisionId,
+                    (int) $initiative->current_version,
+                    $initiative->owner_user_id,
+                    $actorId,
+                    $data['review_date'],
+                    $actions,
+                    $documents,
+                );
+            }
 
             return [
                 'initiative' => DB::table('initiatives')
