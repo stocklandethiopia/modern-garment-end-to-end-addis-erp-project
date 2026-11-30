@@ -3,7 +3,8 @@
 Before doing any work in this repository, read:
 1. `docs/agent/project-governance-agreement.md`
 2. `README.md`
-3. The relevant approved domain, architecture, localization, payroll, security and engineering specifications referenced by the agreement.
+3. docs/architecture/enterprise-technology-and-agent-platform-standard.md
+4. The relevant approved domain, architecture, localization, payroll, security and engineering specifications referenced by the agreement.
 
 ## Non-negotiable project rules
 
@@ -14,6 +15,10 @@ Before doing any work in this repository, read:
 - Do not interpret silence, investigation requests or tool recommendations as approval.
 - Do not resume from an old chat summary alone. Fetch current GitHub head and reconcile it with the Notion project goal and latest accepted handover.
 - Work in numbered work packages in the fixed WP-00 to WP-16 order. The Product Owner accepted WP-00 and explicitly delegated autonomous execution and routine package approval for WP-01 through WP-16; complete, evidence, self-review and hand over each package, then continue without routine owner pauses.
+- Treat the technology platform and ERP-owned agent platform as cross-cutting first-class product capabilities. Assess their effects in every relevant WP; WP-15 owns detailed agent/integration/analytics implementation, not exclusive ownership of all platform concerns.
+- Keep models, providers and tools behind versioned, replaceable adapters. A vendor or agent workspace must never become the ERP system of record, a mandatory product dependency or an alternative authority for business transactions.
+- Agents use verified server identity, tenant/resource scope, registered typed capabilities and normal Laravel domain commands. No arbitrary SQL, shell, generic HTTP, pasted shortcode/snippet execution, secret access, RLS bypass or unapproved cross-tenant access.
+- Internal coding agents follow the same repository rules as contributors: dedicated work branch, PR, exact-SHA checks and review; no direct writes to main/delivery and no production credentials/data.
 - Every workflow must reflect actual apparel practice and contain SOPs, actors, controls, exceptions, quality, audit, decisions and measurable benefit—not just CRUD/data entry.
 - Use official Ethiopian authority sources for legal matters. Do not guess rates, thresholds, legal interpretations or effective dates. Keep unverified items blocked pending qualified local approval.
 - Keep manufacturing, store, wholesale, reseller, creator and supplier payment relationships correctly classified. Do not collapse all payments into payroll.
