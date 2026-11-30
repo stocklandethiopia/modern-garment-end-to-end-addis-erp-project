@@ -404,6 +404,266 @@ class InitiativeController extends Controller
         return response()->json($response);
     }
 
+    public function revise(string $initiativeId, Request $request, TenantContext $tenantContext): JsonResponse
+    {
+        $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $data = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:1'],
+            'change_reason' => ['required', 'string', 'min:10', 'max:500'],
+            'sponsor_entity_id' => [
+                'sometimes',
+                'nullable',
+                'uuid',
+                Rule::exists('legal_entities', 'id')->where(fn ($query) => $query->where('tenant_id', $tenantId)),
+            ],
+            'title' => ['sometimes', 'required', 'string', 'max:200'],
+            'problem_statement' => ['sometimes', 'required', 'string', 'min:10', 'max:10000'],
+            'objective' => ['sometimes', 'required', 'string', 'min:5', 'max:10000'],
+            'target_market' => ['sometimes', 'required', 'string', 'max:160'],
+            'target_consumer' => ['sometimes', 'nullable', 'string', 'max:160'],
+            'expected_benefit' => ['sometimes', 'nullable', 'string', 'max:5000'],
+        ]);
+
+        $result = DB::transaction(function () use ($initiativeId, $tenantId, $actorId, $data, $tenantContext): array {
+            $initiative = DB::table('initiatives')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $initiativeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_if($initiative === null, 404);
+            abort_unless(
+                $initiative->owner_user_id === $actorId || $tenantContext->canAdministerTenant(),
+                403,
+                'Only the initiative owner or a tenant administrator may revise a draft initiative.',
+            );
+            abort_unless($initiative->status === 'DRAFT', 422, 'Only a draft initiative can be revised. Reopen a parked or rejected initiative first.');
+            abort_unless(
+                (int) $initiative->current_version === (int) $data['expected_version'],
+                409,
+                'The initiative has changed since it was loaded. Refresh the record and apply the revision to the latest version.',
+            );
+
+            $content = [
+                'code' => $initiative->code,
+                'initiative_type' => $initiative->initiative_type,
+                'sponsor_entity_id' => $initiative->sponsor_entity_id,
+                'title' => $initiative->title,
+                'problem_statement' => $initiative->problem_statement,
+                'objective' => $initiative->objective,
+                'target_market' => $initiative->target_market,
+                'target_consumer' => $initiative->target_consumer,
+                'expected_benefit' => $initiative->expected_benefit,
+            ];
+
+            foreach ([
+                'title',
+                'problem_statement',
+                'objective',
+                'target_market',
+                'target_consumer',
+                'expected_benefit',
+            ] as $field) {
+                if (array_key_exists($field, $data) && $data[$field] !== null) {
+                    $data[$field] = trim($data[$field]);
+                }
+            }
+
+            foreach ([
+                'sponsor_entity_id',
+                'title',
+                'problem_statement',
+                'objective',
+                'target_market',
+                'target_consumer',
+                'expected_benefit',
+            ] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $content[$field] = $data[$field];
+                }
+            }
+
+            $changed = false;
+            foreach ([
+                'sponsor_entity_id',
+                'title',
+                'problem_statement',
+                'objective',
+                'target_market',
+                'target_consumer',
+                'expected_benefit',
+            ] as $field) {
+                if (($content[$field] ?? null) !== ($initiative->{$field} ?? null)) {
+                    $changed = true;
+                    break;
+                }
+            }
+            abort_unless($changed, 422, 'A revision must change at least one initiative field.');
+
+            $version = (int) $initiative->current_version + 1;
+            $now = now();
+
+            DB::table('initiative_versions')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $tenantId,
+                'initiative_id' => $initiativeId,
+                'version_no' => $version,
+                'snapshot' => json_encode($content, JSON_THROW_ON_ERROR),
+                'change_reason' => trim($data['change_reason']),
+                'created_by' => $actorId,
+                'created_at' => $now,
+            ]);
+
+            DB::table('initiatives')->where('tenant_id', $tenantId)->where('id', $initiativeId)->update([
+                'sponsor_entity_id' => $content['sponsor_entity_id'],
+                'title' => $content['title'],
+                'problem_statement' => $content['problem_statement'],
+                'objective' => $content['objective'],
+                'target_market' => $content['target_market'],
+                'target_consumer' => $content['target_consumer'],
+                'expected_benefit' => $content['expected_benefit'],
+                'current_version' => $version,
+                'updated_at' => $now,
+            ]);
+
+            $this->writeAudit(
+                $tenantId,
+                $actorId,
+                'INITIATIVE_VERSION_REVISED',
+                'INITIATIVE',
+                $initiativeId,
+                trim($data['change_reason']),
+            );
+
+            return [
+                'initiative' => DB::table('initiatives')->where('tenant_id', $tenantId)->where('id', $initiativeId)->first(),
+                'version' => $version,
+            ];
+        }, 3);
+
+        return response()->json([
+            'data' => $result['initiative'],
+            'version' => $result['version'],
+        ]);
+    }
+
+    public function reopen(string $initiativeId, Request $request, TenantContext $tenantContext): JsonResponse
+    {
+        $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $data = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:1'],
+            'reason' => ['required', 'string', 'min:10', 'max:5000'],
+        ]);
+
+        $result = DB::transaction(function () use ($initiativeId, $tenantId, $actorId, $data, $tenantContext): array {
+            $initiative = DB::table('initiatives')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $initiativeId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_if($initiative === null, 404);
+            abort_unless(
+                $initiative->owner_user_id === $actorId || $tenantContext->canAdministerTenant(),
+                403,
+                'Only the initiative owner or a tenant administrator may request reopening.',
+            );
+            abort_unless(
+                in_array($initiative->status, ['PARKED', 'REJECTED'], true),
+                422,
+                'Only a parked or rejected initiative can be reopened.',
+            );
+            abort_unless(
+                (int) $initiative->current_version === (int) $data['expected_version'],
+                409,
+                'The initiative has changed since it was loaded. Refresh the record before reopening.',
+            );
+
+            // The parent initiative row is already locked above. All decision and
+            // reopening commands lock that same parent before appending to this
+            // immutable ledger, so it serializes competing decisions without
+            // requiring UPDATE privilege on initiative_decisions.
+            $lastDecision = DB::table('initiative_decisions')
+                ->where('tenant_id', $tenantId)
+                ->where('initiative_id', $initiativeId)
+                ->orderByDesc('decided_at')
+                ->orderByDesc('id')
+                ->first();
+
+            abort_unless($lastDecision !== null, 422, 'A recorded park or rejection decision is required before reopening.');
+            abort_unless(
+                ($initiative->status === 'PARKED' && $lastDecision->decision === 'PARK')
+                    || ($initiative->status === 'REJECTED' && $lastDecision->decision === 'REJECT'),
+                422,
+                'The latest recorded decision does not match the initiative state.',
+            );
+            abort_unless(
+                (string) $lastDecision->decided_by !== $actorId,
+                403,
+                'The actor who parked or rejected the initiative cannot approve its reopening.',
+            );
+
+            $version = (int) $initiative->current_version + 1;
+            $now = now();
+            $snapshot = [
+                'code' => $initiative->code,
+                'initiative_type' => $initiative->initiative_type,
+                'sponsor_entity_id' => $initiative->sponsor_entity_id,
+                'title' => $initiative->title,
+                'problem_statement' => $initiative->problem_statement,
+                'objective' => $initiative->objective,
+                'target_market' => $initiative->target_market,
+                'target_consumer' => $initiative->target_consumer,
+                'expected_benefit' => $initiative->expected_benefit,
+            ];
+
+            DB::table('initiative_versions')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $tenantId,
+                'initiative_id' => $initiativeId,
+                'version_no' => $version,
+                'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                'change_reason' => trim($data['reason']),
+                'created_by' => $actorId,
+                'created_at' => $now,
+            ]);
+
+            DB::table('initiative_decisions')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $tenantId,
+                'initiative_id' => $initiativeId,
+                'initiative_version' => $version,
+                'stage' => $initiative->status,
+                'decision' => 'REOPEN',
+                'reason' => trim($data['reason']),
+                'actions' => json_encode([], JSON_THROW_ON_ERROR),
+                'review_date' => null,
+                'decided_by' => $actorId,
+                'decided_at' => $now,
+            ]);
+
+            DB::table('initiatives')->where('tenant_id', $tenantId)->where('id', $initiativeId)->update([
+                'status' => 'DRAFT',
+                'current_version' => $version,
+                'updated_at' => $now,
+            ]);
+
+            $this->writeAudit($tenantId, $actorId, 'INITIATIVE_REOPENED', 'INITIATIVE', $initiativeId, trim($data['reason']));
+
+            return [
+                'initiative' => DB::table('initiatives')->where('tenant_id', $tenantId)->where('id', $initiativeId)->first(),
+                'version' => $version,
+            ];
+        }, 3);
+
+        return response()->json([
+            'data' => $result['initiative'],
+            'version' => $result['version'],
+        ]);
+    }
+
     private function writeAudit(
         string $tenantId,
         string $actorId,
