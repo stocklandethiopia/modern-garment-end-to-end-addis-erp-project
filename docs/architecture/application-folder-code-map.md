@@ -496,3 +496,6 @@ The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2
 | Upgrade / inventory | `scripts/verify-postgresql-upgrade.sh`; `scripts/verify-postgresql-table-inventory.php`; `docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv` | Rehearses 13 migrations from canonical 000032 through 000045 and verifies 154 expected tenant-aware tables; rollback/reapply of 000045 is included. Observed catalog values await exact-head CI. |
 
 This is a WP-02 engineering candidate, not accepted legal content. No statutory instrument is inserted or activated; qualified local review and the complete WP-02 task handovers remain outstanding.
+
+
+**CAP-036 exact-head verification (PR #59, `b12ba51a522df26a08b09ab452b8b2ed685d416b`):** ERP CI #46527545939, combined WP verification #46527546081 and migration static integrity #46527545895 PASS. Backend suite 176/2,146; PostgreSQL 18 upgrade 000032→000045 (13 migrations) and 000045 rollback/reapply PASS; observed schema inventory 154/2,252/3,083/594/553 with 150 forced-RLS tables. Combined artifact 15430163394; schema catalog artifact 15430925914. This remains a partial implementation candidate; no legal instrument is activated and no WP-02 task is marked accepted.

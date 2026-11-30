@@ -82,12 +82,13 @@ These are **observed non-RLS tables, not blanket approved exemptions**. The thre
 The catalog is from an isolated CI database migrated at the exact pull-request merge candidate. It is not a live/production database snapshot.
 
 
-## Expected PostgreSQL 18 inventory after current delivery plus CAP-036 (candidate; verification pending)
+## Observed PostgreSQL 18 catalog — CAP-036 exact PR head (1 December 2026)
 
-The canonical delivery base for CAP-036 already contains 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 foreign-key relationships and 136 forced-RLS tables. The WP-02 candidate contributes fourteen regulatory tables. The inventory also preserves the two WP-04 conditional-approval tables already merged in migration 000044.
+The PostgreSQL 18 catalog was exported by ERP CI #46527545939 and combined WP verification #46527546081 from the exact PR #59 head `b12ba51a522df26a00b2a8bda70b1b5da83eba6a`. Inventory validator and forced-RLS checks passed against `docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv`.
 
-| Measure | Expected candidate result |
+| Measure | Observed result |
 |---|---:|
+| PostgreSQL version | 18.x (CI image `postgres:18`) |
 | Tables | 154 |
 | Columns | 2,252 |
 | Constraints | 3,083 |
@@ -97,4 +98,6 @@ The canonical delivery base for CAP-036 already contains 140 tables, 2,029 colum
 | Tables with RLS forced | 150 |
 | Tables without forced RLS | 4 |
 
-**Evidence boundary:** these values are the expected arithmetic contract formed from the observed 140-table delivery baseline plus the previously tested 14-table regulatory schema candidate. They are not yet an observed PostgreSQL catalog at the CAP-036 branch head. The exact CI schema catalog and `verify-postgresql-table-inventory.php` result will replace/confirm them after PostgreSQL 18 migration and catalog export. The four existing global/framework exceptions remain exactly `migrations`, `users`, `password_reset_tokens` and `personal_access_tokens`; none of the new regulatory tables is an exception.
+The four global/framework review boundaries remain `migrations`, `users`, `password_reset_tokens` and `personal_access_tokens`. Every new regulatory table and both WP-04 conditional-approval tables are tenant-scoped and RLS-enabled/forced. The CI inventory validator passed; PostgreSQL 18 upgrade from 000032 to 000045 applied 13 ordered migrations, and migration 000045 rollback/reapply passed on its isolated clone.
+
+Artifact receipts: PostgreSQL schema catalog `15430925914`; combined WP candidate `15430163394`. This is an isolated CI database candidate schema, not a production/live-database snapshot. It does not accept any REG requirement or authorize legal interpretation, statutory activation, payroll execution, filing or payment.
