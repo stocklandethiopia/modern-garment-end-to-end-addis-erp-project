@@ -9,7 +9,7 @@
 **Exact-head WP-00–WP-16 verification:** [#46336923913](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923913) — PASS; 163 Laravel tests / 1,853 assertions, 42 Angular tests across 13 files, WP-00 and WP-01 source checks, and combined evidence artifact assembly.
 **Exact schema evidence:** 138 tables, 2,000 columns, 2,682 constraints, 528 indexes, 475 foreign-key relationships and 134 forced-RLS tables; four global/framework relations remain review boundaries.
 **Active CAP-030 engineering branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`; the 8-file guard/documentation change is PR #43, currently draft and unmerged.
-**Related active WP-01 work:** CAP-004 requirement-to-runtime traceability/build remains active. PR #40 is already merged at `044f788bb02445845038a2ee654fc1d0db29acd8`? no; see verified merge SHA below.
+**Related active WP-01 work:** CAP-004 requirement-to-runtime traceability/build remains active. PR #40 is merged at `044f788bb02445845038a2ee654fc1d0db29acd8`; its 128-row candidate register is discovery evidence only, and the next implementation wave starts in WP-02.
 
 - PR #39 is closed and merged. Its migration train 000033–000042 is integrated into delivery at merge SHA `56a0b93d900f1805d8826dd15896e45cc70a2119`; the later delivery head also contains migration 000043 for route-condition evidence.
 - Delivery currently contains 45 PHP migration files. The only approved historical duplicate is the exact two-file sequence 000009 pair. Both filenames are immutable and must remain in the baseline.
