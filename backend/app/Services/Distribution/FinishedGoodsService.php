@@ -190,7 +190,7 @@ class FinishedGoodsService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-    
+
             foreach ($data['lines'] as $i => $line) {
                 DB::table('customer_order_lines')->insert([
                     'id' => (string) Str::uuid(),
@@ -212,7 +212,7 @@ class FinishedGoodsService
                     'updated_at' => now(),
                 ]);
             }
-    
+
             return DB::table('customer_orders')->where('tenant_id', $tenantId)->where('id', $id)->first();
         }, 3);
     }
