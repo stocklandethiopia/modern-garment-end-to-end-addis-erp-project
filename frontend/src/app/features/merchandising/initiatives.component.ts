@@ -62,6 +62,11 @@ export class InitiativesComponent {
 
   readonly selectedStatus = computed(() => this.detail()?.data.status ?? null);
 
+  readonly verifiedConditionCount = computed(() =>
+    this.detail()?.conditions?.filter((condition) => condition.status === 'VERIFIED').length ?? 0,
+  );
+  readonly totalConditionCount = computed(() => this.detail()?.conditions?.length ?? 0);
+
   canSubmitCondition(condition: InitiativeCondition): boolean {
     return this.selectedStatus() === 'CONDITIONALLY_APPROVED'
       && condition.owner_user_id === this.session.user()?.id

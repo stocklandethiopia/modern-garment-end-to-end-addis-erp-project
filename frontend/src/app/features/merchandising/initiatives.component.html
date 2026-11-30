@@ -264,7 +264,7 @@
                 <h3 id="condition-fulfillment-heading">Conditional approval fulfillment</h3>
                 <p>Every condition must have owner-submitted evidence and independent tenant approval before this initiative becomes approved.</p>
               </div>
-              <span class="coverage-chip">{{ (record.conditions ?? []).filter(c => c.status === 'VERIFIED').length }} / {{ (record.conditions ?? []).length }} verified</span>
+              <span class="coverage-chip">{{ verifiedConditionCount() }} / {{ totalConditionCount() }} verified</span>
             </div>
             @if ((record.conditions?.length ?? 0) === 0) {
               <div class="empty-inline" role="alert">This initiative is conditionally approved but has no persisted conditions. Contact the merchandising administrator; do not treat it as approved.</div>
