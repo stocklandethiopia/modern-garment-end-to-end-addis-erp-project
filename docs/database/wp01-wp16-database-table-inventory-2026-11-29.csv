@@ -137,3 +137,4 @@ document_extraction_runs,WP-15,navigation mapping only; not requirement acceptan
 integration_endpoint_registry,WP-15,navigation mapping only; not requirement acceptance
 integration_outbox_events,WP-15,navigation mapping only; not requirement acceptance
 migrations,WP-16,framework metadata only
+cutting_bundle_genealogy,WP-09,navigation mapping only; append-only source-to-child and merge panel genealogy; not requirement acceptance

@@ -20,7 +20,7 @@ class DomainRlsSecurityTest extends TestCase
             'purchase_order_lines', 'goods_receipts', 'goods_receipt_lines', 'material_lots',
             'fabric_rolls', 'trim_lots', 'inventory_transactions', 'process_route_versions',
             'process_route_steps', 'production_orders', 'production_order_operations',
-            'production_execution_events', 'cutting_bundles', 'bundle_operation_events',
+            'production_execution_events', 'cutting_bundles', 'bundle_operation_events', 'cutting_bundle_genealogy',
             'quality_defect_catalog', 'quality_inspections', 'quality_nonconformances',
             'quality_corrective_actions', 'quality_release_decisions', 'customer_orders',
             'customer_order_lines', 'shipments', 'shipment_lines', 'operation_standard_versions',
@@ -50,7 +50,7 @@ class DomainRlsSecurityTest extends TestCase
         }
     }
 
-    public function test_runtime_role_cannot_mutate_append_only_inventory_or_finished_goods_ledgers(): void
+    public function test_runtime_role_cannot_mutate_append_only_inventory_finished_goods_or_bundle_genealogy_ledgers(): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
             $this->markTestSkipped('PostgreSQL privilege verification requires PostgreSQL.');
@@ -66,13 +66,13 @@ class DomainRlsSecurityTest extends TestCase
                 has_table_privilege('app_runtime', 'public.inventory_transactions', 'UPDATE') AS raw_update,
                 has_table_privilege('app_runtime', 'public.inventory_transactions', 'DELETE') AS raw_delete,
                 has_table_privilege('app_runtime', 'public.finished_goods_transactions', 'UPDATE') AS fg_update,
-                has_table_privilege('app_runtime', 'public.finished_goods_transactions', 'DELETE') AS fg_delete"
+                has_table_privilege('app_runtime', 'public.finished_goods_transactions', 'DELETE') AS fg_delete,\n                has_table_privilege('app_runtime', 'public.cutting_bundle_genealogy', 'UPDATE') AS bundle_genealogy_update,\n                has_table_privilege('app_runtime', 'public.cutting_bundle_genealogy', 'DELETE') AS bundle_genealogy_delete"
         );
 
         self::assertFalse((bool) $checks[0]->raw_update);
         self::assertFalse((bool) $checks[0]->raw_delete);
         self::assertFalse((bool) $checks[0]->fg_update);
-        self::assertFalse((bool) $checks[0]->fg_delete);
+        self::assertFalse((bool) $checks[0]->fg_delete);\n        self::assertFalse((bool) $checks[0]->bundle_genealogy_update);\n        self::assertFalse((bool) $checks[0]->bundle_genealogy_delete);
     }
 
     public function test_runtime_role_sees_no_tenant_rows_without_a_tenant_context(): void
