@@ -183,20 +183,64 @@ class FinanceControlService
                 throw ValidationException::withMessages(['legal_entity_id' => 'The selected legal entity is not in this tenant.']);
             }
 
-            $verifiedRules = DB::table('statutory_rule_versions')->where('tenant_id', $tenantId)
-                ->where('jurisdiction_code', $data['jurisdiction_code'])
-                ->where('verification_status', 'PROFESSIONAL_APPROVED')
-                ->whereDate('effective_from', '<=', $data['period_start'])
-                ->where(function ($q) use ($data): void {
-                    $q->whereNull('effective_to')->orWhereDate('effective_to', '>=', $data['period_end']);
+            $verifiedRules = DB::table('statutory_rule_versions')
+                ->join('regulatory_rule_activation_events as activation_event', function ($join): void {
+                    $join->on('activation_event.tenant_id', '=', 'statutory_rule_versions.tenant_id')
+                        ->on('activation_event.statutory_rule_version_id', '=', 'statutory_rule_versions.id')
+                        ->on('activation_event.activation_sha256', '=', 'statutory_rule_versions.activation_sha256');
                 })
-                ->whereIn('id', $data['statutory_rule_ids'])
-                ->orderBy('rule_domain')
-                ->orderBy('effective_from')
+                ->where('statutory_rule_versions.tenant_id', $tenantId)
+                ->where('statutory_rule_versions.jurisdiction_code', $data['jurisdiction_code'])
+                ->where('statutory_rule_versions.verification_status', 'PROFESSIONAL_APPROVED')
+                ->where('statutory_rule_versions.activation_status', 'ACTIVE')
+                ->whereDate('statutory_rule_versions.effective_from', '<=', $data['period_start'])
+                ->where(function ($q) use ($data): void {
+                    $q->whereNull('statutory_rule_versions.effective_to')
+                        ->orWhereDate('statutory_rule_versions.effective_to', '>=', $data['period_end']);
+                })
+                ->whereIn('statutory_rule_versions.id', $data['statutory_rule_ids'])
+                ->whereExists(function ($query) use ($data): void {
+                    $query->selectRaw('1')
+                        ->from('regulatory_applicability_profiles as applicability')
+                        ->whereColumn('applicability.tenant_id', 'statutory_rule_versions.tenant_id')
+                        ->whereColumn('applicability.id', 'statutory_rule_versions.applicability_profile_id')
+                        ->whereColumn('applicability.instrument_version_id', 'statutory_rule_versions.instrument_version_id')
+                        ->whereColumn('applicability.clause_id', 'statutory_rule_versions.clause_id')
+                        ->where('applicability.legal_entity_id', $data['legal_entity_id'])
+                        ->whereNull('applicability.business_site_id')
+                        ->where('applicability.determination', 'APPLIES')
+                        ->whereDate('applicability.effective_from', '<=', $data['period_start'])
+                        ->where(function ($period) use ($data): void {
+                            $period->whereNull('applicability.effective_to')
+                                ->orWhereDate('applicability.effective_to', '>=', $data['period_end']);
+                        });
+                })
+                ->whereExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('regulatory_source_verifications as current_verification')
+                        ->whereColumn('current_verification.tenant_id', 'statutory_rule_versions.tenant_id')
+                        ->whereColumn('current_verification.instrument_version_id', 'statutory_rule_versions.instrument_version_id')
+                        ->where('current_verification.decision', 'VERIFIED')
+                        ->where('current_verification.official_source_confirmed', true)
+                        ->where('current_verification.checksum_confirmed', true)
+                        ->where('current_verification.metadata_complete', true)
+                        ->whereNotExists(function ($newer): void {
+                            $newer->selectRaw('1')
+                                ->from('regulatory_source_verifications as newer_verification')
+                                ->whereColumn('newer_verification.tenant_id', 'current_verification.tenant_id')
+                                ->whereColumn('newer_verification.instrument_version_id', 'current_verification.instrument_version_id')
+                                ->whereRaw(
+                                    '(newer_verification.verified_at > current_verification.verified_at OR (newer_verification.verified_at = current_verification.verified_at AND newer_verification.id > current_verification.id))'
+                                );
+                        });
+                })
+                ->addSelect('statutory_rule_versions.*', 'activation_event.id as activation_event_id')
+                ->orderBy('statutory_rule_versions.rule_domain')
+                ->orderBy('statutory_rule_versions.effective_from')
                 ->get();
 
             if ($verifiedRules->count() !== count(array_unique($data['statutory_rule_ids']))) {
-                throw ValidationException::withMessages(['statutory_rule_ids' => 'Every selected statutory rule must be professionally approved and cover the complete payroll period.']);
+                throw ValidationException::withMessages(['statutory_rule_ids' => 'Every selected statutory rule must be actively activated, retain the latest verified official source, have an APPLIES profile for this legal entity and cover the complete payroll period.']);
             }
 
             $ruleSnapshot = $verifiedRules->map(function ($rule): array {
@@ -225,6 +269,12 @@ class FinanceControlService
                     'verified_by' => (string) ($rule->verified_by ?? ''),
                     'verified_at' => $rule->verified_at,
                     'professional_approval_reference' => (string) ($rule->professional_approval_reference ?? ''),
+                    'instrument_version_id' => (string) ($rule->instrument_version_id ?? ''),
+                    'clause_id' => (string) ($rule->clause_id ?? ''),
+                    'applicability_profile_id' => (string) ($rule->applicability_profile_id ?? ''),
+                    'activation_status' => (string) ($rule->activation_status ?? ''),
+                    'activation_sha256' => strtolower((string) ($rule->activation_sha256 ?? '')),
+                    'activation_event_id' => (string) ($rule->activation_event_id ?? ''),
                     'rule_payload' => $payload,
                 ];
             })->values()->all();
@@ -240,8 +290,15 @@ class FinanceControlService
             }
 
             foreach ($ruleSnapshot as $rule) {
-                if ($rule['jurisdiction_code'] !== 'ETH' || trim($rule['source_document_reference']) === '') {
-                    throw ValidationException::withMessages(['statutory_rule_ids' => 'Each Ethiopian payroll rule must reference the controlled stored official legal source document.']);
+                if ($rule['jurisdiction_code'] !== 'ETH'
+                    || trim($rule['source_document_reference']) === ''
+                    || $rule['activation_status'] !== 'ACTIVE'
+                    || ! Str::isUuid($rule['instrument_version_id'])
+                    || ! Str::isUuid($rule['clause_id'])
+                    || ! Str::isUuid($rule['applicability_profile_id'])
+                    || ! Str::isUuid($rule['activation_event_id'])
+                    || ! preg_match('/^[a-f0-9]{64}$/D', $rule['activation_sha256'])) {
+                    throw ValidationException::withMessages(['statutory_rule_ids' => 'Each Ethiopian payroll rule must have an active activation event, exact source/clause/applicability provenance and a controlled stored official legal source document.']);
                 }
 
                 $this->verifyPayrollLegalDocument(
@@ -412,6 +469,7 @@ class FinanceControlService
                 'period_end' => (string) $run->period_end,
                 'input_snapshot' => $input,
                 'calculation' => $calculation,
+                'statutory_rule_set' => $ruleRecords,
                 'source_snapshot_sha256' => $calculation['source_snapshot_sha256'],
             ];
 
@@ -437,6 +495,69 @@ class FinanceControlService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            foreach ($ruleRecords as $ruleRecord) {
+                $ruleInput = $this->canonicalizePayrollEvidence([
+                    'payroll_run_draft_id' => $runId,
+                    'payroll_run_line_id' => $id,
+                    'worker_reference' => $data['worker_reference'],
+                    'period_start' => (string) $run->period_start,
+                    'period_end' => (string) $run->period_end,
+                    'calculation_input' => $input,
+                    'statutory_rule' => [
+                        'rule_version_id' => $ruleRecord['id'],
+                        'rule_domain' => $ruleRecord['rule_domain'],
+                        'rule_code' => $ruleRecord['rule_code'],
+                        'rule_payload' => $ruleRecord['rule_payload'],
+                        'rule_payload_sha256' => hash(
+                            'sha256',
+                            json_encode($this->canonicalizePayrollEvidence($ruleRecord['rule_payload']), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+                        ),
+                        'source_document_reference' => $ruleRecord['source_document_reference'],
+                        'source_sha256' => $ruleRecord['source_sha256'],
+                        'instrument_version_id' => $ruleRecord['instrument_version_id'],
+                        'clause_id' => $ruleRecord['clause_id'],
+                        'applicability_profile_id' => $ruleRecord['applicability_profile_id'],
+                        'activation_event_id' => $ruleRecord['activation_event_id'],
+                        'activation_sha256' => $ruleRecord['activation_sha256'],
+                    ],
+                ]);
+                $resultSnapshot = $this->canonicalizePayrollEvidence([
+                    'calculation_status' => 'CALCULATED_DRAFT_NOT_POSTED',
+                    'calculation' => $calculation,
+                    'gross_amount' => $calculation['gross_pay'],
+                    'total_deductions' => $calculation['deduction_total'],
+                    'net_amount' => $calculation['net_pay'],
+                    'currency' => 'ETB',
+                    'source_snapshot_sha256' => $calculation['source_snapshot_sha256'],
+                    'statutory_rule_version_id' => $ruleRecord['id'],
+                ]);
+                $inputJson = json_encode($ruleInput, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $resultJson = json_encode($resultSnapshot, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $capturedAt = now();
+
+                DB::table('regulatory_transaction_rule_snapshots')->insert([
+                    'id' => (string) Str::uuid(),
+                    'tenant_id' => $tenantId,
+                    'transaction_domain' => 'PAYROLL',
+                    'transaction_type' => 'PAYROLL_RUN_LINE',
+                    'transaction_id' => $id,
+                    'transaction_date' => (string) $run->period_end,
+                    'period_start' => (string) $run->period_start,
+                    'period_end' => (string) $run->period_end,
+                    'statutory_rule_version_id' => $ruleRecord['id'],
+                    'instrument_version_id' => $ruleRecord['instrument_version_id'],
+                    'clause_id' => $ruleRecord['clause_id'],
+                    'applicability_profile_id' => $ruleRecord['applicability_profile_id'],
+                    'snapshot_status' => 'DRAFT_CALCULATION',
+                    'input_snapshot' => $inputJson,
+                    'result_snapshot' => $resultJson,
+                    'input_sha256' => hash('sha256', $inputJson),
+                    'result_sha256' => hash('sha256', $resultJson),
+                    'captured_by' => $actorId,
+                    'captured_at' => $capturedAt,
+                ]);
+            }
 
             return DB::table('payroll_run_lines')->where('tenant_id', $tenantId)->where('id', $id)->first();
         }, 3);
