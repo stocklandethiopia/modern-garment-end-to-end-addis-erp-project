@@ -6,13 +6,15 @@
 **GitHub intake:** [Issue #56](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/56).
 
 - The active branch is a clean work branch from the verified current delivery head; no working commit is made directly on delivery or main.
-- CAP-035 is a bounded slice of `PROD-WP04-002`: future-dated market observations are rejected so freshness rules cannot count future timestamps as current evidence. A PostgreSQL feature regression verifies 422 and no persistence.
+- CAP-035 is a bounded slice of `PROD-WP04-002`: future-dated market observations are rejected so freshness rules cannot count future timestamps as current evidence. The PostgreSQL regression `test_market_insight_rejects_future_observation_timestamps` passed and verified 422 with no persistence.
 - The full `PROD-WP04-002` task remains open: source rights, independent evidence validation, source verification and feedback from sell-through/returns/fit/quality are not completed by this fix.
 - WP-04's other approved tasks remain open until their complete acceptance criteria are evidenced.
 - PR #54 remains a separate draft candidate (head `97c03bc0dc510b5e20a6ddd7dc99aafe31dc3e76`) containing CAP-032 revision/reopening plus CAP-034 conditional approval. Its exact-head ERP CI, combined WP and migration-static checks passed, but integration remains held for the fixed WP-02/WP-03 predecessor sequence. It is not merged or a WP-04 package acceptance.
 - PR #52 is closed unmerged as superseded by PR #54; do not continue work on its old branch or migration 000044 candidate.
 - All changes under CAP-035 must update this handover, WP-04 source map, application code map and the linked audit receipt in the same PR. Exact-SHA ERP CI, combined WP verification and migration static checks must pass before an integration decision.
 
+- **Exact-head checks, all PASS on `3646f556859b270e323308a4212a1c164b81ff8a`:** ERP CI #46521543502; combined WP #46521543596; migration static #46521543462. Backend 169 tests / 1,970 assertions; Angular 43 tests across 13 files; migration static 25 tests, 46 files scanned, zero errors and one approved historical 000009 warning. PG18 migration upgrade from 000032 through 000044 used 12 ordered migrations without `migrate:fresh`; schema 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 FKs and 136 forced-RLS tables. Combined candidate artifact `15427447990`.
+- **CAP numbering:** CAP-031 is WP-12/WP-15 order and agent-run integrity (PR #48, candidate verified on an older base; refresh/retest before in-sequence integration). CAP-032 is initiative revision/reopening (PR #54 candidate). CAP-033 is parked CRM/party-master ownership crosswalk. CAP-034 is conditional initiative approval fulfillment (PR #53 merged at this delivery SHA). CAP-035 is the verified future-observation timestamp correction (PR #57, draft/unmerged).
 ---
 
 # Delivery Handover Register — WP-00 to WP-16
@@ -434,3 +436,9 @@ The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 No
 **Next CAP-004 implementation order:** PR #40 merged the 128-row candidate-source register at `044f788bb02445845038a2ee654fc1d0db29acd8`; all 128 rows remain candidate-only / NOT_VERIFIED. Method-level source traces are recorded for WP-02 through WP-16. Start the first implementation wave at WP-02 with the authority/instrument/clause/applicability/obligation registry, legal-change proposal/review and authorized statutory activation controls. Then continue in fixed WP order. Build MNT-001–MNT-005 under WP-09 only after WP-02 through WP-08 dependencies are reconciled. Keep statutory activation false until qualified source review and accountable approval.
 
 Keep PR #1 draft and unmerged until the conflicting test and migration-history state are reconciled; then require the main-targeted static guard and full exact-head gates. Full WP-16 product E2E, forward recovery, backup/restore, installer, security/performance, staging/UAT and AT-REL-001–012 remain active.
+
+## 1 December 2026 — CAP-035 verification and CAP numbering reconciliation
+
+PR #57 exact head `3646f556859b270e323308a4212a1c164b81ff8a` passed ERP CI #46521543502, combined WP-00–WP-16 verification #46521543596 and migration static integrity #46521543462. Backend suite passed 169 tests / 1,970 assertions; Angular passed 43 tests across 13 files; PostgreSQL 18 upgrade rehearsal applied 12 migrations from 000032 through 000044 without `migrate:fresh`; schema inventory is 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 FK relationships and 136 forced-RLS tables. Migration static ran 25 regression tests and scanned 46 migration files with zero errors and one approved historical 000009 warning.
+
+CAP numbering is reconciled without removing historical records: CAP-031 = WP-12/WP-15 order/agent integrity (PR #48 candidate, old base); CAP-032 = WP-04 initiative revision/reopening (PR #54 candidate); CAP-033 = parked WP-04 CRM/party ownership crosswalk; CAP-034 = WP-04 conditional approval (PR #53 merged at canonical delivery SHA `3646f556859b270e323308a4212a1c164b81ff8a`); CAP-035 = WP-04 market-observation temporal integrity (PR #57 candidate). WP-04 tasks and R3 acceptance remain partial/NOT_VERIFIED except the bounded correction described in CAP-035. PR #57 remains draft/unmerged for fixed predecessor sequencing.

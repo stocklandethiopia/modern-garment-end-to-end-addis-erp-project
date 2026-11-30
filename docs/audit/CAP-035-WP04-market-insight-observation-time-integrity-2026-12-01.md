@@ -21,12 +21,21 @@
 - Existing historical observations, current observations, source binding, tenant RLS, evidence confidence/geography/sample checks, source-event payload hashing and retry deduplication remain unchanged.
 - No age threshold, confidence threshold, data-rights interpretation or statutory/legal policy is invented by this correction.
 
-## Regression evidence to collect
+## Exact-head verification receipt
 
-1. A future-dated observation returns 422 and the database contains no row for that submitted insight.
-2. Existing past-dated observations continue to pass the established initiative/evidence-policy tests.
-3. Source-event deduplication and conflicting-payload rejection continue to pass.
-4. PostgreSQL 18/RLS/backend, Angular build/tests, migration static and combined WP verification pass on one exact PR head.
+Candidate SHA: `3646f556859b270e323308a4212a1c164b81ff8a` on `work/wp04-cap035-observation-time-integrity-2026-12-01`; PR [#57](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/57), issue [#56](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/56).
+
+- ERP CI [#46521543502](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46521543502) — PASS.
+- Combined WP-00–WP-16 [#46521543596](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46521543596) — PASS.
+- Migration static integrity [#46521543462](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46521543462) — PASS; 25 migration-checker regression tests and a 46-file migration scan with zero errors and one documented historical 000009 warning.
+- PostgreSQL/Laravel: 169 tests / 1,970 assertions passed; PostgreSQL 18 upgrade rehearsal from migration 000032 through migration 000044 applied 12 ordered migrations without `migrate:fresh`.
+- Angular: 43 tests across 13 files passed; production build passed.
+- PostgreSQL catalogue: 140 tables, 2,029 columns, 2,728 constraints, 539 indexes, 486 foreign-key relationships and 136 forced-RLS tables.
+- Combined candidate artifact: `15427447990`; schema-catalogue artifact: `15428315350`.
+
+**Disposition:** exact-head engineering verification passed. PR #57 remains open/draft and unmerged; integration is held for the fixed WP predecessor sequence. This CAP closes only the future-date API defect, not the full PROD-WP04-002 task, AT-INI-001 or WP-04.
+
+The PostgreSQL regression `test_market_insight_rejects_future_observation_timestamps` passed. It asserts HTTP 422 for a future observation timestamp and confirms that zero matching market-insight rows were persisted. Existing initiative/evidence-policy, source-event duplicate and conflicting-payload tests also passed in the same 169-test backend run.
 
 ## Canonical paths
 
