@@ -306,6 +306,13 @@ jobs:
           node --test tests/wp01-r3-gar-semantic-review.test.mjs
           node scripts/verify-wp01-r3-gar-semantic-review.mjs
 
+      - name: Verify all 128 CAP-004 method-trace rows
+        env:
+          WP01_R3_ROOT: /tmp/wp01-r3-source/wp01-r2-release/package
+        run: |
+          node --test tests/wp01-r3-cap004-method-trace-register.test.mjs
+          node scripts/verify-wp01-r3-cap004-method-trace-register.mjs
+
       - name: Bundle exact CAP-002 semantic source evidence
         shell: bash
         env:
