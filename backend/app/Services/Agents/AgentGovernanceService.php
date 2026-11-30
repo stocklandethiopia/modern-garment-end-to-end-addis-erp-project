@@ -101,7 +101,7 @@ class AgentGovernanceService
         try {
             $storedCanonical = json_encode($this->canonicalizeJsonValue($storedValue), JSON_THROW_ON_ERROR);
             $expectedCanonical = json_encode($this->canonicalizeJsonValue($expectedValue), JSON_THROW_ON_ERROR);
-        } catch (\\JsonException) {
+        } catch (\JsonException) {
             return false;
         }
 
