@@ -46,7 +46,25 @@ Exact supported patch versions are recorded in the platform standard and must be
 14. Payroll and differentiated variable-compensation schemes: docs/hr/payroll-and-variable-compensation.md
 15. Approved reference repository review: docs/references/reference-repositories.md
 
-## Application foundation and verified integration delivery
+## Current canonical delivery and WP-00–WP-16 baseline — 30 November 2026
+
+**Canonical integration branch:** `delivery/autonomous-wp-01-16`  
+**Current delivery SHA:** `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`  
+**Integrated package reconciliation:** [WP-00–WP-16 Integrated Baseline Reconciliation](docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md)  
+**Current task authority:** [Production Execution Plan WP-00–WP-16](docs/work-packages/production-execution-plan-wp00-wp16.md)  
+**Current handover:** [Delivery Handover Register](docs/work-packages/handover-register.md)
+
+The approved scope, package order, requirements and product ambition are unchanged. The execution plan contains **126 existing PROD-WP tasks**; **1 is checked complete and 125 remain open** in its checkbox register. The owner-accepted WP-00 governance/delegation decision is recorded separately and does not silently check the five WP-00 task rows.
+
+PR #47 merged the WP-01 128-row CAP-004 method-trace register and validator into delivery at the current SHA. Its exact source head passed ERP CI [#46478346980](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478346980), combined WP verification [#46478347064](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347064), WP-01 source verification [#46478347066](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347066), and migration static integrity [#46478347021](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347021). Destination push ERP CI [#46479052332](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46479052332) and migration static integrity [#46479052348](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46479052348) also passed on the merge SHA.
+
+The trace register preserves all 128 R3 requirements and their disposition data. Its trace depth is 55 identifier-level candidates, 68 domain-summary-only entries and five no-runtime-source findings; all 128 implementation states remain `not_started` and all 128 acceptance states `NOT_VERIFIED`. It is not WP-01 package completion.
+
+Merged PRs #39–#43 and #47 are part of canonical delivery. PR #44 remains a draft WP-02 candidate and must not be promoted ahead of the WP-01 predecessor. PR #46 remains an unmerged documentation-only certification/product-quality roadmap. The current per-WP maps and integrated reconciliation supersede older PR/branch snapshots further below; those earlier records are retained as historical evidence.
+
+**Release boundary:** component CI and the integrated source candidate are not the production release. Complete E2E-001–008, AT-REL-001–012, security/penetration, NFR/load/soak, database upgrade/recovery, backup/restore/DR, reproducible signed installer/SBOM/provenance, staging/UAT and accountable legal/business approvals remain WP-16 obligations. No production GitHub Release or production deployment is claimed.
+
+## Historical application foundation and verified integration delivery (superseded 30 November 2026)
 
 **Canonical integration branch:** `delivery/autonomous-wp-01-16`  
 **Latest canonical delivery commit:** `3f647c6936e335fa4dc42c47f288370f5910fb33`  
