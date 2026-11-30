@@ -9,9 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class ManufacturingExecutionService
 {
-    public function __construct(private readonly RouteConditionEvaluator $routeConditionEvaluator)
-    {
-    }
+    public function __construct(private readonly RouteConditionEvaluator $routeConditionEvaluator) {}
 
     public function createRouteVersion(string $tenantId, string $actorId, array $data): object
     {
