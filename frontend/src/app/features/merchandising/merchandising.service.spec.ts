@@ -106,4 +106,20 @@ describe('MerchandisingService', () => {
     expect(request.request.body.source_reference).toBe('internal-research://store/visit/01');
     request.flush({ data: { id: 'source-1', source_name: 'Addis store visit notes' } });
   });
+
+  it('posts a version-checked initiative revision', () => {
+    service.reviseInitiative('initiative-1', {
+      expected_version: 1,
+      change_reason: 'A new market observation changes the proposal.',
+      sponsor_entity_id: null,
+      title: 'Revised collection',
+      problem_statement: 'The evidence changes the original product opportunity.',
+      objective: 'Validate the revised proposal.',
+      target_market: 'Ethiopia',
+      target_consumer: 'Urban adults',
+      expected_benefit: 'Improved proposition fit',
+    }).subscribe((response) => {
+      expect(response.version).toBe(2);
+      expect(response.data.current_version).toBe(2);
+
 });
