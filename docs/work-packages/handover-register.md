@@ -369,3 +369,10 @@ The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 No
 **Next CAP-004 implementation order:** PR #40 merged the 128-row candidate-source register at `044f788bb02445845038a2ee654fc1d0db29acd8`; all 128 rows remain candidate-only / NOT_VERIFIED. Method-level source traces are recorded for WP-02 through WP-16. Start the first implementation wave at WP-02 with the authority/instrument/clause/applicability/obligation registry, legal-change proposal/review and authorized statutory activation controls. Then continue in fixed WP order. Build MNT-001–MNT-005 under WP-09 only after WP-02 through WP-08 dependencies are reconciled. Keep statutory activation false until qualified source review and accountable approval.
 
 Keep PR #1 draft and unmerged until the conflicting test and migration-history state are reconciled; then require the main-targeted static guard and full exact-head gates. Full WP-16 product E2E, forward recovery, backup/restore, installer, security/performance, staging/UAT and AT-REL-001–012 remain active.
+
+
+## Current WP-02 implementation status — 30 November 2026
+
+**Branch:** `work/wp02-ethiopia-regulatory-source-governance-2026-11-30`; current delivery base when opened: `33ea873e7f59c4321609165b79d1ee5004301f57`. The REG-001–REG-005 source registry, immutable versions, verification/applicability/proposal/review/approval/activation schema and service, tenant API, role abilities, payroll active-rule/provenance consumption and initial RLS/snapshot tests are on this dedicated work branch. This is an engineering candidate only; no PR has been merged and no legal instrument has been activated. The main branch has not been changed.
+
+**Next WP-02 gates:** complete service/API tests and Angular workspace/navigation; execute migration 000044 through the PostgreSQL 18 upgrade pipeline; inspect actual RLS, grants, append-only and separation-of-duties behavior; pass exact-head ERP and combined WP-00–WP-16 checks; then open/review an integration PR. Keep statutory rules inactive until qualified human approval.
