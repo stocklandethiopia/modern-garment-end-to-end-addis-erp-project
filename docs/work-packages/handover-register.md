@@ -305,3 +305,15 @@ The cross-cutting standard is recorded in [Enterprise Technology and Agent Platf
 **Code evidence reviewed:** AgentGovernanceService, AgentGovernanceController and migration 000021 provide run, proposal, approval, audit, connector registry and outbox foundations. The inspected controller allows three specific draft-creation capabilities. The WP-15 source map identifies connector lifecycle, provider runtime, inbox/retry/replay/reconciliation, device trust, KPI implementation and end-to-end agent governance as remaining work. A connector-type enum does not constitute an operational provider/tool runtime.
 
 **Disposition:** architecture/documentation consistency updated; implementation acceptance has not advanced. WP statuses, task counts, CAP dispositions and release status are unchanged. New cross-cutting tests map to existing WP-01 requirements, WP-15 task/acceptance records and WP-16 release evidence. This standard is not evidence of a production-ready agent runtime or provider integration.
+
+## 30 November 2026 — WP-00 source-pin correction evidence for PR #42
+
+The initial PR-head combined WP verification run 46334806107 failed in the WP-00 governance-register job at the pinned-source SHA assertion. The other five assertions in that job passed; later steps in that job were skipped. The Angular job and WP-01 source-integrity job passed. The failure was caused by stale source pins after three controlled documents changed blob identity—not by an application runtime or database defect.
+
+**Corrective commits on the same PR branch:**
+- WP-00 validator source-pin array: 95ba74085fc0726bc477a2cf8464c909a415040d.
+- Governance register source inventory/version 1.1: a14649f705d9bc92ca73a6399cb3d9e2b1d2f287.
+- WP-00 source map: 6e19dfe58e4582dfa8e2dfb98ba3fe974cb5111e.
+
+The updated pin set contains eight sources, including the new technology/agent platform standard. Current exact blob identities are Project Governance Agreement b91b7ef666602551f96f1311a1136c0c269953b4, Platform Architecture Standard b1e4b49d97fbc48c4053d369314d5dca8e981a0a, WP-16 acceptance e6294e6f694186b997d4b5ebd62f66af4323f387 and Enterprise Technology/Agent Platform Standard d73223dc6da9438cf686793ee056fd1a52b953f5. The updated exact-head WP-00 and full CI results must be read from the rerun before this correction is considered verified. No WP completion, release status or production approval has changed.
+
