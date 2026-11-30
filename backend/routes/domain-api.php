@@ -11,6 +11,7 @@ use App\Http\Controllers\Enterprise\TenantEntitlementController;
 use App\Http\Controllers\Enterprise\TenantOwnershipController;
 use App\Http\Controllers\Finance\FinanceControlController;
 use App\Http\Controllers\Integration\DocumentIntegrationController;
+use App\Http\Controllers\Localization\RegulatorySourceGovernanceController;
 use App\Http\Controllers\Manufacturing\ManufacturingController;
 use App\Http\Controllers\Planning\IndustrialEngineeringController;
 use App\Http\Controllers\Quality\QualityController;
@@ -102,6 +103,30 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context']
         Route::post('/payroll-drafts/{runId}/lines', [FinanceControlController::class, 'addPayrollDraftLine']);
         Route::post('/payroll-drafts/{runId}/submit', [FinanceControlController::class, 'submitPayroll']);
         Route::post('/payroll-drafts/{runId}/professional-decision', [FinanceControlController::class, 'decidePayroll']);
+    });
+
+    Route::prefix('regulatory')->group(function (): void {
+        Route::get('/authorities', [RegulatorySourceGovernanceController::class, 'indexAuthorities']);
+        Route::post('/authorities', [RegulatorySourceGovernanceController::class, 'storeAuthority']);
+        Route::get('/instruments', [RegulatorySourceGovernanceController::class, 'indexInstruments']);
+        Route::post('/instruments', [RegulatorySourceGovernanceController::class, 'storeInstrument']);
+        Route::get('/instruments/{instrumentId}/versions', [RegulatorySourceGovernanceController::class, 'indexInstrumentVersions']);
+        Route::post('/instruments/{instrumentId}/versions', [RegulatorySourceGovernanceController::class, 'storeInstrumentVersion']);
+        Route::post('/instruments/{versionId}/verify-source', [RegulatorySourceGovernanceController::class, 'verifySource'])->middleware('throttle:20,1');
+        Route::get('/instruments/{versionId}/clauses', [RegulatorySourceGovernanceController::class, 'indexClauses']);
+        Route::post('/instruments/{versionId}/clauses', [RegulatorySourceGovernanceController::class, 'storeClause']);
+        Route::get('/applicability-profiles', [RegulatorySourceGovernanceController::class, 'indexApplicabilityProfiles']);
+        Route::post('/instrument-relationships', [RegulatorySourceGovernanceController::class, 'storeRelationship']);
+        Route::post('/applicability-profiles', [RegulatorySourceGovernanceController::class, 'storeApplicability']);
+        Route::get('/change-proposals', [RegulatorySourceGovernanceController::class, 'indexProposals']);
+        Route::post('/change-proposals', [RegulatorySourceGovernanceController::class, 'storeProposal']);
+        Route::post('/change-proposals/{proposalId}/submit', [RegulatorySourceGovernanceController::class, 'submitProposal']);
+        Route::post('/change-proposals/{proposalId}/review', [RegulatorySourceGovernanceController::class, 'reviewProposal']);
+        Route::post('/change-proposals/{proposalId}/approve', [RegulatorySourceGovernanceController::class, 'approveProposal'])->middleware('throttle:10,1');
+        Route::post('/change-proposals/{proposalId}/activate', [RegulatorySourceGovernanceController::class, 'activateProposal'])->middleware('throttle:5,1');
+        Route::get('/obligations', [RegulatorySourceGovernanceController::class, 'indexObligations']);
+        Route::post('/obligations', [RegulatorySourceGovernanceController::class, 'storeObligation']);
+        Route::post('/obligations/{obligationId}/occurrences', [RegulatorySourceGovernanceController::class, 'recordOccurrence']);
     });
 
     Route::prefix('documents')->group(function (): void {

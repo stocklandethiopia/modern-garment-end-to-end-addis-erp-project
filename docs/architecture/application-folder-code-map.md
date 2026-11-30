@@ -477,3 +477,17 @@ The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2
 - The static gate is additive to PostgreSQL 18 execution, restricted-role, forced-RLS, schema-export and backend test gates; it does not replace them.
 - PR #1 remains dirty because the `QualityInspectionReviewStateTest.php` path differs across the branches and main adds a separate malformed 000038 migration. The migration's applied state in any target database is unverified; investigate before branch-history reconciliation.
 - CAP-004 PR #40 is merged at `044f788bb02445845038a2ee654fc1d0db29acd8`. Its 128-row candidate register is NOT_VERIFIED discovery evidence. The next implementation wave starts in WP-02, then follows the fixed WP sequence.
+
+
+## WP-02 statutory source governance — 30 November 2026 candidate implementation paths
+
+| Layer | Path | Responsibility |
+|---|---|---|
+| PostgreSQL schema / controls | `backend/database/migrations/2026_11_30_000044_create_regulatory_source_governance.php` | Authority, instrument/version, verification, clauses, applicability, proposals, impact, review, activation, obligation and transaction snapshot data; tenant RLS and transition controls. |
+| Domain workflow | `backend/app/Services/Localization/RegulatorySourceGovernanceService.php` | Source checksum/official-domain checks, versioning, independent evidence capture, applicability, review, approval, activation, obligation and audit/outbox operations. |
+| API boundary | `backend/app/Http/Controllers/Localization/RegulatorySourceGovernanceController.php`; `backend/routes/domain-api.php` | Validated tenant-scoped registry and state-transition endpoints. |
+| Authorization | `backend/app/Services/Authorization/DomainCapabilityAuthorizer.php`; `backend/app/Providers/AppServiceProvider.php`; `backend/app/Http/Controllers/Enterprise/TenantDomainRoleAssignmentController.php` | Named compliance abilities and domain roles; human approval gates. |
+| Payroll consumer | `backend/app/Services/Finance/FinanceControlService.php` | Only active rules with matching activation/source/applicability provenance can be used; per-run-line snapshots. |
+| Security regression | `backend/tests/Feature/DomainRlsSecurityTest.php`; `backend/tests/Feature/PayrollRunLineIntegrityTest.php` | Forced-RLS, restricted grants and immutable payroll-rule snapshots. |
+
+This implementation remains on its WP-02 work branch pending exact-head test/CI review. A source checksum or role qualification reference is not, by itself, legal verification. No statutory rule is pre-seeded or activated. The UI/API may capture proposals and approval evidence but cannot substitute for qualified human legal review and accountable activation.

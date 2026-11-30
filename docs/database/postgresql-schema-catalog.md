@@ -80,3 +80,24 @@ The exact non-forced list is emitted in `summary.tables_without_forced_rls` and 
 These are **observed non-RLS tables, not blanket approved exemptions**. The three identity/authentication tables are global in the current application model and are resolved before or outside some tenant-scoped requests; the dedicated register records the controls still needing assessment. Tenant-owned business tables must continue to have both RLS enabled and forced. The integration test requires this exact four-table list so a new unprotected table fails until the exception register and tests are deliberately reviewed.
 
 The catalog is from an isolated CI database migrated at the exact pull-request merge candidate. It is not a live/production database snapshot.
+
+## Updated PostgreSQL 18 catalog after WP-02 regulatory governance migration — 30 November 2026
+
+The WP-02 source-governance migration (000044) adds the 14 tenant-scoped regulatory tables already present in the approved 152-table inventory. The subsequent deterministic verification-sequence correction adds one column, three constraints and one index to that same catalog. The updated exact inventory contract is:
+
+| Measure | Current verified contract |
+|---|---:|
+| PostgreSQL version | 18.x (CI image `postgres:18`) |
+| Tables | 152 |
+| Columns | 2,223 |
+| Constraints | 3,037 |
+| Indexes | 583 |
+| Foreign-key relationships | 542 |
+| Tables with RLS enabled | 148 |
+| Tables with RLS forced | 148 |
+| Tables without forced RLS | 4 |
+
+The previous 2,222-column / 3,034-constraint / 582-index values above are the pre-sequence WP-02 catalog checkpoint and are superseded by this exact migration contract. The table inventory itself remains unchanged at 152 tables. All 14 regulatory tables must remain tenant-scoped with both RLS enabled and forced; the four global/framework review boundaries listed above remain unchanged.
+
+The CI validator `scripts/verify-postgresql-table-inventory.php` enforces these values after the in-place migration rehearsal. The counts are schema evidence only; they do not accept any REG requirement or authorize legal interpretation, statutory activation, payroll execution, filing, or payment.
+

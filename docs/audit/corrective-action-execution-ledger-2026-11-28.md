@@ -292,3 +292,11 @@ CAP-004 is the active next WP-01 engineering task. The 128-row candidate registe
 **Exact-head evidence:** at PR #43 head `0611af9fa205cc62e3703f55e68233433efec848`, migration static run [#46336923904](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923904), ERP CI [#46336923888](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923888) and combined WP verification [#46336923913](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46336923913) all PASS. The combined run reports 163 Laravel tests / 1,853 assertions, 42 Angular tests / 13 files, schema 138/2,000/2,682/528/475, and 134 forced-RLS tables. PR #43 remains draft; the documentation receipt commit triggers a new exact-SHA verification cycle.
 
 **CAP-030 next steps:** integrate PR #43 only after its final exact-head checks pass; reconcile PR #1's same-path test conflict and main-only 000038 migration in a controlled work branch after verifying whether that migration exists in any relevant database; complete forward-recovery/backup-restore rehearsal. Keep `main` and applied migration history unchanged until the prescribed final-promotion procedure is satisfied.
+
+
+## 30 November 2026 — WP-02 statutory-source governance engineering increment
+
+- Dedicated branch: `work/wp02-ethiopia-regulatory-source-governance-2026-11-30`, based on delivery merge `33ea873e7f59c4321609165b79d1ee5004301f57` at branch creation.
+- Migration candidate `000044` and tenant-scoped source-governance tables, service/controller/API routes, role abilities, current-source/applicability gates, payroll active-rule provenance snapshots and initial security tests have been added on the branch.
+- No substantive Ethiopian legal source, rate, calculation rule or applicability has been declared verified. No statutory rule is activated. Legal/professional verification and compliance approval remain human steps.
+- Acceptance remains pending: exact PostgreSQL 18 migration, RLS/grant/trigger tests, service/API feature tests, Angular UI, full exact-head ERP/WP checks and subsequent PR review.
