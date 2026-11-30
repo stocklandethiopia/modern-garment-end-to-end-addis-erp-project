@@ -366,37 +366,41 @@ EXECUTE FUNCTION public.prevent_initiative_condition_event_mutation();
 CREATE OR REPLACE FUNCTION public.verify_initiative_conditional_approval()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
-    conditional_decision_id uuid;
+    conditional_decision_uuid uuid;
     expected_count integer;
     actual_count integer;
+    decision_stage text;
+    decision_kind text;
 BEGIN
     IF NEW.status <> 'CONDITIONALLY_APPROVED' THEN
         RETURN NULL;
     END IF;
 
-    SELECT id, jsonb_array_length(actions)
-    INTO conditional_decision_id, expected_count
+    SELECT id, jsonb_array_length(actions), stage, decision
+    INTO conditional_decision_uuid, expected_count, decision_stage, decision_kind
     FROM initiative_decisions
     WHERE tenant_id = NEW.tenant_id
       AND initiative_id = NEW.id
-      AND stage = 'ASSESSMENT'
-      AND decision = 'APPROVE_CONDITIONAL'
     ORDER BY decided_at DESC
     LIMIT 1;
 
-    IF NOT FOUND OR expected_count IS NULL OR expected_count < 1 THEN
-        RAISE EXCEPTION 'A conditional approval status requires an immutable conditional assessment decision.'
+    IF NOT FOUND
+        OR expected_count IS NULL
+        OR expected_count < 1
+        OR decision_stage IS DISTINCT FROM 'ASSESSMENT'
+        OR decision_kind IS DISTINCT FROM 'APPROVE_CONDITIONAL' THEN
+        RAISE EXCEPTION 'A conditional approval status requires the latest immutable decision to be APPROVE_CONDITIONAL.'
             USING ERRCODE = '23514';
     END IF;
 
     SELECT COUNT(*)::integer
     INTO actual_count
-    FROM initiative_conditions
-    WHERE tenant_id = NEW.tenant_id
-      AND initiative_id = NEW.id
-      AND conditional_decision_id = conditional_decision_id;
+    FROM initiative_conditions conditions
+    WHERE conditions.tenant_id = NEW.tenant_id
+      AND conditions.initiative_id = NEW.id
+      AND conditions.conditional_decision_id = conditional_decision_uuid;
 
     IF actual_count <> expected_count THEN
         RAISE EXCEPTION 'A conditionally approved initiative requires one persisted condition for every approved action.'
@@ -405,13 +409,172 @@ BEGIN
 
     RETURN NULL;
 END;
-$;
+$$;
 
 CREATE CONSTRAINT TRIGGER initiative_conditional_approval_guard
 AFTER UPDATE ON initiatives
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW
 EXECUTE FUNCTION public.verify_initiative_conditional_approval();
+
+CREATE OR REPLACE FUNCTION public.guard_initiative_conditional_status_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF OLD.status = 'CONDITIONALLY_APPROVED' AND NEW.status <> OLD.status THEN
+        IF NEW.status <> 'APPROVED'
+            OR EXISTS (
+                SELECT 1
+                FROM initiative_conditions conditions
+                WHERE conditions.tenant_id = NEW.tenant_id
+                  AND conditions.initiative_id = NEW.id
+                  AND conditions.status <> 'VERIFIED'
+            )
+            OR NOT EXISTS (
+                SELECT 1
+                FROM initiative_decisions decisions
+                WHERE decisions.tenant_id = NEW.tenant_id
+                  AND decisions.initiative_id = NEW.id
+                  AND decisions.decision = 'CONDITIONS_FULFILLED_APPROVED'
+            ) THEN
+            RAISE EXCEPTION 'A conditional approval can become approved only after every condition is independently verified.'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER initiative_conditional_status_transition_guard
+BEFORE UPDATE OF status ON initiatives
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_initiative_conditional_status_transition();
+
+CREATE OR REPLACE FUNCTION public.guard_initiative_final_condition_decision_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    authenticated_actor_id uuid;
+    initiative_owner_id uuid;
+    conditional_approver_id uuid;
+    conditional_version integer;
+BEGIN
+    IF NEW.decision <> 'CONDITIONS_FULFILLED_APPROVED' THEN
+        RETURN NEW;
+    END IF;
+
+    authenticated_actor_id := NULLIF(current_setting('app.current_user_id', true), '')::uuid;
+
+    SELECT owner_user_id
+    INTO initiative_owner_id
+    FROM initiatives
+    WHERE tenant_id = NEW.tenant_id
+      AND id = NEW.initiative_id
+      AND status = 'CONDITIONALLY_APPROVED';
+
+    IF NOT FOUND
+        OR authenticated_actor_id IS NULL
+        OR NEW.decided_by IS DISTINCT FROM authenticated_actor_id
+        OR NEW.stage <> 'CONDITION_FULFILLMENT'
+        OR NEW.initiative_version IS NULL
+        OR authenticated_actor_id = initiative_owner_id
+        OR NOT EXISTS (
+            SELECT 1
+            FROM tenant_memberships membership
+            WHERE membership.tenant_id = NEW.tenant_id
+              AND membership.user_id = authenticated_actor_id
+              AND membership.status = 'ACTIVE'
+              AND membership.membership_role IN ('OWNER', 'ADMIN')
+        ) THEN
+        RAISE EXCEPTION 'Final conditional approval must be recorded by the authenticated independent tenant approver.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    SELECT decided_by, initiative_version
+    INTO conditional_approver_id, conditional_version
+    FROM initiative_decisions
+    WHERE tenant_id = NEW.tenant_id
+      AND initiative_id = NEW.initiative_id
+      AND decision = 'APPROVE_CONDITIONAL'
+    ORDER BY decided_at DESC
+    LIMIT 1;
+
+    IF NOT FOUND
+        OR conditional_approver_id IS NULL
+        OR authenticated_actor_id = conditional_approver_id
+        OR conditional_version IS DISTINCT FROM NEW.initiative_version
+        OR EXISTS (
+            SELECT 1
+            FROM initiative_conditions conditions
+            WHERE conditions.tenant_id = NEW.tenant_id
+              AND conditions.initiative_id = NEW.initiative_id
+              AND conditions.status <> 'VERIFIED'
+        ) THEN
+        RAISE EXCEPTION 'Final conditional approval requires the original decision and every verified condition.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER initiative_final_condition_decision_guard
+BEFORE INSERT ON initiative_decisions
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_initiative_final_condition_decision_insert();
+
+CREATE OR REPLACE FUNCTION public.guard_initiative_condition_event_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    authenticated_actor_id uuid;
+    condition_row record;
+BEGIN
+    authenticated_actor_id := NULLIF(current_setting('app.current_user_id', true), '')::uuid;
+
+    SELECT status, owner_user_id, conditional_approver_id, submitted_by, reviewed_by
+    INTO condition_row
+    FROM initiative_conditions
+    WHERE tenant_id = NEW.tenant_id
+      AND id = NEW.condition_id;
+
+    IF NOT FOUND OR authenticated_actor_id IS NULL
+        OR NEW.actor_user_id IS DISTINCT FROM authenticated_actor_id THEN
+        RAISE EXCEPTION 'Initiative condition event actor must match the authenticated tenant user.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NOT (
+        (NEW.event_type = 'CREATED'
+            AND condition_row.status = 'OPEN'
+            AND authenticated_actor_id = condition_row.conditional_approver_id)
+        OR (NEW.event_type = 'EVIDENCE_SUBMITTED'
+            AND condition_row.status = 'SUBMITTED'
+            AND authenticated_actor_id = condition_row.owner_user_id
+            AND condition_row.submitted_by = authenticated_actor_id)
+        OR (NEW.event_type = 'RETURNED'
+            AND condition_row.status = 'RETURNED'
+            AND condition_row.reviewed_by = authenticated_actor_id)
+        OR (NEW.event_type = 'VERIFIED'
+            AND condition_row.status = 'VERIFIED'
+            AND condition_row.reviewed_by = authenticated_actor_id)
+    ) THEN
+        RAISE EXCEPTION 'Initiative condition event type does not match the persisted actor and condition state.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER initiative_condition_event_insert_guard
+BEFORE INSERT ON initiative_condition_events
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_initiative_condition_event_insert();
 
 ALTER TABLE initiative_conditions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE initiative_conditions FORCE ROW LEVEL SECURITY;
@@ -454,11 +617,17 @@ SQL);
         }
 
         DB::statement('DROP TRIGGER IF EXISTS initiative_condition_events_append_only ON initiative_condition_events');
+        DB::statement('DROP TRIGGER IF EXISTS initiative_conditional_status_transition_guard ON initiatives');
+        DB::statement('DROP TRIGGER IF EXISTS initiative_final_condition_decision_guard ON initiative_decisions');
+        DB::statement('DROP TRIGGER IF EXISTS initiative_condition_event_insert_guard ON initiative_condition_events');
         DB::statement('DROP TRIGGER IF EXISTS initiative_conditional_approval_guard ON initiatives');
         DB::statement('DROP TRIGGER IF EXISTS initiative_condition_set_complete ON initiative_conditions');
         DB::statement('DROP TRIGGER IF EXISTS initiative_conditions_insert_guard ON initiative_conditions');
         DB::statement('DROP TRIGGER IF EXISTS initiative_conditions_state_guard ON initiative_conditions');
         DB::statement('DROP FUNCTION IF EXISTS public.prevent_initiative_condition_event_mutation()');
+        DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_conditional_status_transition()');
+        DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_final_condition_decision_insert()');
+        DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_condition_event_insert()');
         DB::statement('DROP FUNCTION IF EXISTS public.verify_initiative_conditional_approval()');
         DB::statement('DROP FUNCTION IF EXISTS public.verify_initiative_condition_set_complete()');
         DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_condition_insert()');
