@@ -37,17 +37,22 @@ The earlier WP-02 PR #44 candidate was opened from delivery SHA `33ea873e7f59c43
 
 The CAP-004 method-trace and requirement-disposition registers now carry these mappings and explanations. All five REG acceptance states remain `NOT_VERIFIED`; candidate branch code is not canonical integrated implementation evidence.
 
-## Verification and release state
+## Exact-head verification and release state
 
-No exact-head GitHub workflows have yet been run on the final CAP-036 branch head. Required checks before an integration decision:
+**Verified code/evidence head:** `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4` (PR #59, base `5dca0c86885bef33c8dd6348daee0dbf816026a0`).
 
-1. Migration static integrity; validate the new 000045 filename and embedded PostgreSQL dollar quoting.
-2. ERP CI: PHP formatting/syntax, in-place PostgreSQL 18 upgrade from 000032 through 000045, restricted migration role, schema catalog, backend tests and RLS adversarial coverage.
-3. Combined WP-00–WP-16 verification including WP-01 source integrity and the same PostgreSQL/Angular gates.
-4. Assert the observed schema inventory against the new 2026-12-01 CSV; assert 000045 rollback and reapply in the isolated clone.
-5. Review backend test logs, forced-RLS and grants, exact source SHA, combined schema artifact and runbook evidence. Fix and rerun any failures before opening an integration PR.
+- ERP Continuous Integration [#46528320478](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46528320478) — **PASS**; backend `176 tests / 2,146 assertions`, Angular tests and production build PASS.
+- Combined WP-00–WP-16 [#46528320497](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46528320497) — **PASS**; WP-00 governance, WP-01 R3 integrity, Angular, Laravel/PostgreSQL, route registration and combined artifact assembly all PASS; backend `176 / 2,146`.
+- Migration static integrity [#46528320474](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46528320474) — **PASS**.
+- PostgreSQL 18 upgrade from canonical 000032 through 000045 — **13 ordered migrations PASS**. Restricted-role migrations PASS. Migration 000045 rollback/reapply PASS.
+- Observed schema inventory: **154 tables, 2,252 columns, 3,083 constraints, 594 indexes, 553 foreign-key relationships, 150 RLS-enabled and forced tenant tables**, four documented global/framework review boundaries.
+- Combined review artifact: `15430143951` (`modern-garment-addis-erp-wp01-wp16-candidate`).
+- Exact PostgreSQL schema catalog: `15430148873`.
+- WP-01/CAP-002 semantic-source artifact: `15429449123`.
 
-Expected candidate inventory is 154 tables, 2,252 columns, 3,083 constraints, 594 indexes, 553 FK relationships and 150 forced-RLS tables, with the four established global/framework review boundaries. These values are an arithmetic expectation until the candidate PostgreSQL catalog is observed.
+These checks verify the engineering candidate, not external Ethiopian legal content, qualified professional sign-off, any statutory rule activation, or complete WP-02 acceptance.
+
+PR #59 is an open draft, not yet merged into delivery. Integration requires the reviewed PR action and the subsequent destination-delivery checks. No GitHub Release, production deployment or statutory activation is claimed.
 
 ## Remaining work / non-activation boundary
 

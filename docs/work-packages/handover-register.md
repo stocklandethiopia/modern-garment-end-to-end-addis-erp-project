@@ -10,9 +10,9 @@
 - The candidate adds fourteen forced-RLS tenant tables, scoped grants, immutable source/version/verification/clause/review/activation evidence, a protected source-to-rule-to-payroll provenance chain, and the independent eight-actor activation check. No Ethiopian source document, legal rate or applicability has been inserted or activated.
 - REG-001→PROD-WP02-001; REG-002→PROD-WP02-002; REG-003/004→PROD-WP02-008; REG-005→PROD-WP02-003. Cross-WP payroll/finance consumers still depend on WP-13/WP-14 and other business modules. All five R3 acceptance states remain NOT_VERIFIED; canonical implementation status remains not_started.
 - The API/service, PostgreSQL migration, role gates and three dedicated regulatory workflow tests are present. **The authorized legal review Angular workbench, Ethiopia calendar/locale implementation, full authority/source inventory and qualified local legal/payroll/tax/customs review are still outstanding.**
-- Candidate schema expectation after the current 140-table delivery baseline is 154 tables, 2,252 columns, 3,083 constraints, 594 indexes, 553 foreign-key relationships and 150 forced-RLS tables. This is arithmetic expectation, not verified evidence, until PostgreSQL 18 CI catalog export runs.
+- Observed PostgreSQL 18 catalog at PR #59 head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`: 154 tables, 2,252 columns, 3,083 constraints, 594 indexes, 553 foreign-key relationships and 150 forced-RLS tables; four global/framework boundaries retained. Upgrade 000032→000045 (13 migrations), restricted-role migration and 000045 rollback/reapply PASS.
 - PR #54 (WP-04 CAP-032/034) and PR #57 (WP-04 CAP-035) remain separate draft candidates and do not supersede the fixed WP-02 predecessor sequence. PR #48 CAP-031 (WP-12/WP-15) also remains out of sequence.
-- Exact-head ERP CI, combined WP verification, migration static integrity, PG18 upgrade/rollback/reapply and resulting artifact IDs are not yet recorded for the final CAP-036 branch SHA.
+- Exact-head evidence at PR #59 head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`: ERP CI #46528320478, combined WP-00–WP-16 #46528320497 and migration static integrity #46528320474 all PASS. Backend 176 tests / 2,146 assertions; Angular tests/build PASS; WP-00 and WP-01 integrity PASS; combined candidate assembly PASS. Artifact 15430143951; schema catalog artifact 15430148873.
 
 ---
 

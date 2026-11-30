@@ -84,7 +84,7 @@ The catalog is from an isolated CI database migrated at the exact pull-request m
 
 ## Observed PostgreSQL 18 catalog — CAP-036 exact PR head (1 December 2026)
 
-The PostgreSQL 18 catalog was exported by ERP CI #46527545939 and combined WP verification #46527546081 from the exact PR #59 head `b12ba51a522df26a00b2a8bda70b1b5da83eba6a`. Inventory validator and forced-RLS checks passed against `docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv`.
+The PostgreSQL 18 catalog was exported by ERP CI #46528320478 and combined WP verification #46528320497 from the exact PR #59 head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`. Inventory validator and forced-RLS checks passed against `docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv`.
 
 | Measure | Observed result |
 |---|---:|
@@ -100,4 +100,4 @@ The PostgreSQL 18 catalog was exported by ERP CI #46527545939 and combined WP ve
 
 The four global/framework review boundaries remain `migrations`, `users`, `password_reset_tokens` and `personal_access_tokens`. Every new regulatory table and both WP-04 conditional-approval tables are tenant-scoped and RLS-enabled/forced. The CI inventory validator passed; PostgreSQL 18 upgrade from 000032 to 000045 applied 13 ordered migrations, and migration 000045 rollback/reapply passed on its isolated clone.
 
-Artifact receipts: PostgreSQL schema catalog `15430925914`; combined WP candidate `15430163394`. This is an isolated CI database candidate schema, not a production/live-database snapshot. It does not accept any REG requirement or authorize legal interpretation, statutory activation, payroll execution, filing or payment.
+Artifact receipts: PostgreSQL schema catalog `15430148873`; combined WP candidate `15430143951`. This is an isolated CI database candidate schema, not a production/live-database snapshot. It does not accept any REG requirement or authorize legal interpretation, statutory activation, payroll execution, filing or payment.
