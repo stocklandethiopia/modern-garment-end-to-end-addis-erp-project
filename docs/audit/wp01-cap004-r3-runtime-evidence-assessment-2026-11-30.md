@@ -104,3 +104,7 @@ The detailed PLT-001–005, ORG-001–005 and IAM-001–005 source trace is reco
 The trace also identifies the principal gaps: subscription/billing/usage meter and trial lifecycle; tenant export/retention/legal hold/recovery; universal site/entity/record scope through every queue/export/integration; operating/fiscal calendars and full cost-centre/DC/store/intercompany model; MFA/SSO, password recovery and complete session/device lifecycle; cross-domain approval limits/DoA/delegation; and complete security-event/export audit.
 
 All 15 PLT/ORG/IAM records remain `PARTIAL_SOURCE_CANDIDATES / NOT_VERIFIED`. The PR #39 component test receipts are supporting evidence only, not acceptance of each R3 AT scenario.
+
+## 10. WP-04 method-level source trace — CRM/INI
+
+The detailed CRM-001–005 and INI-001–005 source assessment is in `docs/audit/wp01-cap004-wp04-crm-initiative-method-trace-2026-11-30.md`. Initiative/market evidence, brand strategy, season/collection versions, range/assortment, demand/OTB and pricing have meaningful Laravel services, Angular workbenches and feature tests. However, the universal customer-neutral party lifecycle (buyer, retailer, reseller, consumer, agent and supplier roles), CRM history/contracts/claims, broad due diligence and bank-detail controls are incomplete. Store/POS sell-through, returns and customer feedback are not shown as a complete initiative trigger loop. CRM/INI remain PARTIAL_SOURCE_CANDIDATES / NOT_VERIFIED, and no scenario is accepted by generic component CI.
