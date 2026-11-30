@@ -181,7 +181,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist/database"
           DB_CONNECTION=pgsql_migrator php artisan erp:database-catalog --schema=public --format=json --output="$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json"
           php -r '$catalog = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR); if (($catalog["summary"]["table_count"] ?? 0) < 1) { fwrite(STDERR, "Schema catalog is empty.".PHP_EOL); exit(1); } echo "Schema catalog: ".$catalog["summary"]["table_count"]." tables, ".$catalog["summary"]["column_count"]." columns, ".$catalog["summary"]["foreign_key_relationship_count"]." foreign-key relationships.".PHP_EOL;' "$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json"
-          php ../scripts/verify-postgresql-table-inventory.php "$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json" ../docs/database/wp01-wp16-database-table-inventory-2026-11-29.csv
+          php ../scripts/verify-postgresql-table-inventory.php "$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json" ../docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv
 
       - name: Publish exact-SHA PostgreSQL schema catalog
         uses: actions/upload-artifact@v4
@@ -211,7 +211,9 @@ jobs:
               'production_plan_versions','production_plan_lines','workforce_skill_records',
               'workforce_assignments','incentive_policy_versions','incentive_calculation_drafts',
               'finance_periods','finance_accounts','finance_journals','finance_journal_lines',
-              'statutory_rule_versions','payroll_run_drafts','payroll_run_lines',
+              'statutory_rule_versions',
+              'regulatory_authorities','regulatory_instruments','regulatory_instrument_versions','regulatory_source_verifications','regulatory_clauses','regulatory_instrument_relationships','regulatory_applicability_profiles','regulatory_change_proposals','regulatory_proposal_impacts','regulatory_review_decisions','regulatory_rule_activation_events','regulatory_obligations','regulatory_obligation_occurrences','regulatory_transaction_rule_snapshots',
+              'payroll_run_drafts','payroll_run_lines',
               'document_assets','document_extraction_runs','integration_endpoint_registry',
               'integration_outbox_events','agent_run_audits','agent_action_proposals',
               'agent_approval_decisions','agent_action_events','device_scan_events',
