@@ -14,6 +14,6 @@ test('CAP-004 candidate register preserves all immutable R3 identities and expli
  const cap004=execFileSync('node',['scripts/verify-wp01-r3-cap004-register.mjs'],{encoding:'utf8'});
  assert.match(cap004,/R3 source records: 128; candidate rows: 128/);
  assert.match(cap004,/123 partial candidates; 5 no-runtime-source findings/);
- assert.match(cap004,/all 128 canonical R3 implementation states remain not_started/);
+ assert.match(cap004,/All 128 canonical R3 implementation states remain not_started/);
  assert.match(cap004,/all acceptance states remain NOT_VERIFIED/);
 });
