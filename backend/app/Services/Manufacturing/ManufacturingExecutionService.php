@@ -386,9 +386,22 @@ class ManufacturingExecutionService
             if ($route === null || $route->status !== 'APPROVED' || $techPack === null || ! in_array($techPack->status, ['APPROVED', 'RELEASED'], true)) {
                 throw ValidationException::withMessages(['readiness' => 'Approved route and technical pack versions are required for production release.']);
             }
-            $operationCount = DB::table('production_order_operations')->where('tenant_id', $tenantId)->where('production_order_id', $orderId)->count();
+            $operationQuery = DB::table('production_order_operations')
+                ->where('tenant_id', $tenantId)
+                ->where('production_order_id', $orderId);
+            $operationCount = (clone $operationQuery)->count();
             if ($operationCount === 0) {
                 throw ValidationException::withMessages(['operations' => 'Production order contains no route operations.']);
+            }
+            if ((clone $operationQuery)->where('condition_decision', 'LEGACY_UNEVALUATED')->exists()) {
+                throw ValidationException::withMessages([
+                    'operations' => 'Production order route conditions have not been evaluated. Recreate the order from the approved route using the current evaluator.',
+                ]);
+            }
+            if ((clone $operationQuery)->whereNotIn('status', ['SKIPPED'])->doesntExist()) {
+                throw ValidationException::withMessages([
+                    'operations' => 'Every route operation was excluded by its condition; an empty production process cannot be released.',
+                ]);
             }
 
             DB::table('production_orders')->where('tenant_id', $tenantId)->where('id', $orderId)->update([
@@ -527,8 +540,10 @@ class ManufacturingExecutionService
                     'status' => 'COMPLETED', 'completed_at' => now(), 'updated_at' => now(),
                 ]);
             } elseif ($eventType === 'SKIP') {
-                if (! $routeStep->is_optional || ! in_array($operation->status, ['QUEUED', 'READY'], true)) {
-                    throw ValidationException::withMessages(['operation' => 'Only an optional queued operation can be skipped.']);
+                if (! $routeStep->is_optional
+                    || $operation->condition_decision === 'NOT_APPLICABLE'
+                    || ! in_array($operation->status, ['QUEUED', 'READY'], true)) {
+                    throw ValidationException::withMessages(['operation' => 'Only an applicable optional queued operation can be manually skipped.']);
                 }
                 if (trim((string) ($data['reason_code'] ?? '')) === '') {
                     throw ValidationException::withMessages(['reason_code' => 'Optional route skipping requires a reason.']);
