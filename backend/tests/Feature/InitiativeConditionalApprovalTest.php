@@ -329,8 +329,33 @@ class InitiativeConditionalApprovalTest extends TestCase
     public function test_database_guards_prevent_direct_conditional_status_and_reviewer_bypasses(): void
     {
         $initiativeId = $this->createAssessmentInitiative('CAP31-DB-GUARD-01');
-        Sanctum::actingAs(User::query()->findOrFail($this->conditionalApproverId), ['tenant:select', 'erp:access']);
 
+        // Direct status assignment must fail before the immutable conditional decision exists.
+        try {
+            DB::connection('pgsql')->transaction(function () use ($initiativeId): void {
+                DB::connection('pgsql')->selectOne(
+                    "SELECT set_config('app.current_tenant_id', ?, true)",
+                    [$this->tenantId],
+                );
+                DB::connection('pgsql')->selectOne(
+                    "SELECT set_config('app.current_user_id', ?, true)",
+                    [$this->conditionalApproverId],
+                );
+                DB::connection('pgsql')->table('initiatives')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('id', $initiativeId)
+                    ->update(['status' => 'CONDITIONALLY_APPROVED']);
+            });
+            $this->fail('A direct conditional status assignment without a matching decision and condition set must be rejected.');
+        } catch (QueryException) {
+            $this->assertSame('ASSESSMENT', DB::connection('pgsql_test_admin')
+                ->table('initiatives')
+                ->where('tenant_id', $this->tenantId)
+                ->where('id', $initiativeId)
+                ->value('status'));
+        }
+
+        Sanctum::actingAs(User::query()->findOrFail($this->conditionalApproverId), ['tenant:select', 'erp:access']);
         $this->withHeader('X-Tenant-Id', $this->tenantId)
             ->postJson('/api/v1/product/initiatives/'.$initiativeId.'/decisions', [
                 'decision' => 'APPROVE_CONDITIONAL',
@@ -345,36 +370,6 @@ class InitiativeConditionalApprovalTest extends TestCase
             ->assertOk()
             ->json('conditions.0.id');
 
-        // A runtime user cannot set the status directly without a conditional
-        // decision and its matching persisted condition records.
-        try {
-            DB::connection('pgsql')->transaction(function () use ($initiativeId): void {
-                DB::connection('pgsql')->selectOne(
-                    "SELECT set_config('app.current_tenant_id', ?, true)",
-                    [$this->tenantId],
-                );
-                DB::connection('pgsql')->selectOne(
-                    "SELECT set_config('app.current_user_id', ?, true)",
-                    [$this->conditionalApproverId],
-                );
-                DB::connection('pgsql')->table('initiatives')
-                    ->where('tenant_id', $this->tenantId)
-                    ->where('id', $initiativeId)
-                    ->update(['status' => 'ASSESSMENT']);
-                DB::connection('pgsql')->table('initiatives')
-                    ->where('tenant_id', $this->tenantId)
-                    ->where('id', $initiativeId)
-                    ->update(['status' => 'CONDITIONALLY_APPROVED']);
-            });
-            $this->fail('A direct status change without all required condition rows must be rejected.');
-        } catch (QueryException) {
-            $this->assertSame('CONDITIONALLY_APPROVED', DB::connection('pgsql_test_admin')
-                ->table('initiatives')
-                ->where('tenant_id', $this->tenantId)
-                ->where('id', $initiativeId)
-                ->value('status'));
-        }
-
         Sanctum::actingAs(User::query()->findOrFail($this->ownerId), ['tenant:select', 'erp:access']);
         $this->withHeader('X-Tenant-Id', $this->tenantId)
             ->postJson('/api/v1/product/initiatives/'.$initiativeId.'/conditions/'.$conditionId.'/evidence', [
@@ -384,8 +379,7 @@ class InitiativeConditionalApprovalTest extends TestCase
             ])
             ->assertOk();
 
-        // Even with an active admin identity, the original conditional approver
-        // cannot bypass the domain service by writing VERIFIED directly.
+        // The original conditional approver cannot bypass the service and write VERIFIED directly.
         try {
             DB::connection('pgsql')->transaction(function () use ($conditionId): void {
                 DB::connection('pgsql')->selectOne(
