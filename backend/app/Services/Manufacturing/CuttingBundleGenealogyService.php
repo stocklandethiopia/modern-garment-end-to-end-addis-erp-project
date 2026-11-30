@@ -15,6 +15,7 @@ class CuttingBundleGenealogyService
     public function createBundle(string $tenantId, string $actorId, string $orderId, array $data): array
     {
         return DB::transaction(function () use ($tenantId, $actorId, $orderId, $data): array {
+            $this->lockIdempotencyKey($tenantId, $data['event_key']);
             $existing = $this->existingEvent($tenantId, $data['event_key'], 'CUTTING_BUNDLE_CREATED');
             if ($existing !== null) {
                 $existingBundle = DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $existing->bundle_id)->first();
@@ -102,6 +103,7 @@ class CuttingBundleGenealogyService
     public function splitBundle(string $tenantId, string $actorId, string $bundleId, array $data): array
     {
         return DB::transaction(function () use ($tenantId, $actorId, $bundleId, $data): array {
+            $this->lockIdempotencyKey($tenantId, $data['event_key']);
             $existing = $this->existingEvent($tenantId, $data['event_key'], 'BUNDLE_SPLIT_OUT');
             if ($existing !== null) {
                 if ((string) $existing->bundle_id !== $bundleId) {
@@ -111,11 +113,18 @@ class CuttingBundleGenealogyService
                 return $this->splitResult($tenantId, $bundleId, $existing);
             }
 
+            $sourceOrderId = DB::table('cutting_bundles')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $bundleId)
+                ->value('production_order_id');
+            if ($sourceOrderId === null) {
+                throw ValidationException::withMessages(['bundle' => 'The source bundle is not available in this tenant.']);
+            }
+            $this->lockActiveOrderAndCuttingOperation($tenantId, (string) $sourceOrderId);
             $source = DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $bundleId)->lockForUpdate()->first();
             if ($source === null || ! in_array($source->status, ['CUT', 'INSPECTED'], true)) {
                 throw ValidationException::withMessages(['bundle' => 'Only an unstarted CUT or INSPECTED bundle can be split.']);
             }
-            $this->lockActiveOrderAndCuttingOperation($tenantId, (string) $source->production_order_id);
             $this->assertBundleHasNoDownstreamEvents($tenantId, $bundleId);
             $this->rules->validateSplit($source, $data['children']);
             $this->assertBundleCodesAvailable($tenantId, array_column($data['children'], 'bundle_code'));
@@ -187,6 +196,7 @@ class CuttingBundleGenealogyService
     public function mergeBundles(string $tenantId, string $actorId, string $orderId, array $data): array
     {
         return DB::transaction(function () use ($tenantId, $actorId, $orderId, $data): array {
+            $this->lockIdempotencyKey($tenantId, $data['event_key']);
             $existing = $this->existingEvent($tenantId, $data['event_key'], 'BUNDLE_MERGE_IN');
             if ($existing !== null) {
                 $existingBundle = DB::table('cutting_bundles')->where('tenant_id', $tenantId)->where('id', $existing->bundle_id)->first();
@@ -287,6 +297,13 @@ class CuttingBundleGenealogyService
         }, 3);
     }
 
+    private function lockIdempotencyKey(string $tenantId, string $eventKey): void
+    {
+        DB::selectOne('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [
+            $tenantId.':cutting-bundle:'.$eventKey,
+        ]);
+    }
+
     private function lockActiveOrderAndCuttingOperation(string $tenantId, string $orderId): object
     {
         $order = DB::table('production_orders')->where('tenant_id', $tenantId)->where('id', $orderId)->lockForUpdate()->first();
@@ -299,6 +316,7 @@ class CuttingBundleGenealogyService
             ->where('production_order_id', $orderId)
             ->where('department_code', 'CUTTING')
             ->where('status', 'IN_PROGRESS')
+            ->lockForUpdate()
             ->first();
 
         if ($operation === null) {
