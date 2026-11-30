@@ -26,7 +26,7 @@ The expression is a JSON object with exact keys `version`, `all` and/or `any`.
   "version": 1,
   "all": [
     {
-      "field": "style_revision.material_direction.requires_wash",
+      "field": "material_direction.requires_wash",
       "operator": "equals",
       "value": true
     },
@@ -66,20 +66,20 @@ Semantics:
 | `style.category_code` | string | Persisted style master |
 | `style_revision.silhouette` | string | Approved style revision |
 | `style_revision.construction_intent` | string | Approved style revision |
-| `style_revision.material_direction.requires_wash` | boolean | Approved style revision material direction |
-| `style_revision.material_direction.requires_dye` | boolean | Approved style revision material direction |
-| `style_revision.material_direction.requires_print` | boolean | Approved style revision material direction |
-| `style_revision.material_direction.requires_embroidery` | boolean | Approved style revision material direction |
-| `style_revision.material_direction.requires_special_process` | boolean | Approved style revision material direction |
-| `style_revision.material_direction.requires_subcontract` | boolean | Approved style revision material direction |
-| `style_revision.material_direction.requires_metal_detection` | boolean | Approved style revision material direction |
-| `style_revision.material_direction.requires_needle_detection` | boolean | Approved style revision material direction |
-| `style_revision.material_direction.fabric_type` | string | Approved style revision material direction |
-| `style_revision.material_direction.finish_type` | string | Approved style revision material direction |
-| `style_revision.material_direction.wash_type` | string | Approved style revision material direction |
-| `style_revision.material_direction.dye_type` | string | Approved style revision material direction |
-| `style_revision.material_direction.print_method` | string | Approved style revision material direction |
-| `style_revision.material_direction.embroidery_method` | string | Approved style revision material direction |
+| `material_direction.requires_wash` | boolean | Approved style revision material direction |
+| `material_direction.requires_dye` | boolean | Approved style revision material direction |
+| `material_direction.requires_print` | boolean | Approved style revision material direction |
+| `material_direction.requires_embroidery` | boolean | Approved style revision material direction |
+| `material_direction.requires_special_process` | boolean | Approved style revision material direction |
+| `material_direction.requires_subcontract` | boolean | Approved style revision material direction |
+| `material_direction.requires_metal_detection` | boolean | Approved style revision material direction |
+| `material_direction.requires_needle_detection` | boolean | Approved style revision material direction |
+| `material_direction.fabric_type` | string | Approved style revision material direction |
+| `material_direction.finish_type` | string | Approved style revision material direction |
+| `material_direction.wash_type` | string | Approved style revision material direction |
+| `material_direction.dye_type` | string | Approved style revision material direction |
+| `material_direction.print_method` | string | Approved style revision material direction |
+| `material_direction.embroidery_method` | string | Approved style revision material direction |
 | `bom.component_types` | string array | Component types in the approved BOM pinned to the tech pack |
 | `site.id` | string | Active business site |
 | `site.site_type` | string | Active business site |
