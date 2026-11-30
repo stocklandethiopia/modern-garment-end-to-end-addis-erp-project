@@ -48,6 +48,7 @@ export class ManufacturingRoutesComponent {
     route_code: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     route_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(2000)] }),
     effective_from: new FormControl('', { nonNullable: true }),
+    effective_to: new FormControl('', { nonNullable: true }),
     steps_json: new FormControl(this.defaultSteps(), { nonNullable: true, validators: [Validators.required] }),
   });
 
@@ -179,6 +180,7 @@ export class ManufacturingRoutesComponent {
       route_code: value.route_code.trim().toUpperCase(),
       route_reason: value.route_reason.trim(),
       effective_from: value.effective_from || null,
+      effective_to: value.effective_to || null,
     };
     this.saving.set(true);
     this.clearMessages();
@@ -194,7 +196,7 @@ export class ManufacturingRoutesComponent {
             this.successMessage.set('Draft route version and its ordered process steps were saved. Submit it for independent approval before production use.');
             this.routeForm.reset({
               style_id: '', style_revision_no: '', version_no: 1, route_code: '',
-              route_reason: '', effective_from: '', steps_json: this.defaultSteps(),
+              route_reason: '', effective_from: '', effective_to: '', steps_json: this.defaultSteps(),
             });
             this.selectedStyle.set(null);
             this.reloadAndOpen(route.id, tenantId);

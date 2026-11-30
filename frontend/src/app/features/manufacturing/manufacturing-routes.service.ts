@@ -63,6 +63,7 @@ export interface ManufacturingRouteInput {
   route_code: string;
   route_reason: string;
   effective_from: string | null;
+  effective_to: string | null;
 }
 
 export interface ManufacturingRouteDecisionInput {

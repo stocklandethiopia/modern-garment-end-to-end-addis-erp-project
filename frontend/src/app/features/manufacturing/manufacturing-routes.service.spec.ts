@@ -46,9 +46,11 @@ describe('ManufacturingRoutesService', () => {
       route_code: 'CORE-JACKET',
       route_reason: 'Initial approved route for the jacket construction.',
       effective_from: '2026-11-30',
+      effective_to: '2027-11-30',
     }).subscribe((response) => expect(response.data.status).toBe('DRAFT'));
     const create = http.expectOne('/api/v1/manufacturing/routes');
     expect(create.request.method).toBe('POST');
+    expect(create.request.body.effective_to).toBe('2027-11-30');
     create.flush({ data: { id: 'route-1', status: 'DRAFT' } });
 
     service.addSteps('route-1', [{

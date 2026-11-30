@@ -57,6 +57,9 @@
           <label>Effective from
             <input type="date" formControlName="effective_from">
           </label>
+          <label>Effective through
+            <input type="date" formControlName="effective_to">
+          </label>
           <label class="full-span">Route reason / process intent
             <textarea formControlName="route_reason" rows="2" maxlength="2000" placeholder="Explain why this route and these department handoffs apply to the style revision."></textarea>
           </label>
@@ -140,6 +143,7 @@
         <p class="route-reason">{{ route.route_reason }}</p>
         <div class="route-facts">
           <span>Effective from {{ route.effective_from ? (route.effective_from | date:'d MMM y') : 'Not specified' }}</span>
+          <span>Effective through {{ route.effective_to ? (route.effective_to | date:'d MMM y') : 'Open-ended' }}</span>
           <span>Created {{ route.created_at | date:'d MMM y, HH:mm' }}</span>
           <span>{{ routeSteps().length }} ordered steps</span>
         </div>

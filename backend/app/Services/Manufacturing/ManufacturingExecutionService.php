@@ -24,6 +24,7 @@ class ManufacturingExecutionService
             'route_reason' => $data['route_reason'],
             'status' => 'DRAFT',
             'effective_from' => $data['effective_from'] ?? null,
+            'effective_to' => $data['effective_to'] ?? null,
             'created_by' => $actorId,
             'created_at' => now(),
             'updated_at' => now(),

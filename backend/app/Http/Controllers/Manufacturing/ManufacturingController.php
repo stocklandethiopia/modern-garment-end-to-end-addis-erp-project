@@ -125,6 +125,12 @@ class ManufacturingController extends Controller
             'route_code' => ['required', 'string', 'max:100'],
             'route_reason' => ['required', 'string', 'max:2000'],
             'effective_from' => ['nullable', 'date'],
+            'effective_to' => ['nullable', 'date', function ($attribute, $value, $fail) use ($request): void {
+                $effectiveFrom = $request->input('effective_from');
+                if ($value !== null && $effectiveFrom !== null && $value < $effectiveFrom) {
+                    $fail('The route end date cannot precede its start date.');
+                }
+            }],
         ]);
 
         $tenantId = $this->tenant->requireTenantId();
