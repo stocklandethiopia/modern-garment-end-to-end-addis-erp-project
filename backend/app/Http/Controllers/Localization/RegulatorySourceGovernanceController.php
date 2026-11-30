@@ -101,6 +101,40 @@ class RegulatorySourceGovernanceController extends Controller
         )], 201);
     }
 
+    public function indexInstrumentVersions(Request $request, string $instrumentId): JsonResponse
+    {
+        Gate::authorize('regulatory.view-registry');
+        $filters = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json($this->regulatory->instrumentVersions(
+            $this->tenant->requireTenantId(), $instrumentId, $filters,
+        ));
+    }
+
+    public function storeInstrumentVersion(Request $request, string $instrumentId): JsonResponse
+    {
+        Gate::authorize('regulatory.register-instrument');
+        $data = $request->validate([
+            'source_document_reference' => ['required', 'uuid'],
+            'source_sha256' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/i'],
+            'source_url' => ['nullable', 'url:https', 'max:2000'],
+            'source_observed_at' => ['required', 'date'],
+            'publication_date' => ['nullable', 'date_format:Y-m-d'],
+            'effective_from' => ['required', 'date_format:Y-m-d'],
+            'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
+            'source_language_code' => ['required', 'string', 'max:12'],
+            'version_note' => ['required', 'string', 'min:10', 'max:2000'],
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        return response()->json(['data' => $this->regulatory->addInstrumentVersion(
+            $this->tenant->requireTenantId(), $this->tenant->requireActorId(), $instrumentId, $data,
+        )], 201);
+    }
+
     public function verifySource(Request $request, string $versionId): JsonResponse
     {
         Gate::authorize('regulatory.verify-source');

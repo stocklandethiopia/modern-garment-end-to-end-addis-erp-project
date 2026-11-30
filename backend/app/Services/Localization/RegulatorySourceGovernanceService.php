@@ -191,6 +191,84 @@ class RegulatorySourceGovernanceService
         }, 3);
     }
 
+    public function instrumentVersions(string $tenantId, string $instrumentId, array $filters = []): LengthAwarePaginator
+    {
+        $this->find('regulatory_instruments', $tenantId, $instrumentId);
+
+        return DB::table('regulatory_instrument_versions')
+            ->where('tenant_id', $tenantId)
+            ->where('instrument_id', $instrumentId)
+            ->orderBy('version_number')
+            ->paginate($this->pageSize($filters), ['*'], 'page', (int) ($filters['page'] ?? 1));
+    }
+
+    public function addInstrumentVersion(string $tenantId, string $actorId, string $instrumentId, array $data): object
+    {
+        return DB::transaction(function () use ($tenantId, $actorId, $instrumentId, $data): object {
+            $instrument = $this->find('regulatory_instruments', $tenantId, $instrumentId, true);
+            if (! in_array($instrument->status, ['CAPTURED', 'UNDER_REVIEW', 'ACTIVE'], true)) {
+                throw ValidationException::withMessages(['instrument_id' => 'A superseded, repealed or rejected instrument cannot receive a new effective version.']);
+            }
+
+            $authority = $this->find('regulatory_authorities', $tenantId, $instrument->authority_id);
+            $document = $this->verifySourceDocument($tenantId, $data['source_document_reference'], $data['source_sha256']);
+            $sourceUrl = $data['source_url'] ?? null;
+            if ($sourceUrl !== null) {
+                $this->assertOfficialSourceUrl($authority, $sourceUrl);
+            }
+
+            $effectiveTo = $data['effective_to'] ?? null;
+            $overlapEnd = $effectiveTo ?? '9999-12-31';
+            $overlaps = DB::table('regulatory_instrument_versions')
+                ->where('tenant_id', $tenantId)
+                ->where('instrument_id', $instrumentId)
+                ->whereDate('effective_from', '<=', $overlapEnd)
+                ->where(function ($query) use ($data): void {
+                    $query->whereNull('effective_to')
+                        ->orWhereDate('effective_to', '>=', $data['effective_from']);
+                })
+                ->exists();
+            if ($overlaps) {
+                throw ValidationException::withMessages(['effective_from' => 'The new source version overlaps an existing effective period. Close or supersede the prior period through an approved, separately recorded change before registering this version.']);
+            }
+
+            $versionNumber = ((int) DB::table('regulatory_instrument_versions')
+                ->where('tenant_id', $tenantId)
+                ->where('instrument_id', $instrumentId)
+                ->max('version_number')) + 1;
+            $id = (string) Str::uuid();
+            $now = now();
+
+            DB::table('regulatory_instrument_versions')->insert([
+                'id' => $id,
+                'tenant_id' => $tenantId,
+                'instrument_id' => $instrumentId,
+                'version_number' => $versionNumber,
+                'source_document_reference' => $document->id,
+                'source_url' => $sourceUrl,
+                'source_sha256' => strtolower((string) $document->sha256),
+                'source_observed_at' => $data['source_observed_at'],
+                'publication_date' => $data['publication_date'] ?? null,
+                'effective_from' => $data['effective_from'],
+                'effective_to' => $effectiveTo,
+                'source_language_code' => $data['source_language_code'],
+                'version_note' => trim($data['version_note']),
+                'recorded_by' => $actorId,
+                'created_at' => $now,
+            ]);
+            $this->recordChange($tenantId, $actorId, 'REGULATORY_INSTRUMENT_VERSION_CAPTURED', 'REGULATORY_INSTRUMENT_VERSION', $id, [
+                'instrument_id' => $instrumentId,
+                'instrument_code' => $instrument->instrument_code,
+                'version_number' => $versionNumber,
+                'source_document_reference' => $document->id,
+                'source_sha256' => strtolower((string) $document->sha256),
+                'reason' => $data['reason'],
+            ], 'RegulatoryInstrumentVersionCaptured.v1');
+
+            return $this->find('regulatory_instrument_versions', $tenantId, $id);
+        }, 3);
+    }
+
     public function verifySource(string $tenantId, string $actorId, string $versionId, array $data): object
     {
         return DB::transaction(function () use ($tenantId, $actorId, $versionId, $data): object {

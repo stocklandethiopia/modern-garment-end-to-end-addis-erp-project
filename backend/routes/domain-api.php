@@ -110,6 +110,8 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context']
         Route::post('/authorities', [RegulatorySourceGovernanceController::class, 'storeAuthority']);
         Route::get('/instruments', [RegulatorySourceGovernanceController::class, 'indexInstruments']);
         Route::post('/instruments', [RegulatorySourceGovernanceController::class, 'storeInstrument']);
+        Route::get('/instruments/{instrumentId}/versions', [RegulatorySourceGovernanceController::class, 'indexInstrumentVersions']);
+        Route::post('/instruments/{instrumentId}/versions', [RegulatorySourceGovernanceController::class, 'storeInstrumentVersion']);
         Route::post('/instruments/{versionId}/verify-source', [RegulatorySourceGovernanceController::class, 'verifySource'])->middleware('throttle:20,1');
         Route::post('/instruments/{versionId}/clauses', [RegulatorySourceGovernanceController::class, 'storeClause']);
         Route::post('/instrument-relationships', [RegulatorySourceGovernanceController::class, 'storeRelationship']);
