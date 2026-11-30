@@ -99,3 +99,15 @@ PR #39 candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [
 2. Begin implementation in fixed WP order with WP-02 REG-001–REG-005: authority/instrument/clause/applicability/obligation registry; source-document provenance; draft legal-change proposal and impact mapping; qualified review; explicit owner activation; effective-date/version snapshots for consumers. WP-15 provides document acquisition/storage infrastructure; it does not decide legal applicability or authorize statutory activation.
 3. Continue WP-03 through WP-08 in order. Build the five MNT no-runtime-source requirements under WP-09 only after WP-02–WP-08 dependencies and ownership are reconciled.
 4. Keep every R3 source implementation state `not_started` until its own workflow and exact acceptance scenario pass on an exact SHA; keep the candidate register's 128 acceptance states NOT_VERIFIED until then.
+
+## CAP-004 128-row method-trace register — 30 November 2026
+
+- Full register: `docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv`.
+- CI integrity validator: `scripts/verify-wp01-r3-cap004-method-trace-register.mjs`; test: `tests/wp01-r3-cap004-method-trace-register.test.mjs`; mandatory combined WP verification step: `.github/workflows/wp01-16-completion-verification.yml`.
+- The register preserves all 128 immutable R3 IDs, their WP and bounded context, source requirement text, primary roles, trigger, workflow, data entities, controls, AT identifier/scenario, required evidence and canonical `not_started` implementation state.
+- Current trace-depth inventory: **55 identifier-level candidate traces**, **68 domain-summary-only traces**, and **5 explicit no-runtime-source findings** (MNT-001–MNT-005). The 55/68 distinction describes documentation granularity, not implementation completeness.
+- The register deliberately leaves all 128 acceptance states `NOT_VERIFIED`; every runtime path remains a candidate until its exact API, schema/RLS, UI, event/worker, tests, operator evidence and recovery/runbook links are demonstrated.
+- Domain-summary-only groups requiring requirement-by-requirement method decomposition include MRP, QLT, LND, PER, INV, DST, LOG, OMS, FIN, HRM, PAY and DWR-001–013. MNT remains an explicit no-runtime-source gap and must be implemented under WP-09 only when its approved sequence/dependencies are reached.
+- The register is additive traceability evidence for existing PROD-WP01-002 through PROD-WP01-006. It creates no new WP, task ID, acceptance result, owner-acceptance gate or change to WP-00→WP-16 sequence.
+- Source baseline remains the immutable R3 archive SHA-256 `44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7`; original 120-record legacy GAR identity system remains separate and unchanged.
+
