@@ -18,7 +18,7 @@ Implement location/bin topology, receiving/putaway/pick/pack/ship, cycle count, 
 
 ## Current integrated baseline — 30 November 2026
 
-**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
 
 - Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
 - Current package disposition: Finished-goods, reservation, order/dispatch foundations exist; complete multi-location WMS, DC/branch, POS, retail, wholesale, D2C/e-commerce, returns and reverse logistics remain open.
