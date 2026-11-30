@@ -237,3 +237,14 @@ At minimum, final acceptance must demonstrate:
 - Retention, export, legal hold, deletion, provider data-processing and rollback controls are evidenced for applicable records and artifacts.
 
 Each applicable scenario must be an automated test or independently reviewable rehearsal on the exact release-candidate SHA, with evidence in the release manifest. A design statement, historical CI run, partial mock or unexecuted workflow is not a pass. Failed/NOT RUN gates retain their true status and are remediated through the existing release workflow.
+
+
+## 16. Certification readiness and product-quality assurance
+
+Certification readiness is a controlled evidence track that accompanies WP-00–WP-16. It does not replace or weaken AT-REL-001–012 and does not automatically make optional post-release certificates a production-release gate.
+
+Before release, WP-16 must hand over the applicable product-quality and technical-assurance evidence: ISO/IEC 25010-based requirements and measurements, ISO/IEC 25051 test documentation where applicable, OWASP ASVS security verification, WCAG 2.2 AA evidence, supply-chain/SBOM/provenance evidence, penetration/security results, NFR/load/soak results, migration/restore reports, incident and recovery runbooks, and exact-SHA artifact identity.
+
+Organizational certificates such as ISO 9001, ISO/IEC 27001, ISO/IEC 42001, ISO/IEC 27701, ISO/IEC 20000-1 and ISO 22301 are separate management-system assessments. The organization must define its legal entity, locations, product/service scope and applicable controls, then operate and retain evidence of those controls. A successful build, release or product test cannot establish that a QMS, ISMS, AIMS, PIMS, SMS or BCMS has been effectively operated.
+
+Use [Certification Readiness and Software Product Quality Assurance Roadmap](../quality/certification-readiness-and-software-product-quality-roadmap.md) as the governing crosswalk. Map evidence to existing PROD-WP and approved GAR/AT IDs; do not create a parallel task register. Actual certification requires an external competent certification body and the exact certificate scope. No certificate, accreditation or “ISO certified” claim may be made before it is independently awarded and verified.
