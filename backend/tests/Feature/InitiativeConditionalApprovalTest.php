@@ -347,7 +347,8 @@ class InitiativeConditionalApprovalTest extends TestCase
                     ->update(['status' => 'CONDITIONALLY_APPROVED']);
             });
             $this->fail('A direct conditional status assignment without a matching decision and condition set must be rejected.');
-        } catch (QueryException) {
+        } catch (\Throwable $exception) {
+            $this->assertStringContainsString('conditional approval status requires', $exception->getMessage());
             $this->assertSame('ASSESSMENT', DB::connection('pgsql_test_admin')
                 ->table('initiatives')
                 ->where('tenant_id', $this->tenantId)

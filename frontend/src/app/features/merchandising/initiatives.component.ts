@@ -434,11 +434,22 @@ export class InitiativesComponent {
 
     const value = this.decisionForm.getRawValue();
     const actions = value.actions.split('\n').map((item) => item.trim()).filter(Boolean);
-    if (value.decision === 'APPROVE_CONDITIONAL' && actions.length === 0) {
+    const conditionalDecision = value.decision === 'APPROVE_CONDITIONAL';
+    const invalidConditions = actions.length === 0
+      || actions.length > 20
+      || actions.some((action) => action.length < 5 || action.length > 500);
+
+    if (conditionalDecision && invalidConditions) {
       this.decisionForm.controls.actions.setErrors({ required: true });
+    } else {
+      this.decisionForm.controls.actions.setErrors(null);
+      this.decisionForm.controls.actions.updateValueAndValidity({ emitEvent: false });
     }
-    if (value.decision === 'APPROVE_CONDITIONAL' && !value.review_date) {
+    if (conditionalDecision && !value.review_date) {
       this.decisionForm.controls.review_date.setErrors({ required: true });
+    } else {
+      this.decisionForm.controls.review_date.setErrors(null);
+      this.decisionForm.controls.review_date.updateValueAndValidity({ emitEvent: false });
     }
     if (this.decisionForm.invalid) {
       this.decisionForm.markAllAsTouched();
