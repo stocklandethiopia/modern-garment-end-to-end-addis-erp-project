@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Finance\FinanceControlService;
 use App\Services\Integration\DocumentIntegrationService;
 use App\Services\Localization\RegulatorySourceGovernanceService;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
 
         $this->tenantId = (string) Str::uuid();
         $this->legalEntityId = (string) Str::uuid();
-        $this->actors = array_map(static fn (): string => (string) Str::uuid(), range(1, 8));
+        $this->actors = array_map(static fn (): string => (string) Str::uuid(), range(1, 9));
 
         $admin = DB::connection('pgsql_test_admin');
         $now = now();
@@ -292,6 +293,252 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                     ->count(),
             );
         });
+    }
+
+    public function test_wp02_approved_rules_feed_wp14_payroll_draft_only_for_the_same_entity_and_period(): void
+    {
+        $state = $this->withinTenant(function (): array {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $opinionBytes = "Synthetic tax-base opinion fixture only.\nNo Ethiopian legal conclusion or rate is represented.\n";
+            $opinionHash = hash('sha256', $opinionBytes);
+            $opinion = $this->registerSyntheticDocument(
+                $this->actors[0],
+                'LEGAL_OPINION',
+                'synthetic-tax-base-opinion.txt',
+                $opinionBytes,
+            );
+            app(DocumentIntegrationService::class)->verifyStoredDocumentChecksum($this->tenantId, $opinion->id);
+
+            $incomeTaxRule = $this->createActivatedSyntheticPayrollRule($service, 'INCOME_TAX', [
+                'tax_base_method' => 'TAXABLE_GROSS',
+                'rounding_method' => 'HALF_UP',
+                'monthly_tax_bands' => [[
+                    'lower' => '0.00',
+                    'upper' => null,
+                    'rate_basis_points' => 0,
+                ]],
+                'tax_base_decision' => [
+                    'status' => 'APPROVED',
+                    'approved_method' => 'TAXABLE_GROSS',
+                    'opinion_reference' => 'SYNTHETIC-OPINION-ONLY',
+                    'reviewer_qualification' => 'Synthetic independent review fixture',
+                    'reviewer_user_id' => $this->actors[6],
+                    'reviewer_registration_reference' => 'SYNTHETIC-REGISTRATION-ONLY',
+                    'opinion_document_reference' => 'SYNTHETIC-OPINION-ONLY',
+                    'opinion_document_storage_reference' => $opinion->id,
+                    'opinion_sha256' => $opinionHash,
+                    'independence_confirmed' => true,
+                    'reviewed_at' => now()->toIso8601String(),
+                    'article_references' => ['SYNTHETIC-ARTICLE-ONLY'],
+                ],
+                'supporting_sources' => [],
+            ]);
+
+            $pensionRule = $this->createActivatedSyntheticPayrollRule($service, 'PENSION', [
+                'salary_basis' => 'REGULAR_HOURS_MONTHLY_SALARY',
+                'rounding_method' => 'HALF_UP',
+                'employee_rate_basis_points' => 0,
+                'employer_rate_basis_points' => 0,
+                'supporting_sources' => [],
+            ]);
+
+            $draft = app(FinanceControlService::class)->createPayrollDraft(
+                $this->tenantId,
+                $this->actors[8],
+                [
+                    'legal_entity_id' => $this->legalEntityId,
+                    'jurisdiction_code' => 'ETH',
+                    'period_start' => '2026-11-01',
+                    'period_end' => '2026-11-30',
+                    'payroll_run_code' => 'SYNTHETIC-WP02-WP14-'.Str::upper(Str::random(8)),
+                    'currency' => 'ETB',
+                    'statutory_rule_ids' => [$incomeTaxRule->id, $pensionRule->id],
+                    'calculation_snapshot' => ['fixture' => 'synthetic; no calculation or statutory result'],
+                ],
+            );
+
+            return [
+                'draft' => $draft,
+                'rule_set' => json_decode((string) $draft->statutory_rule_set, true, 512, JSON_THROW_ON_ERROR),
+            ];
+        });
+
+        self::assertSame('DRAFT', $state['draft']->status);
+        self::assertSame('REQUIRED', $state['draft']->legal_review_status);
+        self::assertCount(2, $state['rule_set']);
+        self::assertEqualsCanonicalizing(['INCOME_TAX', 'PENSION'], array_column($state['rule_set'], 'rule_domain'));
+        foreach ($state['rule_set'] as $rule) {
+            self::assertSame('ETH', $rule['jurisdiction_code']);
+            self::assertSame('ACTIVE', $rule['activation_status']);
+            self::assertSame('PROFESSIONAL_APPROVED', $rule['verification_status']);
+            self::assertSame(64, strlen($rule['activation_sha256']));
+            self::assertSame($this->legalEntityId, DB::table('regulatory_applicability_profiles')
+                ->where('tenant_id', $this->tenantId)
+                ->where('id', $rule['applicability_profile_id'])
+                ->value('legal_entity_id'));
+        }
+
+        self::assertSame(0, DB::table('payroll_run_lines')
+            ->where('tenant_id', $this->tenantId)
+            ->where('payroll_run_draft_id', $state['draft']->id)
+            ->count());
+        self::assertSame(0, DB::table('regulatory_transaction_rule_snapshots')
+            ->where('tenant_id', $this->tenantId)
+            ->where('transaction_domain', 'PAYROLL')
+            ->where('transaction_type', 'PAYROLL_RUN_LINE')
+            ->count());
+    }
+
+    private function createActivatedSyntheticPayrollRule(
+        RegulatorySourceGovernanceService $service,
+        string $domain,
+        array $payrollPayload,
+    ): object {
+        $sourceBytes = "Synthetic {$domain} source fixture only.\nNo Ethiopian law, statutory rate or legal interpretation is represented.\n";
+        $source = $this->registerSyntheticDocument(
+            $this->actors[0],
+            'STATUTORY_SOURCE',
+            'synthetic-'.strtolower($domain).'-source.txt',
+            $sourceBytes,
+        );
+        $suffix = Str::upper(Str::random(8));
+        $authority = $service->createAuthority($this->tenantId, $this->actors[0], [
+            'authority_code' => 'TEST-'.$domain.'-'.$suffix,
+            'authority_name' => 'Synthetic '.$domain.' Test Authority',
+            'authority_level' => 'OTHER',
+            'jurisdiction_code' => 'ETH',
+            'official_website_url' => 'https://laws.example.gov.et',
+            'official_domains' => ['example.gov.et'],
+            'sector_codes' => ['TEST_ONLY'],
+            'source_hierarchy_level' => 1,
+            'reason' => 'Create a synthetic test authority only; not an assertion about an Ethiopian regulator.',
+        ]);
+        $version = $service->registerInstrument($this->tenantId, $this->actors[0], [
+            'authority_id' => $authority->id,
+            'instrument_code' => 'TEST-'.$domain.'-'.$suffix,
+            'instrument_type' => 'OTHER',
+            'instrument_number' => 'SYNTHETIC-'.$domain.'-'.$suffix,
+            'title' => 'Synthetic '.$domain.' source; no legal effect',
+            'native_language_code' => 'en',
+            'jurisdiction_code' => 'ETH',
+            'issued_on' => '2026-01-01',
+            'published_on' => '2026-01-10',
+            'source_document_reference' => $source->id,
+            'source_sha256' => hash('sha256', $sourceBytes),
+            'source_url' => 'https://laws.example.gov.et/synthetic/'.$suffix,
+            'source_observed_at' => now()->toIso8601String(),
+            'effective_from' => '2026-02-01',
+            'source_language_code' => 'en',
+            'version_note' => 'Synthetic source fixture; no legal effect.',
+            'reason' => 'Register a synthetic source solely to test WP-02 to WP-14 data integration.',
+        ]);
+        $this->verifySyntheticSource($service, $version->id, $this->actors[1]);
+
+        $clause = $service->recordClause($this->tenantId, $this->actors[2], $version->id, [
+            'clause_reference' => 'SYNTHETIC-'.$domain.'-'.$suffix,
+            'clause_heading' => 'Synthetic payroll clause',
+            'source_page' => 1,
+            'paragraph_locator' => 'synthetic fixture',
+            'excerpt_text' => 'Synthetic payroll source clause with no statutory meaning.',
+            'language_code' => 'en',
+            'reason' => 'Record a synthetic clause fixture for integration testing only.',
+        ]);
+        $profile = $service->decideApplicability($this->tenantId, $this->actors[3], [
+            'profile_code' => 'SYNTHETIC-'.$domain.'-'.$suffix,
+            'revision_number' => 1,
+            'instrument_version_id' => $version->id,
+            'clause_id' => $clause->id,
+            'legal_entity_id' => $this->legalEntityId,
+            'jurisdiction_code' => 'ETH',
+            'determination' => 'APPLIES',
+            'factual_basis' => ['fixture' => 'synthetic applicability only'],
+            'basis_summary' => 'Synthetic entity applicability fixture with no legal effect.',
+            'effective_from' => '2026-02-01',
+        ]);
+        $proposal = $service->createProposal($this->tenantId, $this->actors[4], [
+            'proposal_code' => 'SYNTHETIC-'.$domain.'-'.$suffix,
+            'proposal_type' => 'NEW_RULE',
+            'title' => 'Synthetic '.$domain.' payroll rule proposal',
+            'rationale' => 'Test-only rule proposal; no Ethiopian statutory conclusion is represented.',
+            'instrument_version_id' => $version->id,
+            'clause_id' => $clause->id,
+            'applicability_profile_id' => $profile->id,
+            'rule_domain' => $domain,
+            'rule_code' => 'SYNTHETIC-'.$domain.'-'.$suffix,
+            'proposed_rule_payload' => [
+                'test_only' => true,
+                'payroll' => $payrollPayload,
+            ],
+            'effective_from' => '2026-02-01',
+            'impact_summary' => 'Synthetic WP-14 payroll integration impact only.',
+            'test_vectors' => [[
+                'input' => ['synthetic' => true],
+                'expected' => ['synthetic' => true],
+            ]],
+            'impacts' => [[
+                'bounded_context' => 'WP14',
+                'transaction_type' => 'PAYROLL_DRAFT',
+                'impacted_operation' => 'APPROVED_RULE_SELECTION',
+                'risk_level' => 'HIGH',
+                'impact_description' => 'Synthetic cross-package impact record; no payroll calculation is run.',
+            ]],
+        ]);
+        $service->submitProposal(
+            $this->tenantId,
+            $this->actors[4],
+            $proposal->id,
+            'Submit synthetic '.$domain.' proposal for independent test review.',
+        );
+        $service->reviewProposal($this->tenantId, $this->actors[5], $proposal->id, [
+            'decision' => 'ACCEPT',
+            'qualification_code' => 'SYNTHETIC-REVIEWER',
+            'qualification_reference' => 'SYNTHETIC-REVIEW-'.$suffix,
+            'source_text_verified' => true,
+            'applicability_verified' => true,
+            'impact_mapping_reviewed' => true,
+            'test_vectors_reviewed' => true,
+            'decision_reason' => 'Accept synthetic fixture for automated cross-package test only.',
+        ]);
+        $service->approveProposal(
+            $this->tenantId,
+            $this->actors[6],
+            $proposal->id,
+            'SYNTHETIC-COMPLIANCE-'.$suffix,
+            'Compliance approval for synthetic integration test only; no live legal effect.',
+        );
+
+        return $service->activateRule(
+            $this->tenantId,
+            $this->actors[7],
+            $proposal->id,
+            'Activate synthetic test fixture only; no live legal or payroll effect.',
+        );
+    }
+
+    private function registerSyntheticDocument(
+        string $actorId,
+        string $documentType,
+        string $filename,
+        string $bytes,
+    ): object {
+        $objectPath = 'tenants/'.$this->tenantId.'/documents/2026/11/'.Str::uuid().'.txt';
+        Storage::disk('local')->put($objectPath, $bytes);
+
+        return app(DocumentIntegrationService::class)->registerDocument(
+            $this->tenantId,
+            $actorId,
+            [
+                'document_code' => 'SYNTHETIC-'.Str::upper(Str::random(10)),
+                'document_type' => $documentType,
+                'original_filename' => $filename,
+                'media_type' => 'text/plain',
+                'byte_size' => strlen($bytes),
+                'sha256' => hash('sha256', $bytes),
+                'object_storage_reference' => 'local:'.$objectPath,
+                'source_channel' => 'UPLOAD',
+                'access_classification' => 'CONFIDENTIAL',
+            ],
+        );
     }
 
     private function captureSyntheticSource(RegulatorySourceGovernanceService $service): object
