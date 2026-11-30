@@ -103,7 +103,7 @@ backend/app/
 │   │   ├── AssortmentAccountTermsService.php
 │   │   ├── EvidencePolicyService.php
 │   │   ├── EvidenceSufficiencyService.php
-│   │   ├── InitiativeConditionService.php          # condition evidence, independent verification and final approval
+│   │   │   ├── InitiativeConditionService.php          # condition evidence, independent verification and final approval
 │   │   └── MerchandisingDashboardService.php
 │   ├── Planning/IndustrialEngineeringService.php
 │   ├── ProductDevelopment/BomTechnicalPackService.php
@@ -199,7 +199,7 @@ backend/
 │   │   ├── DomainRlsSecurityTest.php
 │   │   ├── HealthTest.php
 │   │   ├── InitiativeWorkflowTest.php
-│   │   ├── InitiativeConditionalApprovalTest.php # conditional approval, evidence, independent review, RLS and idempotent completion
+│   │   │   ├── InitiativeConditionalApprovalTest.php # conditional approval, evidence, independent review, RLS and idempotent completion
 │   │   ├── PersonalAccessTokenTest.php
 │   │   ├── TenantInvitationLifecycleTest.php
 │   │   ├── TenantIsolationTest.php

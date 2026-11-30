@@ -17,6 +17,26 @@
 ## Remaining build / verification
 Complete owner-portfolio/initiative lifecycle, evidence provenance and sufficiency, collection/season/range/assortment governance, commercial account terms, OTB/forecast reconciliation, pricing/promotion and decision permissions. Exercise rejection, revision, expiry, conflicting approvals, idempotent events and tenant adversarial tests. A source screen or table does not establish acceptance.
 
+## CAP-031 — INI-004 conditional initiative approval fulfillment (candidate)
+
+Intake: [GitHub issue #51](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/issues/51).
+Branch: work/wp04-cap031-ini001-conditional-fulfillment-2026-11-30.
+Base: delivery/autonomous-wp-01-16 at f008939d147a77947b13806d3b312613755cc8e6.
+
+Added canonical paths:
+- Migration: backend/database/migrations/2026_11_30_000044_create_initiative_condition_fulfillment.php.
+- Domain service: backend/app/Services/Merchandising/InitiativeConditionService.php.
+- API controller: backend/app/Http/Controllers/Merchandising/InitiativeConditionController.php.
+- Initiative integration: backend/app/Http/Controllers/Merchandising/InitiativeController.php and backend/routes/api.php.
+- Angular workbench/API: frontend/src/app/features/merchandising/initiatives.component.* and merchandising.service.ts.
+- Tests: backend/tests/Feature/InitiativeConditionalApprovalTest.php and merchandising.service.spec.ts.
+
+Behavior: conditional approval requires a review date and one or more actions. Each action becomes a persisted condition. The owner submits evidence; a different active tenant OWNER/ADMIN can verify or return it. The initiative advances to APPROVED only after every condition is verified. The condition history remains visible after approval.
+
+Controls: tenant-leading FKs, forced RLS, narrow runtime grants, immutable condition wording, append-only event records, actor-bound state transitions, exact action-to-condition completeness guards and a transactional outbox event.
+
+Acceptance boundary: this CAP does not complete all of INI-004, the rest of WP-04, CRM, demand/OTB/pricing, or initiative-to-sale E2E. Exact-SHA Laravel/PostgreSQL/RLS, migration static and Angular checks remain required before CAP-031 acceptance.
+
 ## Current integrated baseline — 30 November 2026
 
 **Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
