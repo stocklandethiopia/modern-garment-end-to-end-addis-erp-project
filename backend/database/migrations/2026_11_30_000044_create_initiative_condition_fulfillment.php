@@ -112,8 +112,11 @@ ALTER TABLE initiative_conditions
                 status = 'SUBMITTED'
                 AND submitted_by IS NOT NULL
                 AND submitted_at IS NOT NULL
+                AND evidence_reference IS NOT NULL
                 AND LENGTH(TRIM(evidence_reference)) > 0
+                AND evidence_summary IS NOT NULL
                 AND LENGTH(TRIM(evidence_summary)) >= 10
+                AND submission_reason IS NOT NULL
                 AND LENGTH(TRIM(submission_reason)) >= 10
                 AND reviewed_by IS NULL
                 AND reviewed_at IS NULL
@@ -124,11 +127,15 @@ ALTER TABLE initiative_conditions
                 status IN ('RETURNED', 'VERIFIED')
                 AND submitted_by IS NOT NULL
                 AND submitted_at IS NOT NULL
+                AND evidence_reference IS NOT NULL
                 AND LENGTH(TRIM(evidence_reference)) > 0
+                AND evidence_summary IS NOT NULL
                 AND LENGTH(TRIM(evidence_summary)) >= 10
+                AND submission_reason IS NOT NULL
                 AND LENGTH(TRIM(submission_reason)) >= 10
                 AND reviewed_by IS NOT NULL
                 AND reviewed_at IS NOT NULL
+                AND review_reason IS NOT NULL
                 AND LENGTH(TRIM(review_reason)) >= 10
             )
         );
@@ -139,10 +146,98 @@ ALTER TABLE initiative_condition_events
     ADD CONSTRAINT initiative_condition_events_details_chk
         CHECK (jsonb_typeof(details) = 'object');
 
+CREATE OR REPLACE FUNCTION public.guard_initiative_condition_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+    initiative_row record;
+    decision_row record;
+BEGIN
+    SELECT owner_user_id, current_version, status
+    INTO initiative_row
+    FROM initiatives
+    WHERE tenant_id = NEW.tenant_id
+      AND id = NEW.initiative_id;
+
+    IF NOT FOUND
+        OR initiative_row.owner_user_id IS DISTINCT FROM NEW.owner_user_id
+        OR initiative_row.current_version IS DISTINCT FROM NEW.initiative_version
+        OR initiative_row.status <> 'CONDITIONALLY_APPROVED' THEN
+        RAISE EXCEPTION 'Initiative condition does not match a conditionally approved owner/version.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    SELECT stage, decision, decided_by, initiative_version, review_date, actions
+    INTO decision_row
+    FROM initiative_decisions
+    WHERE tenant_id = NEW.tenant_id
+      AND initiative_id = NEW.initiative_id
+      AND id = NEW.conditional_decision_id;
+
+    IF NOT FOUND
+        OR decision_row.stage <> 'ASSESSMENT'
+        OR decision_row.decision <> 'APPROVE_CONDITIONAL'
+        OR decision_row.decided_by IS DISTINCT FROM NEW.conditional_approver_id
+        OR decision_row.initiative_version IS DISTINCT FROM NEW.initiative_version
+        OR decision_row.review_date IS DISTINCT FROM NEW.due_date
+        OR jsonb_typeof(decision_row.actions) <> 'array'
+        OR jsonb_array_length(decision_row.actions) < NEW.condition_no
+        OR decision_row.actions ->> (NEW.condition_no - 1) IS DISTINCT FROM NEW.condition_text
+        OR NEW.status <> 'OPEN' THEN
+        RAISE EXCEPTION 'Initiative condition must exactly match an approved conditional decision action.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.verify_initiative_condition_set_complete()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+DECLARE
+    expected_count integer;
+    actual_count integer;
+BEGIN
+    SELECT jsonb_array_length(actions)
+    INTO expected_count
+    FROM initiative_decisions
+    WHERE tenant_id = NEW.tenant_id
+      AND initiative_id = NEW.initiative_id
+      AND id = NEW.conditional_decision_id;
+
+    SELECT COUNT(*)::integer
+    INTO actual_count
+    FROM initiative_conditions
+    WHERE tenant_id = NEW.tenant_id
+      AND conditional_decision_id = NEW.conditional_decision_id;
+
+    IF expected_count IS NULL OR actual_count <> expected_count THEN
+        RAISE EXCEPTION 'Every approved conditional action must materialize as exactly one initiative condition.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NULL;
+END;
+$;
+
+CREATE TRIGGER initiative_conditions_insert_guard
+BEFORE INSERT ON initiative_conditions
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_initiative_condition_insert();
+
+CREATE CONSTRAINT TRIGGER initiative_condition_set_complete
+AFTER INSERT ON initiative_conditions
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION public.verify_initiative_condition_set_complete();
+
 CREATE OR REPLACE FUNCTION public.guard_initiative_condition_transition()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS $
 BEGIN
     IF ROW(
         OLD.tenant_id,
@@ -273,8 +368,12 @@ SQL);
         }
 
         DB::statement('DROP TRIGGER IF EXISTS initiative_condition_events_append_only ON initiative_condition_events');
+        DB::statement('DROP TRIGGER IF EXISTS initiative_condition_set_complete ON initiative_conditions');
+        DB::statement('DROP TRIGGER IF EXISTS initiative_conditions_insert_guard ON initiative_conditions');
         DB::statement('DROP TRIGGER IF EXISTS initiative_conditions_state_guard ON initiative_conditions');
         DB::statement('DROP FUNCTION IF EXISTS public.prevent_initiative_condition_event_mutation()');
+        DB::statement('DROP FUNCTION IF EXISTS public.verify_initiative_condition_set_complete()');
+        DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_condition_insert()');
         DB::statement('DROP FUNCTION IF EXISTS public.guard_initiative_condition_transition()');
         Schema::dropIfExists('initiative_condition_events');
         Schema::dropIfExists('initiative_conditions');
