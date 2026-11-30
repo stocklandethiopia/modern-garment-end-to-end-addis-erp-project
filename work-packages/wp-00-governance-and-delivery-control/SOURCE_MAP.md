@@ -7,6 +7,7 @@
 - `docs/agent/project-governance-agreement.md` — approved scope and operating boundary.
 - `docs/product/apparel-business-operating-system-charter.md` and `docs/product/domain-map.md` — product objective and bounded contexts.
 - `docs/work-packages/production-execution-plan-wp00-wp16.md` — 125 numbered corrective/build tasks.
+- `docs/quality/certification-readiness-and-software-product-quality-roadmap.md` — post-release management-system certification targets, software-product quality references and WP-00–WP-16 evidence mapping; readiness only, not a certificate claim.
 - `docs/work-packages/handover-register.md` — package status and next actions.
 - `docs/audit/wp00-wp16-source-level-gap-audit-2026-11-27.md` — historical detailed source-level gap evidence.
 - `docs/audit/wp00-wp16-master-reconciliation-audit-2026-11-28.md` on audit PR #30 — controlling 125-task reconciliation and CAP-001–030 master action plan.
