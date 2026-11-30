@@ -123,6 +123,7 @@ CREATE TABLE public.regulatory_source_verifications (
     id uuid PRIMARY KEY,
     tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
     instrument_version_id uuid NOT NULL,
+    verification_sequence bigint NOT NULL CHECK (verification_sequence > 0),
     decision varchar(20) NOT NULL CHECK (decision IN ('VERIFIED','NEEDS_REVIEW','REJECTED')),
     official_source_confirmed boolean NOT NULL DEFAULT false,
     checksum_confirmed boolean NOT NULL DEFAULT false,
@@ -134,6 +135,7 @@ CREATE TABLE public.regulatory_source_verifications (
     verified_at timestamptz NOT NULL,
     created_at timestamptz NOT NULL,
     UNIQUE (tenant_id, id),
+    UNIQUE (tenant_id, instrument_version_id, verification_sequence),
     FOREIGN KEY (tenant_id, instrument_version_id)
         REFERENCES public.regulatory_instrument_versions(tenant_id, id) ON DELETE RESTRICT,
     CHECK (length(btrim(reason)) >= 10),
@@ -148,7 +150,7 @@ CREATE TABLE public.regulatory_source_verifications (
     )
 );
 CREATE INDEX regulatory_source_verifications_latest_idx
-    ON public.regulatory_source_verifications (tenant_id, instrument_version_id, verified_at DESC);
+    ON public.regulatory_source_verifications (tenant_id, instrument_version_id, verification_sequence DESC);
 
 CREATE TABLE public.regulatory_clauses (
     id uuid PRIMARY KEY,
@@ -749,10 +751,7 @@ BEGIN
                      FROM public.regulatory_source_verifications newer
                     WHERE newer.tenant_id = v.tenant_id
                       AND newer.instrument_version_id = v.instrument_version_id
-                      AND (
-                          newer.verified_at > v.verified_at
-                          OR (newer.verified_at = v.verified_at AND newer.id > v.id)
-                      )
+                      AND newer.verification_sequence > v.verification_sequence
                )
         ) THEN
             RAISE EXCEPTION 'The latest official source verification must remain VERIFIED at activation time.'
@@ -788,7 +787,7 @@ BEGIN
                      FROM public.regulatory_source_verifications v
                     WHERE v.tenant_id = NEW.tenant_id
                       AND v.instrument_version_id = NEW.instrument_version_id
-                    ORDER BY v.verified_at DESC, v.id DESC
+                    ORDER BY v.verification_sequence DESC
                     LIMIT 1),
                   (SELECT c.recorded_by
                      FROM public.regulatory_clauses c
