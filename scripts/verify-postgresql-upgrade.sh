@@ -19,8 +19,8 @@ if ! [[ "$BASELINE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
   echo "Canonical baseline must be a full 40-character Git SHA." >&2
   exit 2
 fi
-if ! [[ "$UPGRADE_DB_NAME" =~ ^[a-z][a-z0-9_]{0,62}$ ]]; then
-  echo "Unsafe upgrade database name." >&2
+if ! [[ "$UPGRADE_DB_NAME" =~ ^[a-z][a-z0-9_]{0,62}$ ]] || (( ${#UPGRADE_DB_NAME} + 9 > 63 )); then
+  echo "Unsafe upgrade database name or rollback database name exceeds PostgreSQL identifier limits." >&2
   exit 2
 fi
 if ! [[ "$MIGRATION_USER" =~ ^[a-z][a-z0-9_]{0,62}$ ]]; then
@@ -30,6 +30,8 @@ fi
 
 cleanup() {
   git -C "$REPO_ROOT" worktree remove --force "$BASELINE_DIR" >/dev/null 2>&1 || true
+  PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
+    -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$ROLLBACK_DB_NAME\" WITH (FORCE)" >/dev/null 2>&1 || true
   PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
     -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$UPGRADE_DB_NAME\" WITH (FORCE)" >/dev/null 2>&1 || true
   rm -rf "$BASELINE_DIR"
@@ -114,20 +116,20 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
 )
 
 echo "Create an isolated clone to prove the newest migration rolls back and reapplies cleanly"
-PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \\
+PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
   -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$ROLLBACK_DB_NAME\" WITH (FORCE)"
-PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \\
+PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
   -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$ROLLBACK_DB_NAME\" OWNER \"$MIGRATION_USER\" TEMPLATE \"$UPGRADE_DB_NAME\""
 
 (
   cd "$REPO_ROOT/backend"
-  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \\
-    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \\
-    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \\
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \
+    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
     php artisan migrate:rollback --step=1 --force
 )
 
-ROLLBACK_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \\
+ROLLBACK_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN (
     'regulatory_authorities','regulatory_instruments','regulatory_instrument_versions',
     'regulatory_source_verifications','regulatory_clauses','regulatory_instrument_relationships',
@@ -142,13 +144,13 @@ fi
 
 (
   cd "$REPO_ROOT/backend"
-  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \\
-    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \\
-    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \\
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \
+    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
     php artisan migrate --force
 )
 
-ROLLFORWARD_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \\
+ROLLFORWARD_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN (
     'regulatory_authorities','regulatory_instruments','regulatory_instrument_versions',
     'regulatory_source_verifications','regulatory_clauses','regulatory_instrument_relationships',
