@@ -182,7 +182,9 @@ class InitiativeWorkflowTest extends TestCase
         $this->withHeader('X-Tenant-Id', $this->tenantId)
             ->postJson('/api/v1/product/initiatives/'.$initiativeId.'/advance-to-assessment', [])
             ->assertUnprocessable()
-            ->assertJsonPath('message', 'At least one sourced market insight is required before assessment.');
+            ->assertJsonPath('message', 'At least one independently validated, sourced market insight is required before assessment.');
+
+        Sanctum::actingAs(User::query()->findOrFail($this->userId), ['tenant:select', 'erp:access']);
 
         $sourceResponse = $this->withHeader('X-Tenant-Id', $this->tenantId)
             ->postJson('/api/v1/product/insight-sources', [
@@ -224,6 +226,11 @@ class InitiativeWorkflowTest extends TestCase
         $insightResponse->assertCreated()
             ->assertJsonPath('data.initiative_id', $initiativeId)
             ->assertJsonPath('data.source_id', $sourceId);
+
+        $this->validateMarketInsight(
+            $insightResponse->json('data.id'),
+            'main-initiative-review-0001',
+        );
 
         $this->withHeader('X-Tenant-Id', $this->tenantId)
             ->postJson('/api/v1/product/initiatives/'.$initiativeId.'/advance-to-assessment', [])
@@ -479,6 +486,8 @@ class InitiativeWorkflowTest extends TestCase
 
         Sanctum::actingAs(User::query()->findOrFail($this->userId), ['tenant:select', 'erp:access']);
 
+        $insightIds = [];
+
         foreach ([1, 2] as $index) {
             $source = $this->withHeader('X-Tenant-Id', $this->tenantId)
                 ->postJson('/api/v1/product/insight-sources', [
@@ -511,6 +520,7 @@ class InitiativeWorkflowTest extends TestCase
                 ]);
 
             $insight->assertCreated();
+            $insightIds[] = $insight->json('data.id');
 
             if ($index === 1) {
                 $this->withHeader('X-Tenant-Id', $this->tenantId)
@@ -518,6 +528,10 @@ class InitiativeWorkflowTest extends TestCase
                     ->assertUnprocessable()
                     ->assertJsonPath('message', 'Configured assessment evidence requirements are not satisfied.');
             }
+        }
+
+        foreach ($insightIds as $index => $insightId) {
+            $this->validateMarketInsight($insightId, 'assessment-policy-review-'.($index + 1));
         }
 
         $this->withHeader('X-Tenant-Id', $this->tenantId)
@@ -614,7 +628,7 @@ class InitiativeWorkflowTest extends TestCase
             ])
             ->assertCreated();
 
-        $this->withHeader('X-Tenant-Id', $this->tenantId)
+        $researchInsight = $this->withHeader('X-Tenant-Id', $this->tenantId)
             ->postJson('/api/v1/product/market-insights', [
                 'source_id' => $source->json('data.id'),
                 'initiative_id' => $initiativeId,
@@ -631,7 +645,10 @@ class InitiativeWorkflowTest extends TestCase
             ])
             ->assertCreated();
 
-        Sanctum::actingAs(User::query()->findOrFail($this->approverId), ['tenant:select', 'erp:access']);
+        $this->validateMarketInsight(
+            $researchInsight->json('data.id'),
+            'research-policy-review-0001',
+        );
 
         $this->withHeader('X-Tenant-Id', $this->tenantId)
             ->postJson($decisionUrl, [
@@ -712,6 +729,116 @@ class InitiativeWorkflowTest extends TestCase
             ->assertStatus(409);
     }
 
+    public function test_market_insight_review_is_independent_idempotent_and_latest_decision_wins(): void
+    {
+        $source = $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/insight-sources', [
+                'source_type' => 'SURVEY',
+                'source_name' => 'Independent review test source',
+                'source_reference' => 'internal-research://review/independent-001',
+                'capture_method' => 'CONTROLLED_SURVEY',
+                'reliability_score' => 0.91,
+                'permitted_use_basis' => 'Aggregated internal research; no personal data.',
+            ])
+            ->assertCreated();
+
+        $insight = $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights', [
+                'source_id' => $source->json('data.id'),
+                'initiative_id' => null,
+                'insight_type' => 'SURVEY_RESULT',
+                'title' => 'Independently reviewed evidence',
+                'summary' => 'A test observation requiring independent review before it can be used in an evidence gate.',
+                'observed_at' => now()->subDays(1)->toIso8601String(),
+                'geography' => 'Addis Ababa',
+                'target_segment' => 'Urban adults',
+                'sample_size' => 20,
+                'denominator' => 50,
+                'confidence' => 0.88,
+                'privacy_basis' => 'Aggregated test evidence; no personal identifiers.',
+            ])
+            ->assertCreated();
+
+        $insightId = $insight->json('data.id');
+        $payload = [
+            'decision' => 'VALIDATE',
+            'reason' => 'The source and use basis were independently reviewed.',
+            'permitted_use_evidence_reference' => 'internal-rights-review://case-001',
+            'permitted_use_confirmed' => true,
+            'privacy_purpose_confirmed' => true,
+            'idempotency_key' => 'review-test-idem-0001',
+        ];
+
+        // The analyst/creator cannot validate their own evidence.
+        $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights/'.$insightId.'/reviews', $payload)
+            ->assertForbidden();
+
+        Sanctum::actingAs(User::query()->findOrFail($this->approverId), ['tenant:select', 'erp:access']);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights/'.$insightId.'/reviews', [
+                ...$payload,
+                'permitted_use_evidence_reference' => null,
+            ])
+            ->assertUnprocessable();
+
+        $first = $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights/'.$insightId.'/reviews', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.decision', 'VALIDATE')
+            ->assertJsonPath('data.review_no', 1)
+            ->assertJsonPath('deduplicated', false);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights/'.$insightId.'/reviews', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.id', $first->json('data.id'))
+            ->assertJsonPath('deduplicated', true);
+
+        $conflict = $payload;
+        $conflict['reason'] = 'A different decision payload cannot reuse this review key.';
+        $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights/'.$insightId.'/reviews', $conflict)
+            ->assertStatus(409);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights/'.$insightId.'/reviews', [
+                'decision' => 'REVOKE',
+                'reason' => 'The permitted-use basis is no longer valid for this purpose.',
+                'permitted_use_evidence_reference' => null,
+                'permitted_use_confirmed' => false,
+                'privacy_purpose_confirmed' => false,
+                'idempotency_key' => 'review-test-revoke-0001',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.decision', 'REVOKE')
+            ->assertJsonPath('data.review_no', 2);
+
+        $list = $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->getJson('/api/v1/product/market-insights')
+            ->assertOk()
+            ->assertJsonPath('data.0.latest_review_decision', 'REVOKE');
+
+        $this->assertSame(2, DB::connection('pgsql_test_admin')
+            ->table('market_insight_reviews')
+            ->where('tenant_id', $this->tenantId)
+            ->where('market_insight_id', $insightId)
+            ->count());
+
+        try {
+            DB::connection('pgsql_test_admin')
+                ->table('market_insight_reviews')
+                ->where('tenant_id', $this->tenantId)
+                ->where('market_insight_id', $insightId)
+                ->where('review_no', 1)
+                ->update(['decision' => 'REJECT']);
+            $this->fail('Market insight review history must be append-only.');
+        } catch (QueryException) {
+            $this->assertTrue(true);
+        }
+    }
+
     public function test_initiative_tables_force_rls_and_history_is_immutable(): void
     {
         $tables = [
@@ -725,6 +852,7 @@ class InitiativeWorkflowTest extends TestCase
             'tenant_access_scope_modes',
             'tenant_access_scopes',
             'market_insight_event_receipts',
+            'market_insight_reviews',
             'assortment_account_terms',
         ];
 
@@ -761,6 +889,10 @@ class InitiativeWorkflowTest extends TestCase
                 has_column_privilege('app_runtime', 'market_insight_event_receipts', 'duplicate_count', 'UPDATE') AS can_update_event_receipt,
                 has_column_privilege('app_runtime', 'market_insight_event_receipts', 'payload_sha256', 'UPDATE') AS can_change_event_payload_hash,
                 has_table_privilege('app_runtime', 'market_insight_event_receipts', 'DELETE') AS can_delete_event_receipt,
+                has_table_privilege('app_runtime', 'market_insight_reviews', 'SELECT') AS can_read_insight_review,
+                has_table_privilege('app_runtime', 'market_insight_reviews', 'INSERT') AS can_insert_insight_review,
+                has_table_privilege('app_runtime', 'market_insight_reviews', 'UPDATE') AS can_update_insight_review,
+                has_table_privilege('app_runtime', 'market_insight_reviews', 'DELETE') AS can_delete_insight_review,
                 has_table_privilege('app_runtime', 'assortment_account_terms', 'INSERT') AS can_insert_account_terms,
                 has_column_privilege('app_runtime', 'assortment_account_terms', 'status', 'UPDATE') AS can_transition_account_terms,
                 has_column_privilege('app_runtime', 'assortment_account_terms', 'payment_terms_reference', 'UPDATE') AS can_change_account_terms,
@@ -786,6 +918,10 @@ class InitiativeWorkflowTest extends TestCase
         $this->assertTrue($versionPrivileges->can_update_event_receipt);
         $this->assertFalse($versionPrivileges->can_change_event_payload_hash);
         $this->assertFalse($versionPrivileges->can_delete_event_receipt);
+        $this->assertTrue($versionPrivileges->can_read_insight_review);
+        $this->assertTrue($versionPrivileges->can_insert_insight_review);
+        $this->assertFalse($versionPrivileges->can_update_insight_review);
+        $this->assertFalse($versionPrivileges->can_delete_insight_review);
         $this->assertTrue($versionPrivileges->can_insert_account_terms);
         $this->assertTrue($versionPrivileges->can_transition_account_terms);
         $this->assertFalse($versionPrivileges->can_change_account_terms);
@@ -845,5 +981,21 @@ class InitiativeWorkflowTest extends TestCase
             'analyst_user_id' => $this->userId,
             'created_at' => $now,
         ]);
+    }
+    private function validateMarketInsight(string $insightId, string $idempotencyKey): void
+    {
+        Sanctum::actingAs(User::query()->findOrFail($this->approverId), ['tenant:select', 'erp:access']);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantId)
+            ->postJson('/api/v1/product/market-insights/'.$insightId.'/reviews', [
+                'decision' => 'VALIDATE',
+                'reason' => 'Independent review confirmed source rights and privacy purpose.',
+                'permitted_use_evidence_reference' => 'internal-rights-review://'.$idempotencyKey,
+                'permitted_use_confirmed' => true,
+                'privacy_purpose_confirmed' => true,
+                'idempotency_key' => $idempotencyKey,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.decision', 'VALIDATE');
     }
 }
