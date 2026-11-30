@@ -297,7 +297,13 @@ class RegulatorySourceGovernanceService
     public function verifySource(string $tenantId, string $actorId, string $versionId, array $data): object
     {
         return DB::transaction(function () use ($tenantId, $actorId, $versionId, $data): object {
-            $version = $this->find('regulatory_instrument_versions', $tenantId, $versionId, true);
+            // Keep source-version evidence append-only: app_runtime has no UPDATE grant.
+            // Serialize verification timestamps transactionally without SELECT FOR UPDATE.
+            DB::select(
+                'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
+                ["regulatory-source-verification:{$tenantId}:{$versionId}"],
+            );
+            $version = $this->find('regulatory_instrument_versions', $tenantId, $versionId);
             if ((string) $version->recorded_by === $actorId) {
                 throw ValidationException::withMessages(['reviewer' => 'The source verifier must be different from the person who recorded the instrument version.']);
             }
