@@ -74,3 +74,24 @@ Continue with remaining approved `PROD-WP04-001/002` lifecycle/evidence gaps, th
 - Root cause: child decision row lock violated the append-only least-privilege contract. Decision writers (`decide`) already lock the same parent `initiatives` row; `reopen` locks that parent too. That shared parent lock serializes decision append and reopening, making a child row lock unnecessary.
 - Corrective commit: `22d1364f351aa9be85b61b769744bfee17b411b6`. Removed `FOR UPDATE` from the last-decision read; added a code comment and a PostgreSQL privilege regression asserting SELECT/INSERT allowed and UPDATE/DELETE denied.
 - **Disposition:** corrected candidate at `22d1364f351aa9be85b61b769744bfee17b411b6`. GitHub Actions did not start a new PR-triggered run for this SHA after the connector-created ref update; the prior PASS/FAIL runs belong to older SHAs and cannot be reused. The CI workflows support `workflow_dispatch`, but the connected GitHub action interface in this session does not expose workflow dispatch. Trigger exact-head ERP CI, migration static integrity and combined WP verification from GitHub Actions or via a normal Git push, then record their run IDs. No acceptance state is upgraded until those exact-head checks pass.
+
+
+### CAP-032 exact-head verification receipt — 30 November 2026
+
+**Verified PR head:** `ad41234aeb143061d6afd16afe9c3a9255872c9a`  
+**Delivery base:** `f008939d147a77947b13806d3b312613755cc8e6`  
+**PR:** [#52](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/52) (draft; not merged)
+
+Exact-head GitHub evidence:
+- [ERP Continuous Integration #46501129413](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46501129413) — **PASS**.
+- [Combined WP-01–WP-16 verification #46501129499](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46501129499) — **PASS**; combined repository candidate artifact ID `15419021503`.
+- [Migration static integrity #46501129407](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46501129407) — **PASS**.
+- ERP backend: **169 tests / 1,898 assertions passed**. Combined WP backend: **169 tests / 1,898 assertions passed**.
+- Angular 22: **42 tests across 13 files passed**.
+- PostgreSQL 18 in-place upgrade rehearsal from migration 000032 through migration 000044: **12 ordered migrations passed** without `migrate:fresh` on the upgrade target.
+- Exact PostgreSQL schema inventory: **138 tables, 2,000 columns, 2,682 constraints, 528 indexes, 475 foreign-key relationships, 134 forced-RLS tables**; four documented global/framework review boundaries remain.
+- The new `InitiativeVersionLifecycleTest` passes, including parent-row serialization for reopening while the append-only `initiative_decisions` table retains SELECT/INSERT only for `app_runtime`.
+
+**Corrected failure:** on previous head `0f5da52...`, two reopening tests failed because the controller requested `FOR UPDATE` on append-only `initiative_decisions`. Commit `22d1364...` removed that child-table lock, retained the existing parent initiative row lock shared with decision writers, and added a PostgreSQL privilege assertion. The passing exact-head results above include this correction.
+
+**CAP disposition:** IMPLEMENTATION SLICE VERIFIED / MERGE HELD FOR WP SEQUENCE. The slice implements draft revision and independent reopening only under `PROD-WP04-001`; it does not complete that task or WP-04. R3 `INI-004` remains `NOT_VERIFIED` for the wider prototype/range review/launch/hold/redesign/retirement lifecycle and downstream handoff. R3 `CRM-001–CRM-005` remain task-unmapped under CAP-033. No WP-04 production release or production activation is claimed.
