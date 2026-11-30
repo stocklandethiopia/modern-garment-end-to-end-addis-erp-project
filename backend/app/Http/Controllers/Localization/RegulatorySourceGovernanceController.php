@@ -236,7 +236,7 @@ class RegulatorySourceGovernanceController extends Controller
         $request->validate(['reason' => ['required', 'string', 'min:10', 'max:1000']]);
 
         return response()->json(['data' => $this->regulatory->submitProposal(
-            $this->tenant->requireTenantId(), $this->tenant->requireActorId(), $proposalId,
+            $this->tenant->requireTenantId(), $this->tenant->requireActorId(), $proposalId, $request->string('reason')->toString(),
         )]);
     }
 

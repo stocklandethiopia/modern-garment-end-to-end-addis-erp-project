@@ -306,7 +306,10 @@ class RegulatorySourceGovernanceService
     {
         return DB::transaction(function () use ($tenantId, $actorId, $data): object {
             $version = $this->find('regulatory_instrument_versions', $tenantId, $data['instrument_version_id']);
-            $this->assertSourceVerified($tenantId, $version->id);
+            $sourceVerification = $this->assertSourceVerified($tenantId, $version->id);
+            if ((string) $version->recorded_by === $actorId || (string) $sourceVerification->verified_by === $actorId) {
+                throw ValidationException::withMessages(['reviewer' => 'Applicability must be determined by an actor separate from source capture and source verification.']);
+            }
             if ($data['clause_id'] ?? null) {
                 $clause = $this->find('regulatory_clauses', $tenantId, $data['clause_id']);
                 if ((string) $clause->instrument_version_id !== (string) $version->id) {
@@ -434,9 +437,9 @@ class RegulatorySourceGovernanceService
         }, 3);
     }
 
-    public function submitProposal(string $tenantId, string $actorId, string $proposalId): object
+    public function submitProposal(string $tenantId, string $actorId, string $proposalId, string $reason): object
     {
-        return DB::transaction(function () use ($tenantId, $actorId, $proposalId): object {
+        return DB::transaction(function () use ($tenantId, $actorId, $proposalId, $reason): object {
             $proposal = $this->find('regulatory_change_proposals', $tenantId, $proposalId, true);
             if ($proposal->status !== 'DRAFT' || (string) $proposal->proposed_by !== $actorId) {
                 throw ValidationException::withMessages(['proposal' => 'Only the proposal author may submit an unchanged draft proposal.']);
@@ -458,7 +461,7 @@ class RegulatorySourceGovernanceService
             ]);
             $this->recordChange($tenantId, $actorId, 'REGULATORY_CHANGE_SUBMITTED', 'REGULATORY_CHANGE_PROPOSAL', $proposalId, [
                 'proposal_code' => $proposal->proposal_code,
-                'reason' => 'Submit the frozen legal-change proposal for qualified professional review.',
+                'reason' => $reason,
             ], 'RegulatoryChangeSubmitted.v1');
 
             return $this->find('regulatory_change_proposals', $tenantId, $proposalId);
@@ -895,7 +898,7 @@ class RegulatorySourceGovernanceService
             'id' => (string) Str::uuid(),
             'tenant_id' => $tenantId,
             'endpoint_id' => null,
-            'event_key' => $eventType.':'.$objectId,
+            'event_key' => $eventType.':'.$objectId.':'.$correlationId,
             'event_type' => $eventType,
             'aggregate_type' => $objectType,
             'aggregate_id' => $objectId,
