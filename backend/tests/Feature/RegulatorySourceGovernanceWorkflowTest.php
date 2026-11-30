@@ -54,6 +54,17 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 ]);
             }
 
+            $admin->table('tenant_memberships')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $this->tenantId,
+                'user_id' => $this->actors[0],
+                'membership_role' => 'OWNER',
+                'status' => 'ACTIVE',
+                'joined_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
             $admin->table('legal_entities')->insert([
                 'id' => $this->legalEntityId,
                 'tenant_id' => $this->tenantId,
