@@ -21,7 +21,7 @@ Implement and evidence cutting/spreading/marker/bundle split/merge, sewing opera
 
 ## Current integrated baseline — 30 November 2026
 
-**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
 
 - Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
 - Current package disposition: MES/material issue, route execution and WIP genealogy foundations exist; the full specialist department-by-department lifecycle, line/operation actuals, yield, rework, subcontract custody and packing acceptance remain open.
