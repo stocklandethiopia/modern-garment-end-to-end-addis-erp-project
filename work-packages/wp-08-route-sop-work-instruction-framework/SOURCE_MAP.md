@@ -17,7 +17,7 @@ Implement versioned route graphs, ordered stage/operation definitions, optional 
 
 ## Current integrated baseline — 30 November 2026
 
-**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
 
 - Existing task inventory for this package: **6** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **6**.
 - Current package disposition: PR #41 was merged into delivery at df7ac5acaee69e1cb9eaf0e7197c41d027b4842e and adds a conditional manufacturing-route evaluator. Full route/SOP/WI versioning, deviation/rework and execution acceptance remain open.
