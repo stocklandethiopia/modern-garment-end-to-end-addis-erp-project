@@ -92,11 +92,12 @@ TRAIN_COUNT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT"
     '2026_11_29_000040_require_payroll_line_evidence_hash',
     '2026_11_29_000041_protect_payroll_run_line_evidence',
     '2026_11_29_000042_extend_resource_scope_types',
-    '2026_11_30_000043_add_route_condition_evaluation_evidence'
+    '2026_11_30_000043_add_route_condition_evaluation_evidence',
+    '2026_11_30_000044_add_versioned_initiative_revision_controls'
   )")"
 FINAL_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
   "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
-if [[ "$TRAIN_COUNT" != "11" || "$FINAL_LAST" != "2026_11_30_000043_add_route_condition_evaluation_evidence" ]]; then
+if [[ "$TRAIN_COUNT" != "12" || "$FINAL_LAST" != "2026_11_30_000044_add_versioned_initiative_revision_controls" ]]; then
   echo "Upgrade migration history mismatch: train-count=$TRAIN_COUNT final=$FINAL_LAST." >&2
   exit 1
 fi
