@@ -90,3 +90,10 @@ When an element does not exist, record NOT_FOUND and create a numbered build tas
 ## 7. Human-only boundaries
 
 Do not activate statutory rules, execute actual payroll or banking/payment/GL transactions, modify live customer data destructively, or deploy to production without the relevant qualified professional/customer/operator approval. This does not block code, migrations, unit/feature/E2E tests, synthetic-data rehearsals, installer construction, security verification or non-production DR/staging preparation.
+
+## 8. WP-02 method-level source trace — REG-001–REG-005
+
+The detailed REG-001–REG-005 trace is recorded in `docs/audit/wp01-cap004-reg-source-method-trace-2026-11-30.md`. It identifies a usable legal-source register in documentation and a tenant-scoped `statutory_rule_versions` consumption table; the payroll path accepts only professionally approved, full-period rules with stored private source-document evidence and freezes the rule/calculation snapshot. However, no statutory-rule source-register CRUD, authority/applicability management, legal-change proposal/impact workflow, generalized statutory activation endpoint or legal-rule Angular workbench was found. The current API exposes payroll preparation/review and document capture/extraction, not legal instrument governance.
+
+REG-001–REG-005 therefore remain `PARTIAL_SOURCE_CANDIDATES / NOT_VERIFIED`. The payroll calculator tests and immutable payroll-line checks are relevant consumer evidence, not acceptance of the five REG scenarios. WP-02 must build the source-authority/instrument/clause/applicability/obligation model, draft change proposal and qualified review, authorized activation, test vectors and immutable rule snapshots for finance, payroll, tax, customs, FX and inventory valuation. WP-15 supplies document/source capture infrastructure; domain owners retain statutory rule semantics and authorized approval.
+
