@@ -33,7 +33,7 @@ Connect approved WP-06 methods to factory/department/line/shift/hour targets; sk
 
 ## Current integrated baseline — 30 November 2026
 
-**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements earlier in this map without deleting historical evidence.
 
 - Existing task inventory for this package: **7** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **7**.
 - Current package disposition: Plan/operation queue/output/defect/downtime/skills foundations exist; complete MPS/daily/hourly plan-vs-actual, attendance/qualification and calibrated IE targets remain open. PROD-WP10-005 and PROD-WP10-007 remain separate tasks.
