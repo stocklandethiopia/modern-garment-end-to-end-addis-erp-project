@@ -173,46 +173,46 @@ class FinishedGoodsService
     {
         return DB::transaction(function () use ($tenantId, $actorId, $data): object {
             $id = (string) Str::uuid();
-        DB::table('customer_orders')->insert([
-            'id' => $id,
-            'tenant_id' => $tenantId,
-            'legal_entity_id' => $data['legal_entity_id'],
-            'order_number' => $data['order_number'],
-            'channel_code' => $data['channel_code'],
-            'customer_reference' => $data['customer_reference'] ?? null,
-            'customer_name_snapshot' => $data['customer_name_snapshot'],
-            'currency' => strtoupper($data['currency']),
-            'ordered_at' => $data['ordered_at'] ?? now(),
-            'requested_delivery_date' => $data['requested_delivery_date'] ?? null,
-            'status' => 'DRAFT',
-            'credit_control_status' => 'NOT_CHECKED',
-            'created_by' => $actorId,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        foreach ($data['lines'] as $i => $line) {
-            DB::table('customer_order_lines')->insert([
-                'id' => (string) Str::uuid(),
+            DB::table('customer_orders')->insert([
+                'id' => $id,
                 'tenant_id' => $tenantId,
-                'customer_order_id' => $id,
-                'line_no' => $i + 1,
-                'sku_code' => $line['sku_code'],
-                'style_reference' => $line['style_reference'] ?? null,
-                'colour_code' => $line['colour_code'] ?? null,
-                'size_code' => $line['size_code'] ?? null,
-                'description' => $line['description'],
-                'ordered_quantity' => $line['ordered_quantity'],
-                'reserved_quantity' => 0,
-                'fulfilled_quantity' => 0,
-                'unit_code' => $line['unit_code'] ?? 'PCS',
-                'unit_price' => $line['unit_price'],
-                'tax_code_reference' => $line['tax_code_reference'] ?? null,
+                'legal_entity_id' => $data['legal_entity_id'],
+                'order_number' => $data['order_number'],
+                'channel_code' => $data['channel_code'],
+                'customer_reference' => $data['customer_reference'] ?? null,
+                'customer_name_snapshot' => $data['customer_name_snapshot'],
+                'currency' => strtoupper($data['currency']),
+                'ordered_at' => $data['ordered_at'] ?? now(),
+                'requested_delivery_date' => $data['requested_delivery_date'] ?? null,
+                'status' => 'DRAFT',
+                'credit_control_status' => 'NOT_CHECKED',
+                'created_by' => $actorId,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-        }
-
+    
+            foreach ($data['lines'] as $i => $line) {
+                DB::table('customer_order_lines')->insert([
+                    'id' => (string) Str::uuid(),
+                    'tenant_id' => $tenantId,
+                    'customer_order_id' => $id,
+                    'line_no' => $i + 1,
+                    'sku_code' => $line['sku_code'],
+                    'style_reference' => $line['style_reference'] ?? null,
+                    'colour_code' => $line['colour_code'] ?? null,
+                    'size_code' => $line['size_code'] ?? null,
+                    'description' => $line['description'],
+                    'ordered_quantity' => $line['ordered_quantity'],
+                    'reserved_quantity' => 0,
+                    'fulfilled_quantity' => 0,
+                    'unit_code' => $line['unit_code'] ?? 'PCS',
+                    'unit_price' => $line['unit_price'],
+                    'tax_code_reference' => $line['tax_code_reference'] ?? null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+    
             return DB::table('customer_orders')->where('tenant_id', $tenantId)->where('id', $id)->first();
         }, 3);
     }
