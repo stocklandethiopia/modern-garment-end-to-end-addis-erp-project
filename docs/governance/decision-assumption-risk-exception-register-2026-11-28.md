@@ -147,7 +147,7 @@ A PR may be internally engineering-accepted without routine owner acceptance whe
 | CAP master audit | [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60` |
 | CAP execution ledger | `docs/audit/corrective-action-execution-ledger-2026-11-28.md` |
 | WP handover register | `docs/work-packages/handover-register.md` |
-| Integrated WP-00–WP-16 baseline | `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`, canonical merge SHA `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d` |
+| Integrated WP-00–WP-16 baseline | `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`, Git blob `08748db10236f225f068deacdbabe7c8e9fd4237`, inspected delivery baseline SHA `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d` |
 
 **Register review:** at the next scope or architecture decision, legal/statutory update, candidate migration integration, security model change, or WP16 release-readiness review.
 ## 10. Exact delivery and candidate-branch observation — 28 November 2026
