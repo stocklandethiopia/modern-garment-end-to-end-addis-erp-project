@@ -317,3 +317,9 @@ The initial PR-head combined WP verification run 46334806107 failed in the WP-00
 
 The updated pin set contains eight sources, including the new technology/agent platform standard. Current exact blob identities are Project Governance Agreement b91b7ef666602551f96f1311a1136c0c269953b4, Platform Architecture Standard b1e4b49d97fbc48c4053d369314d5dca8e981a0a, WP-16 acceptance e6294e6f694186b997d4b5ebd62f66af4323f387 and Enterprise Technology/Agent Platform Standard d73223dc6da9438cf686793ee056fd1a52b953f5. The updated exact-head WP-00 and full CI results must be read from the rerun before this correction is considered verified. No WP completion, release status or production approval has changed.
 
+## 30 November 2026 — Process completeness and task-ID crosswalk added
+
+The production execution plan now makes the technology/agent standard a governing baseline, includes QG-13/QG-14, and enriches the existing PROD-WP15-005/-006/-008 descriptions and acceptance. TAP-001–016 now map to existing PROD-WP task IDs without creating a new package or renumbering the existing plan. A process-completeness boundary distinguishes engineering evidence statuses from actual domain transaction states and clarifies provider disablement as an administrative connector control, not an omitted or inactive ERP process.
+
+The standard is version 1.0.1. The WP-00 GARE source inventory is version 1.2 and the validator's pinned source set is synchronized to the exact updated standard and production-plan blobs. The latest PR head must pass the full exact-SHA WP-00, WP-01, backend/PostgreSQL, frontend and release-manifest checks before this documentation increment can be considered verified.
+
