@@ -171,7 +171,8 @@ class FinishedGoodsService
 
     public function createCustomerOrder(string $tenantId, string $actorId, array $data): object
     {
-        $id = (string) Str::uuid();
+        return DB::transaction(function () use ($tenantId, $actorId, $data): object {
+            $id = (string) Str::uuid();
         DB::table('customer_orders')->insert([
             'id' => $id,
             'tenant_id' => $tenantId,
@@ -212,7 +213,8 @@ class FinishedGoodsService
             ]);
         }
 
-        return DB::table('customer_orders')->where('tenant_id', $tenantId)->where('id', $id)->first();
+            return DB::table('customer_orders')->where('tenant_id', $tenantId)->where('id', $id)->first();
+        }, 3);
     }
 
     public function recordCustomerCreditDecision(string $tenantId, string $actorId, string $orderId, array $data): object

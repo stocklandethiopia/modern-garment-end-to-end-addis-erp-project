@@ -36,7 +36,7 @@ class AgentGovernanceService
         return DB::table('agent_run_audits')->where('tenant_id', $tenantId)->where('id', $id)->first();
     }
 
-    public function finishRun(string $tenantId, string $runId, string $status, string $outputSha256, array $usage, array $toolTrace = []): object
+    public function finishRun(string $tenantId, string $actorId, string $runId, string $status, string $outputSha256, array $usage, array $toolTrace = []): object
     {
         if (! in_array($status, ['SUCCEEDED', 'FAILED', 'CANCELLED', 'DENIED'], true)) {
             throw ValidationException::withMessages(['status' => 'Unsupported agent run terminal status.']);
@@ -45,11 +45,28 @@ class AgentGovernanceService
             throw ValidationException::withMessages(['output_sha256' => 'An output hash is required to finalize an agent run.']);
         }
 
-        return DB::transaction(function () use ($tenantId, $runId, $status, $outputSha256, $usage, $toolTrace): object {
+        return DB::transaction(function () use ($tenantId, $actorId, $runId, $status, $outputSha256, $usage, $toolTrace): object {
             $run = DB::table('agent_run_audits')->where('tenant_id', $tenantId)->where('id', $runId)->lockForUpdate()->first();
-            if ($run === null || $run->status !== 'STARTED') {
-                throw ValidationException::withMessages(['run' => 'Only a started agent run can be finalized.']);
+            if ($run === null) {
+                throw ValidationException::withMessages(['run' => 'The agent run is not available in this tenant.']);
             }
+            if ($run->started_by === null || (string) $run->started_by !== $actorId) {
+                throw ValidationException::withMessages(['run' => 'Only the authenticated initiating actor may finalize this agent run.']);
+            }
+
+            if ($run->status !== 'STARTED') {
+                $sameFinalization = $run->status === $status
+                    && strtolower((string) $run->output_sha256) === strtolower($outputSha256)
+                    && $this->storedJsonEquals($run->token_usage, $usage)
+                    && $this->storedJsonEquals($run->tool_trace, $toolTrace);
+
+                if ($sameFinalization) {
+                    return $run;
+                }
+
+                throw ValidationException::withMessages(['run' => 'A finalized agent run cannot be changed by a retry with different output or trace data.']);
+            }
+
             DB::table('agent_run_audits')->where('tenant_id', $tenantId)->where('id', $runId)->update([
                 'status' => $status,
                 'output_sha256' => strtolower($outputSha256),
@@ -60,6 +77,21 @@ class AgentGovernanceService
 
             return DB::table('agent_run_audits')->where('tenant_id', $tenantId)->where('id', $runId)->first();
         }, 3);
+    }
+
+    private function storedJsonEquals(mixed $stored, array $expected): bool
+    {
+        if (is_string($stored)) {
+            try {
+                $stored = json_decode($stored, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                return false;
+            }
+        } elseif (is_object($stored)) {
+            $stored = json_decode(json_encode($stored, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        }
+
+        return is_array($stored) && $stored === $expected;
     }
 
     public function proposeAction(string $tenantId, string $actorId, array $data): object
