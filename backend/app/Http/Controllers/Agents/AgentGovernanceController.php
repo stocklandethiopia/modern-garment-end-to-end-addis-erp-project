@@ -52,7 +52,7 @@ class AgentGovernanceController extends Controller
         ]);
 
         return response()->json(['data' => $this->agents->finishRun(
-            $this->tenant->requireTenantId(), $runId, $data['status'],
+            $this->tenant->requireTenantId(), $this->tenant->requireActorId(), $runId, $data['status'],
             $data['output_sha256'], $data['usage'] ?? [], $data['tool_trace'] ?? []
         )]);
     }
