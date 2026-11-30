@@ -8,6 +8,7 @@
 - Frontend tests: `frontend/src/app/**/*.spec.ts`.
 - Installer/runtime: `Makefile`, `docker-compose.yml`, `docker/postgres/init/010-create-roles.sql`, backend and frontend build manifests/lockfiles.
 - Release specification: `docs/release/end-to-end-acceptance-security-deployment.md`, `docs/engineering/development-deployment.md`, `docs/engineering/code-quality.md`.
+- Certification and product-quality roadmap: `docs/quality/certification-readiness-and-software-product-quality-roadmap.md` — maps pre-release product evidence and post-release management-system audit to existing tasks; it is not certification evidence.
 - Evidence: `docs/verification/WP01-WP16-implementation-and-verification-status-2026-11-26.md`, `docs/work-packages/handover-register.md`.
 
 ## Existing verified evidence — refreshed 28 November 2026
