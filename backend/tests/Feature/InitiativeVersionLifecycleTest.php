@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -316,7 +317,7 @@ class InitiativeVersionLifecycleTest extends TestCase
             });
 
             self::fail('The database must reject initiative content edits without a matching appended version.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             // Expected: trigger enforces the version and snapshot invariant.
         }
 

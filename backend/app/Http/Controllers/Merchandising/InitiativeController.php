@@ -370,7 +370,6 @@ class InitiativeController extends Controller
         return response()->json($response);
     }
 
-
     public function revise(string $initiativeId, Request $request, TenantContext $tenantContext): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
