@@ -15,3 +15,13 @@
 
 ## Remaining build / verification
 Implement location/bin topology, receiving/putaway/pick/pack/ship, cycle count, reservation/ATP, lot/serial/roll custody, order allocation, transfer/dispatch, transporter/3PL, retail POS, wholesale account orders, D2C/e-commerce connectors, returns/reverse logistics, offline sale intents and reconciliation. Preserve server-authoritative pricing, payload-aware idempotency, exact control totals, stage/release gates and immutable paired stock movements. Validate all workflows with tenant isolation, concurrency and WMS/finance reconciliation.
+
+## Current integrated baseline — 30 November 2026
+
+**Authoritative cross-WP reconciliation:** `docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md`. This dated record supersedes older task-count, candidate-PR and branch-status statements below it without deleting historical evidence.
+
+- Existing task inventory for this package: **8** PROD-WP task IDs; checked complete in the execution plan: **0**; remaining open there: **8**.
+- Current package disposition: Finished-goods, reservation, order/dispatch foundations exist; complete multi-location WMS, DC/branch, POS, retail, wholesale, D2C/e-commerce, returns and reverse logistics remain open.
+- Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
+- Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
+- The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
