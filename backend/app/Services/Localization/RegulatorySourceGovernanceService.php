@@ -933,6 +933,7 @@ class RegulatorySourceGovernanceService
             || ! $verification->metadata_complete) {
             throw ValidationException::withMessages(['source_verification' => 'The latest source verification must confirm the official source, checksum and complete metadata. A later review or rejection supersedes an earlier verification.']);
         }
+
         return $verification;
     }
 
@@ -947,6 +948,7 @@ class RegulatorySourceGovernanceService
             || $document->checksum_verified_at === null) {
             throw ValidationException::withMessages(['source_document_reference' => 'The stored document must be classified as STATUTORY_SOURCE and match the source checksum.']);
         }
+
         return $document;
     }
 
@@ -977,6 +979,7 @@ class RegulatorySourceGovernanceService
         if ($lock) {
             $query->lockForUpdate();
         }
+
         return $query->first() ?? throw ValidationException::withMessages(['record' => 'The requested regulatory record was not found in this tenant.']);
     }
 
@@ -1054,8 +1057,10 @@ class RegulatorySourceGovernanceService
             foreach ($item as $key => $child) {
                 $item[$key] = $normalize($child);
             }
+
             return $item;
         };
+
         return json_encode($normalize($value), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
@@ -1065,6 +1070,7 @@ class RegulatorySourceGovernanceService
             return $value;
         }
         $decoded = json_decode((string) $value, true);
+
         return is_array($decoded) ? $decoded : [];
     }
 
