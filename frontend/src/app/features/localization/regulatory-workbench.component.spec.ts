@@ -31,6 +31,7 @@ describe('RegulatoryWorkbenchComponent', () => {
     listChangeProposals: ReturnType<typeof vi.fn>;
     listObligations: ReturnType<typeof vi.fn>;
     createAuthority: ReturnType<typeof vi.fn>;
+    uploadStatutorySource: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -49,6 +50,17 @@ describe('RegulatoryWorkbenchComponent', () => {
       listChangeProposals: vi.fn(() => of(page([]))),
       listObligations: vi.fn(() => of(page([]))),
       createAuthority: vi.fn(() => of({ data: authority })),
+      uploadStatutorySource: vi.fn((file: File) => of({ data: {
+        id: 'document-source-1',
+        document_code: 'ET-STAT-SOURCE-1',
+        original_filename: file.name,
+        media_type: file.type,
+        byte_size: file.size,
+        sha256: 'b'.repeat(64),
+        classification_status: 'PENDING',
+        access_classification: 'RESTRICTED',
+        uploaded_at: '2026-12-02T00:00:00Z',
+      } })),
     };
 
     TestBed.configureTestingModule({
@@ -70,6 +82,42 @@ describe('RegulatoryWorkbenchComponent', () => {
     expect(fixture.componentInstance.displayDateRange('2026-09-11', null)).toContain('Meskerem 2019');
     expect(fixture.componentInstance.displayCalendarDate('not-a-date')).toContain('Unparsed date');
     expect(fixture.componentInstance.displayTimeZone()).toBe('Africa/Addis_Ababa');
+  });
+
+  it('uploads authoritative source bytes and fills the instrument UUID and server SHA-256', () => {
+    fixture.detectChanges();
+    const file = new File(['statutory bytes'], 'gazette.pdf', { type: 'application/pdf' });
+    fixture.componentInstance.uploadInstrumentSource({
+      target: { files: [file], value: 'C:\\fakepath\\gazette.pdf' },
+    } as unknown as Event);
+
+    expect(api.uploadStatutorySource).toHaveBeenCalledWith(file);
+    expect(fixture.componentInstance.instrumentForm.controls.source_document_reference.value).toBe('document-source-1');
+    expect(fixture.componentInstance.instrumentForm.controls.source_sha256.value).toBe('b'.repeat(64));
+    expect(fixture.componentInstance.instrumentSourceUpload()?.access_classification).toBe('RESTRICTED');
+    expect(fixture.componentInstance.instrumentSourceUploading()).toBe(false);
+  });
+
+  it('does not register a source document that was not uploaded in the current form session', () => {
+    fixture.detectChanges();
+    fixture.componentInstance.instrumentForm.patchValue({
+      authority_id: 'authority-1',
+      instrument_code: 'TEST-LAW',
+      instrument_number: '1',
+      title: 'Synthetic legal source',
+      source_document_reference: 'arbitrary-document-id',
+      source_sha256: 'a'.repeat(64),
+      source_observed_at: '2026-12-02T12:00',
+      effective_from: '2026-12-02',
+      version_note: 'Synthetic source version note.',
+      reason: 'Test that arbitrary UUID/hash pairs cannot bypass the private upload workflow.',
+    });
+
+    fixture.componentInstance.createInstrument();
+
+    expect(api.uploadStatutorySource).not.toHaveBeenCalled();
+    expect(api.createInstrument).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.errorMessage()).toContain('Upload the authoritative source file');
   });
 
   it('loads and displays active-tenant authorities and the complete workbench navigation', () => {

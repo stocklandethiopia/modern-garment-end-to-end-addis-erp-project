@@ -5,7 +5,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { AuthSessionService } from '../../core/auth/auth-session.service';
 import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { EthiopiaLocaleService } from '../../core/localization/ethiopia-locale.service';
-import { RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService } from './regulatory-workbench.service';
+import { RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
 
 type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obligations';
 
@@ -36,6 +36,10 @@ export class RegulatoryWorkbenchComponent {
   readonly saving = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
+  readonly instrumentSourceUploading = signal(false);
+  readonly versionSourceUploading = signal(false);
+  readonly instrumentSourceUpload = signal<UploadedStatutorySource | null>(null);
+  readonly versionSourceUpload = signal<UploadedStatutorySource | null>(null);
   private sequence = 0;
 
   readonly authorityLevels = ['FEDERAL','REGIONAL','CITY','MUNICIPAL','PROFESSIONAL','STANDARD_BODY','OTHER'];
@@ -155,6 +159,8 @@ export class RegulatoryWorkbenchComponent {
     this.applicability.set([]); this.proposals.set([]); this.obligations.set([]);
     this.selectedInstrument.set(null); this.selectedVersion.set(null); this.selectedProposal.set(null);
     this.loading.set(false);
+    this.instrumentSourceUploading.set(false); this.versionSourceUploading.set(false);
+    this.instrumentSourceUpload.set(null); this.versionSourceUpload.set(null);
   }
 
   private valid(form: {invalid:boolean;markAllAsTouched:()=>void}): boolean {
@@ -200,6 +206,52 @@ export class RegulatoryWorkbenchComponent {
     try{return this.locale.tenantLocalDateTimeToUtc(value);}
     catch(error){this.errorMessage.set(error instanceof Error?error.message:'The tenant-local time could not be converted to UTC.');return null;}
   }
+  uploadInstrumentSource(event: Event): void { this.uploadSourceFile(event, 'instrument'); }
+  uploadVersionSource(event: Event): void { this.uploadSourceFile(event, 'version'); }
+
+  private uploadSourceFile(event: Event, target: 'instrument' | 'version'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (file.size > 100 * 1024 * 1024) {
+      this.errorMessage.set('Source files must not exceed 100 MB.');
+      input.value = '';
+      return;
+    }
+
+    const isInstrument = target === 'instrument';
+    const progress = isInstrument ? this.instrumentSourceUploading : this.versionSourceUploading;
+    const sourceState = isInstrument ? this.instrumentSourceUpload : this.versionSourceUpload;
+    const form = isInstrument ? this.instrumentForm : this.versionForm;
+
+    sourceState.set(null);
+    form.patchValue({ source_document_reference: '', source_sha256: '' });
+    progress.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+
+    this.api.uploadStatutorySource(file).subscribe({
+      next: (response) => {
+        form.patchValue({
+          source_document_reference: response.data.id,
+          source_sha256: response.data.sha256,
+        });
+        sourceState.set(response.data);
+        progress.set(false);
+        this.successMessage.set('Source bytes are stored in tenant-private storage. The server generated this SHA-256; source verification is still a separate review step.');
+        input.value = '';
+      },
+      error: (error) => {
+        progress.set(false);
+        this.errorMessage.set(error.status === 403
+          ? 'The server denied source upload because the actor lacks the regulatory registration capability.'
+          : error.error?.message ?? 'The private source upload failed. No source version has been registered.');
+        input.value = '';
+      },
+    });
+  }
+
   displayDomains(value:string[]|string):string{return Array.isArray(value)?value.join(', '):value;}
 
   createAuthority():void{

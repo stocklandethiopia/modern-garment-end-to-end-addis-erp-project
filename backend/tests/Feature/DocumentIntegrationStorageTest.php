@@ -94,6 +94,71 @@ class DocumentIntegrationStorageTest extends TestCase
         self::assertStringStartsWith($folder.'/', $objectPath);
     }
 
+
+    public function test_statutory_source_upload_uses_server_hash_private_tenant_path_and_verified_bytes(): void
+    {
+        $service = app(DocumentIntegrationService::class);
+        $file = UploadedFile::fake()->create('gazette-source.pdf', 4, 'application/pdf');
+        $expectedHash = hash_file('sha256', $file->getRealPath());
+
+        $document = DB::transaction(function () use ($service, $file): object {
+            DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+
+            return $service->storeUploadedFile(
+                $this->tenantId,
+                $this->actorId,
+                $file,
+                [
+                    'document_code' => 'ET-STAT-SOURCE-'.Str::upper(Str::random(12)),
+                    'document_type' => 'STATUTORY_SOURCE',
+                    'source_channel' => 'UPLOAD',
+                    'source_record_type' => 'REGULATORY_SOURCE',
+                    'access_classification' => 'RESTRICTED',
+                ],
+            );
+        });
+
+        self::assertSame('STATUTORY_SOURCE', $document->document_type);
+        self::assertSame('RESTRICTED', $document->access_classification);
+        self::assertSame('application/pdf', $document->media_type);
+        self::assertSame($expectedHash, $document->sha256);
+        self::assertSame(strlen(file_get_contents($file->getRealPath())), (int) $document->byte_size);
+        self::assertStringStartsWith('local:tenants/'.$this->tenantId.'/documents/', $document->object_storage_reference);
+        self::assertStringEndsWith('.pdf', $document->object_storage_reference);
+
+        $verified = DB::transaction(function () use ($service, $document): object {
+            DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+
+            return $service->verifyStoredDocumentChecksum($this->tenantId, (string) $document->id);
+        });
+
+        self::assertNotNull($verified->checksum_verified_at);
+        $objectPath = substr($verified->object_storage_reference, strlen('local:'));
+        self::assertSame($expectedHash, hash('sha256', Storage::disk('local')->get($objectPath)));
+    }
+
+    public function test_private_document_storage_does_not_use_client_filename_extension(): void
+    {
+        $service = app(DocumentIntegrationService::class);
+        $document = DB::transaction(function () use ($service): object {
+            DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+
+            return $service->storeUploadedFile(
+                $this->tenantId,
+                $this->actorId,
+                UploadedFile::fake()->create('official-source.php', 2, 'text/plain'),
+                [
+                    'document_code' => 'ET-STAT-SOURCE-'.Str::upper(Str::random(12)),
+                    'document_type' => 'STATUTORY_SOURCE',
+                    'access_classification' => 'RESTRICTED',
+                ],
+            );
+        });
+
+        self::assertStringEndsWith('.txt', $document->object_storage_reference);
+        self::assertStringNotContainsString('.php', $document->object_storage_reference);
+    }
+
     public function test_uploaded_object_is_removed_when_metadata_registration_fails(): void
     {
         $admin = DB::connection('pgsql_test_admin');

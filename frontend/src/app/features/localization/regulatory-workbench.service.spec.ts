@@ -19,6 +19,31 @@ describe('RegulatoryWorkbenchService', () => {
 
   afterEach(() => http.verify());
 
+  it('uploads statutory source bytes as multipart data and receives the server-generated UUID and SHA-256', () => {
+    const file = new File(['official source bytes'], 'gazette.pdf', { type: 'application/pdf' });
+    service.uploadStatutorySource(file).subscribe((response) => {
+      expect(response.data.id).toBe('document-1');
+      expect(response.data.sha256).toBe('a'.repeat(64));
+    });
+
+    const upload = http.expectOne('/api/v1/regulatory/source-documents/upload');
+    expect(upload.request.method).toBe('POST');
+    expect(upload.request.body).toBeInstanceOf(FormData);
+    expect((upload.request.body as FormData).get('file')).toBe(file);
+    expect(upload.request.headers.has('Content-Type')).toBe(false);
+    upload.flush({ data: {
+      id: 'document-1',
+      document_code: 'ET-STAT-SOURCE-1',
+      original_filename: 'gazette.pdf',
+      media_type: 'application/pdf',
+      byte_size: 20,
+      sha256: 'a'.repeat(64),
+      classification_status: 'PENDING',
+      access_classification: 'RESTRICTED',
+      uploaded_at: '2026-12-02T00:00:00Z',
+    } });
+  });
+
   it('reads authority and instrument registers using bounded pagination', () => {
     service.listAuthorities().subscribe((response) => expect(response.data[0]?.id).toBe('authority-1'));
     const authorities = http.expectOne((request) => request.url === '/api/v1/regulatory/authorities'

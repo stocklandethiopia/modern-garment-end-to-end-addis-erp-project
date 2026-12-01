@@ -82,7 +82,19 @@ class DocumentIntegrationService
 
         $disk = (string) config('filesystems.private_documents_disk', 'local');
         $folder = 'tenants/'.$tenantId.'/documents/'.now()->format('Y/m');
-        $safeName = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $extensionByMimeType = [
+            'application/pdf' => 'pdf',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+            'application/msword' => 'doc',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+            'application/vnd.ms-excel' => 'xls',
+            'text/csv' => 'csv',
+            'text/plain' => 'txt',
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        ];
+        $safeName = Str::uuid().'.'.$extensionByMimeType[$mimeType];
         $objectReference = Storage::disk($disk)->putFileAs($folder, $file, $safeName, [
             'visibility' => 'private',
             'metadata' => ['sha256' => $sha256, 'tenant_id' => $tenantId],
