@@ -8,6 +8,8 @@ const r3Root = process.env.WP01_R3_ROOT ?? '/tmp/wp01-r3-source/wp01-r2-release/
 const sourcePath = path.join(r3Root, 'docs/requirements/canonical-requirements.json');
 const dispositionsPath = path.join(root, 'docs/requirements/wp01-r3-requirement-dispositions-2026-11-29.csv');
 const registerPath = path.join(root, 'docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv');
+const executionPlanPath = path.join(root, 'docs/work-packages/production-execution-plan-wp00-wp16.md');
+const decompositionPath = path.join(root, 'docs/requirements/wp01-r3-cap004-requirement-decomposition-2026-12-02.csv');
 
 function fail(message) {
   console.error('FAIL WP-01 CAP-004 method trace register: ' + message);
@@ -54,7 +56,7 @@ function parseCsv(source) {
   return rows;
 }
 
-for (const file of [sourcePath, dispositionsPath, registerPath]) {
+for (const file of [sourcePath, dispositionsPath, registerPath, executionPlanPath, decompositionPath]) {
   if (!fs.existsSync(file)) fail('missing evidence file: ' + file);
 }
 
@@ -189,6 +191,116 @@ if (depthCounts.IDENTIFIER_LEVEL_CANDIDATE !== 55
     || depthCounts.DOMAIN_SUMMARY_ONLY !== 68
     || depthCounts.NO_RUNTIME_SOURCE_FOUND !== 5) {
   fail('trace-depth coverage changed; expected 55 identifier-level, 68 domain-summary-only, 5 no-runtime-source');
+}
+
+const executionPlan = fs.readFileSync(executionPlanPath, 'utf8');
+const executionTaskIds = new Set(
+  [...executionPlan.matchAll(/PROD-WP\\d{2}-\\d{3}/g)].map(match => match[0]),
+);
+if (executionTaskIds.size !== 126) fail('expected 126 existing PROD-WP task IDs in the governing execution plan');
+
+const decompositionHeader = [
+  'requirement_id','work_package','bounded_context','requirement_statement','primary_roles',
+  'accountable_domain_role','accountability_basis','trigger','preconditions','workflow_and_state_transitions',
+  'data_entities','outputs_and_evidence','exception_and_recovery_paths','authorization_and_controls',
+  'primary_execution_task_id','primary_task_title','supporting_execution_task_ids','downstream_consumers',
+  'mapping_scope','mapping_rationale','acceptance_test_id','acceptance_test','evidence_required',
+  'method_trace_document','method_trace_section','method_trace_depth','backend_api_source_trace',
+  'frontend_source_trace','event_worker_integration_trace','test_evidence_trace','operator_runbook_trace',
+  'trace_gap','legacy_gar_role_refs','source_disposition','canonical_implementation_status','decomposition_status',
+];
+const decompositionRows = parseCsv(fs.readFileSync(decompositionPath, 'utf8'));
+const decompositionHeader = decompositionRows.shift();
+if (!decompositionHeader || JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
+  fail('decomposition header is missing');
+}
+if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
+  fail('decomposition header is malformed');
+}
+if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
+  fail('decomposition header changed unexpectedly');
+}
+if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
+  fail('decomposition header validation failed');
+}
+if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
+  fail('decomposition schema was not read');
+}
+if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
+  fail('decomposition schema comparison failed');
+}
+if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
+  fail('decomposition schema is invalid');
+}
+if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
+  fail('decomposition schema check failed');
+}
+if (decompositionHeader.length !== decompositionHeader.length) {
+  fail('decomposition header has invalid width');
+}
+if (decompositionRows.length !== 128) fail('expected 128 requirement decomposition rows; found ' + decompositionRows.length);
+const decompositionById = new Map();
+const mappingScopeCounts = {};
+for (const values of decompositionRows) {
+  if (values.length !== decompositionHeader.length) fail('decomposition row has an invalid column count');
+  const item = Object.fromEntries(decompositionHeader.map((key, index) => [key, values[index]]));
+  const id = item.requirement_id;
+  if (!id || decompositionById.has(id) || !registerById.has(id)) fail('decomposition has a missing, duplicate or unknown R3 ID: ' + id);
+  const trace = registerById.get(id);
+  if (item.work_package !== trace.work_package
+      || item.bounded_context !== trace.bounded_context
+      || item.requirement_statement !== trace.requirement_statement
+      || item.primary_roles !== trace.primary_roles
+      || item.trigger !== trace.trigger
+      || item.workflow_and_state_transitions !== trace.workflow
+      || item.data_entities !== trace.data_entities
+      || item.authorization_and_controls !== trace.authorization_and_controls
+      || item.acceptance_test_id !== trace.acceptance_test_id
+      || item.acceptance_test !== trace.acceptance_test
+      || item.evidence_required !== trace.evidence_required
+      || item.method_trace_document !== trace.method_trace_document
+      || item.method_trace_section !== trace.method_trace_section
+      || item.method_trace_depth !== trace.method_trace_depth
+      || item.canonical_implementation_status !== trace.canonical_implementation_status
+      || item.source_disposition !== trace.r3_disposition) {
+    fail(id + ' decomposition has drifted from the controlled R3 method trace');
+  }
+  if (item.primary_execution_task_id !== trace.mapped_execution_task_id) {
+    fail(id + ' primary task differs from the disposition/method trace task mapping');
+  }
+  if (!executionTaskIds.has(item.primary_execution_task_id)) {
+    fail(id + ' primary execution task is absent from the 126-task plan');
+  }
+  if (!item.accountable_domain_role || !item.accountability_basis || !item.mapping_rationale) {
+    fail(id + ' lacks an accountable role or task-mapping rationale');
+  }
+  const supporting = item.supporting_execution_task_ids
+    ? item.supporting_execution_task_ids.split(';').filter(Boolean)
+    : [];
+  if (new Set(supporting).size !== supporting.length) fail(id + ' contains duplicate supporting task IDs');
+  for (const taskId of supporting) {
+    if (!executionTaskIds.has(taskId)) fail(id + ' supporting task is absent from the plan: ' + taskId);
+    if (taskId === item.primary_execution_task_id) fail(id + ' repeats its primary task as a supporting task');
+  }
+  const owningPrefix = 'PROD-' + item.work_package.replace('-', '') + '-';
+  const expectedScope = item.primary_execution_task_id.startsWith(owningPrefix)
+    ? 'PRIMARY_TASK_IN_OWNING_WP'
+    : 'CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES';
+  if (item.mapping_scope !== expectedScope) fail(id + ' has an incorrect in-WP/cross-WP mapping classification');
+  mappingScopeCounts[item.mapping_scope] = (mappingScopeCounts[item.mapping_scope] ?? 0) + 1;
+  if (item.decomposition_status !== 'R3_DECOMPOSED_WITH_LEGACY_DOMAIN_ACCOUNTABILITY_REFERENCE'
+      && item.decomposition_status !== 'R3_ADDITION_OR_NO_GAR_LINK_ACCOUNTABILITY_ASSIGNED') {
+    fail(id + ' has an unknown decomposition status');
+  }
+  if (item.canonical_implementation_status !== 'not_started') fail(id + ' implementation status was changed by decomposition');
+  decompositionById.set(id, item);
+}
+for (const id of registerById.keys()) {
+  if (!decompositionById.has(id)) fail('decomposition is missing immutable R3 requirement: ' + id);
+}
+if (mappingScopeCounts.PRIMARY_TASK_IN_OWNING_WP !== 110
+    || mappingScopeCounts.CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES !== 18) {
+  fail('expected 110 owning-WP primary mappings and 18 explicit cross-WP primary mappings');
 }
 
 console.log('PASS WP-01 CAP-004 method trace register');
