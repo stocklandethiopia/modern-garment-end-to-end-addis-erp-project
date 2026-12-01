@@ -2,6 +2,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  findMissingTraceSourcePaths,
+  hasRequiredSupportingTasks,
+  SOURCE_TO_RUNTIME_TRACE_FIELDS,
+} from './wp01-cap004-trace-integrity.mjs';
 
 const root = process.cwd();
 const r3Root = process.env.WP01_R3_ROOT ?? '/tmp/wp01-r3-source/wp01-r2-release/package';
@@ -124,7 +129,7 @@ const sourceFieldPairs = [
 const parsed = parseCsv(fs.readFileSync(registerPath, 'utf8'));
 const header = parsed.shift();
 if (!header || JSON.stringify(header) !== JSON.stringify(expectedHeader)) {
-  fail('register header does not match the controlled 40-column schema');
+  fail('method-trace register header does not match the controlled 36-column schema');
 }
 if (parsed.length !== 128) fail('expected 128 trace rows; found ' + parsed.length);
 
@@ -285,17 +290,25 @@ for (const values of decompositionRows) {
     ? 'PRIMARY_TASK_IN_OWNING_WP'
     : 'CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES';
   if (item.mapping_scope !== expectedScope) fail(id + ' has an incorrect in-WP/cross-WP mapping classification');
+  if (!hasRequiredSupportingTasks(item.mapping_scope, supporting)) {
+    fail(id + ' cross-WP primary mapping must declare at least one supporting execution task dependency');
+  }
   mappingScopeCounts[item.mapping_scope] = (mappingScopeCounts[item.mapping_scope] ?? 0) + 1;
   if (item.decomposition_status !== 'R3_DECOMPOSED_WITH_LEGACY_DOMAIN_ACCOUNTABILITY_REFERENCE'
       && item.decomposition_status !== 'R3_ADDITION_OR_NO_GAR_LINK_ACCOUNTABILITY_ASSIGNED') {
     fail(id + ' has an unknown decomposition status');
   }
   if (item.canonical_implementation_status !== 'not_started') fail(id + ' implementation status was changed by decomposition');
-// Check every file path cited by a trace against this exact checkout; NOT_FOUND prose has no path to validate.
-  const sourceText = ['backend_api_source_trace','api_route_source_trace','migration_schema_source_trace','frontend_source_trace','frontend_route_component_source_trace','test_evidence_trace'].map(key => item[key]).join(' ');
-  const sourcePaths = sourceText.match(/(?:backend|frontend|docs|scripts|\.github)\/[A-Za-z0-9_./{}-]+\.(?:php|ts|md|json|ya?ml|mjs)/g) ?? [];
-  for (const sourcePath of sourcePaths) {
-    if (!fs.existsSync(path.join(root, sourcePath))) fail(id + ' references a source path absent from this exact commit: ' + sourcePath);
+// Validate every concrete source file named by a runtime trace, including worker and runbook fields.
+  // Explicit NOT_FOUND / no-source dispositions remain legitimate gap evidence.
+  for (const traceField of SOURCE_TO_RUNTIME_TRACE_FIELDS) {
+    const missingPaths = findMissingTraceSourcePaths(
+      item[traceField],
+      (sourcePath) => fs.existsSync(path.join(root, sourcePath)),
+    );
+    for (const sourcePath of missingPaths) {
+      fail(id + ' ' + traceField + ' references a source path absent from this exact commit: ' + sourcePath);
+    }
   }
   const runtimeDisposition = item.runtime_trace_disposition.trim().toUpperCase();
   if (['ACCEPTED', 'COMPLETE', 'IMPLEMENTED', 'PRODUCTION_READY'].includes(runtimeDisposition)) {
