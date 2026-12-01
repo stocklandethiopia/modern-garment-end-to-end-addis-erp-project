@@ -1,4 +1,3 @@
-const TRACE_PATH_ROOTS = ['backend', 'frontend', 'docs', 'scripts', '.github'];
 const TRACE_SOURCE_FIELDS = [
   'backend_api_source_trace',
   'api_route_source_trace',
@@ -14,15 +13,15 @@ function isExplicitMissingSourceDisposition(value) {
   const text = String(value ?? '').trim();
   if (!text) return true;
 
-  return /^(?:NOT_FOUND|NO_RUNTIME_SOURCE_FOUND|NO_DEDICATED_RUNTIME_SOURCE|NO_SOURCE|NOT_IMPLEMENTED|NO_RUNBOOK)(?:\\s*[:—-]|\\b)/i.test(text)
-    || /^No\\s+(?:dedicated|canonical|per-requirement|complete|specific)\\b.*\\b(?:found|exists|available|identified|implemented)\\b/i.test(text);
+  return /^(?:NOT_FOUND|NO_RUNTIME_SOURCE_FOUND|NO_DEDICATED_RUNTIME_SOURCE|NO_SOURCE|NOT_IMPLEMENTED|NO_RUNBOOK)(?:\s*[:—-]|\b)/i.test(text)
+    || /^No\s+(?:dedicated|canonical|per-requirement|complete|specific)\b.*\b(?:found|exists|available|identified|implemented)\b/i.test(text);
 }
 
 export function extractTraceSourcePaths(value) {
   const text = String(value ?? '');
   if (isExplicitMissingSourceDisposition(text)) return [];
 
-  const paths = text.match(/(?:backend|frontend|docs|scripts|\\.github)\\/[A-Za-z0-9_./{}-]+\\.[A-Za-z0-9_-]+/g) ?? [];
+  const paths = text.match(/(?:backend|frontend|docs|scripts|\.github)\/[A-Za-z0-9_./{}-]+\.[A-Za-z0-9_-]+/g) ?? [];
   return [...new Set(paths.map((candidate) => candidate.replace(/[.,;:]+$/, '')))];
 }
 
