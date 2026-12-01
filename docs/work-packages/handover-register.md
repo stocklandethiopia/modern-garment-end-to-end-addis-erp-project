@@ -4,7 +4,8 @@
 
 **Canonical delivery:** `delivery/autonomous-wp-01-16` at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`.  
 **Active branch:** `work/wp01-cap004-requirement-decomposition-2026-12-02`.  
-**Active PR:** [#61 — Decompose all 128 R3 requirements](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61).  
+**Active PR:** [#61 — Decompose all 128 R3 requirements](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61).
+**Source-to-runtime trace:** `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv`.  
 **Engineering policy:** fully delegated engineering decisions and verified GitHub integration; no separate Product Owner acceptance form/signature/meeting/routine acknowledgement. Exact-SHA CI and existing task definitions govern engineering completion.
 
 - CAP-037 / WP-02 Regulatory Source Workbench was merged by PR #60 at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`. Post-merge ERP CI [#46752571688](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46752571688) and migration static integrity [#46752571561](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46752571561) both PASS.
