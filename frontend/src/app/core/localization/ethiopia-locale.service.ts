@@ -284,7 +284,7 @@ export class EthiopiaLocaleService {
     }).format(value);
   }
 
-  formatCurrency(value: number, currency = this.profile.defaultCurrency): string {
+  formatCurrency(value: number, currency: string = this.profile.defaultCurrency): string {
     if (!Number.isFinite(value)) {
       throw new RangeError('Currency value must be finite.');
     }
