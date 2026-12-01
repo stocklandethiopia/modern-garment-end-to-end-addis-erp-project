@@ -292,13 +292,13 @@ frontend/src/app/
 │       ├── sample-fit.component.ts
 │       ├── sample-fit.component.html
 │       ├── sample-fit.component.css
-    └── localization/
-        ├── regulatory-workbench.component.ts
-        ├── regulatory-workbench.component.html
-        ├── regulatory-workbench.component.css
-        ├── regulatory-workbench.component.spec.ts
-        ├── regulatory-workbench.service.ts
-        └── regulatory-workbench.service.spec.ts
+│   └── localization/
+│       ├── regulatory-workbench.component.ts
+│       ├── regulatory-workbench.component.html
+│       ├── regulatory-workbench.component.css
+│       ├── regulatory-workbench.component.spec.ts
+│       ├── regulatory-workbench.service.ts
+│       └── regulatory-workbench.service.spec.ts
 └── pages/
     └── overview/
         ├── overview.component.ts
