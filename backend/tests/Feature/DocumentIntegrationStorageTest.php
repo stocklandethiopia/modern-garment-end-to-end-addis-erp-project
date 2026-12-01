@@ -153,6 +153,7 @@ class DocumentIntegrationStorageTest extends TestCase
             @unlink($temporaryPath);
         }
     }
+
     public function test_private_document_storage_does_not_use_client_filename_extension(): void
     {
         $service = app(DocumentIntegrationService::class);
