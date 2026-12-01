@@ -196,7 +196,7 @@ if (depthCounts.IDENTIFIER_LEVEL_CANDIDATE !== 55
 const executionPlan = fs.readFileSync(executionPlanPath, 'utf8');
 const executionTaskIds = new Set([...executionPlan.matchAll(/PROD-WP[0-9]{2}-[0-9]{3}/g)].map(match => match[0]));
 const executionTaskTitles = new Map(
-  [...executionPlan.matchAll(/\\*\\*PROD-WP([0-9]{2})-([0-9]{3}) — (.+?)\\.\\*\\*/g)]
+  [...executionPlan.matchAll(/[*]{2}PROD-WP([0-9]{2})-([0-9]{3}) — (.+?)[.][*]{2}/g)]
     .map(match => [`PROD-WP${match[1]}-${match[2]}`, match[3]]),
 );
 if (executionTaskIds.size !== 126 || executionTaskTitles.size !== 126) {
