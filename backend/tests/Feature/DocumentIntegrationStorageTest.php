@@ -122,7 +122,9 @@ class DocumentIntegrationStorageTest extends TestCase
         self::assertSame('RESTRICTED', $document->access_classification);
         self::assertSame('application/pdf', $document->media_type);
         self::assertSame($expectedHash, $document->sha256);
-        self::assertSame(strlen(file_get_contents($file->getRealPath())), (int) $document->byte_size);
+        $uploadedBytes = file_get_contents($file->getRealPath());
+        self::assertIsString($uploadedBytes);
+        self::assertSame(strlen($uploadedBytes), (int) $document->byte_size);
         self::assertStringStartsWith('local:tenants/'.$this->tenantId.'/documents/', $document->object_storage_reference);
         self::assertStringEndsWith('.pdf', $document->object_storage_reference);
 

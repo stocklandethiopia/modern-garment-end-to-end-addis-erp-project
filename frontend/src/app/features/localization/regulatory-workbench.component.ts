@@ -265,7 +265,15 @@ export class RegulatoryWorkbenchComponent {
   }
 
   createInstrument():void{
-    if(!this.valid(this.instrumentForm))return;const v=this.instrumentForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
+    if(!this.valid(this.instrumentForm))return;
+    const v=this.instrumentForm.getRawValue();
+    const uploaded=this.instrumentSourceUpload();
+    if(!uploaded||uploaded.id!==v.source_document_reference||uploaded.sha256!==v.source_sha256){
+      this.errorMessage.set('Upload the authoritative source file here before registering the instrument.');
+      return;
+    }
+    const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);
+    if(!sourceObservedAt)return;
     this.command(()=>this.api.createInstrument({
       authority_id:v.authority_id,instrument_code:v.instrument_code.trim(),instrument_type:v.instrument_type,
       instrument_number:v.instrument_number.trim(),title:v.title.trim(),native_language_code:v.native_language_code.trim()||null,
@@ -287,7 +295,16 @@ export class RegulatoryWorkbenchComponent {
   }
 
   addVersion():void{
-    const i=this.selectedInstrument();if(!i||!this.valid(this.versionForm))return;const v=this.versionForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
+    const i=this.selectedInstrument();
+    if(!i||!this.valid(this.versionForm))return;
+    const v=this.versionForm.getRawValue();
+    const uploaded=this.versionSourceUpload();
+    if(!uploaded||uploaded.id!==v.source_document_reference||uploaded.sha256!==v.source_sha256){
+      this.errorMessage.set('Upload the new source-version bytes before appending this version.');
+      return;
+    }
+    const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);
+    if(!sourceObservedAt)return;
     this.command(()=>this.api.addInstrumentVersion(i.id,{
       source_document_reference:v.source_document_reference.trim(),source_sha256:v.source_sha256.trim().toLowerCase(),
       source_url:v.source_url.trim()||null,source_observed_at:sourceObservedAt,publication_date:v.publication_date||null,

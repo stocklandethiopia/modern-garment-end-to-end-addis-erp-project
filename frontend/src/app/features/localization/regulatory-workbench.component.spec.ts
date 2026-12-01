@@ -31,6 +31,8 @@ describe('RegulatoryWorkbenchComponent', () => {
     listChangeProposals: ReturnType<typeof vi.fn>;
     listObligations: ReturnType<typeof vi.fn>;
     createAuthority: ReturnType<typeof vi.fn>;
+    createInstrument: ReturnType<typeof vi.fn>;
+    addInstrumentVersion: ReturnType<typeof vi.fn>;
     uploadStatutorySource: ReturnType<typeof vi.fn>;
   };
 
@@ -50,6 +52,8 @@ describe('RegulatoryWorkbenchComponent', () => {
       listChangeProposals: vi.fn(() => of(page([]))),
       listObligations: vi.fn(() => of(page([]))),
       createAuthority: vi.fn(() => of({ data: authority })),
+      createInstrument: vi.fn(() => of({ data: { id: 'instrument-1' } })),
+      addInstrumentVersion: vi.fn(() => of({ data: { id: 'version-1' } })),
       uploadStatutorySource: vi.fn((file: File) => of({ data: {
         id: 'document-source-1',
         document_code: 'ET-STAT-SOURCE-1',
