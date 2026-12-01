@@ -46,3 +46,10 @@ The source archive digest and embedded package checksums are both verified by th
 The immutable R3 source remains a requirements baseline, not an implementation-status register. The first candidate-source inventory is in docs/requirements/wp01-r3-cap004-candidate-register-2026-11-30.csv. It contains 128 unique requirement IDs and AT IDs, matches source work-package and bounded-context allocation, and leaves every source implementation status at not_started and every candidate acceptance at NOT_VERIFIED. Its exact source-checking validator is scripts/verify-wp01-r3-cap004-register.mjs and its test is invoked by the existing WP-01 source verification test file.  
 The accompanying assessment, docs/audit/wp01-cap004-r3-runtime-evidence-assessment-2026-11-30.md, records 123 candidate-source groups and five confirmed missing-runtime-source records (MNT-001–MNT-005). This is a discovery register only; it is not requirement acceptance, and it does not convert generic CI into an AT pass.  
 Current engineering continuation: work/wp01-cap004-source-to-runtime-trace-2026-11-30, based on delivery merge 56a0b93d900f1805d8826dd15896e45cc70a2119.
+
+
+## CAP-004 source-to-runtime trace — 2 December 2026
+
+The 128-row decomposition is now accompanied by a separate 40-column source-to-runtime matrix and a 36-column method-trace register. Each requirement has explicit candidate controller/service, API route, migration/schema, Angular route/component, event/worker, test, operator-runbook and runtime-disposition fields. The validator checks register parity, matrix equality, existing task IDs/titles, preserved requirement IDs/statuses and referenced repository paths.
+
+This is a source mapping and build-gap inventory, not proof of application completion. All 128 implementation statuses remain `not_started`; all 128 acceptance statuses remain `NOT_VERIFIED`. The next engineering increments must build missing layers in the fixed WP sequence and prove the named R3 acceptance scenarios against exact SHAs.
