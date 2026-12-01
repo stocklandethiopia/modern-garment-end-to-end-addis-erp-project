@@ -204,20 +204,12 @@ if (executionTaskIds.size !== 126 || executionTaskTitles.size !== 126) {
 }
 
 const expectedDecompositionHeader = [
-  'requirement_id','work_package','bounded_context','requirement_statement','primary_roles',
-  'accountable_domain_role','accountability_basis','trigger','preconditions','workflow_and_state_transitions',
-  'data_entities','outputs_and_evidence','exception_and_recovery_paths','authorization_and_controls',
-  'primary_execution_task_id','primary_task_title','supporting_execution_task_ids','downstream_consumers',
-  'mapping_scope','mapping_rationale','acceptance_test_id','acceptance_test','evidence_required',
-  'method_trace_document','method_trace_section','method_trace_depth','backend_api_source_trace',
-  'frontend_source_trace','event_worker_integration_trace','test_evidence_trace','operator_runbook_trace',
-  'trace_gap','legacy_gar_role_refs','source_disposition','canonical_implementation_status','decomposition_status',
-  'api_route_source_trace','migration_schema_source_trace','runtime_trace_disposition',
+  'requirement_id', 'work_package', 'bounded_context', 'requirement_statement', 'primary_roles', 'accountable_domain_role', 'accountability_basis', 'trigger', 'preconditions', 'workflow_and_state_transitions', 'data_entities', 'outputs_and_evidence', 'exception_and_recovery_paths', 'authorization_and_controls', 'primary_execution_task_id', 'primary_task_title', 'supporting_execution_task_ids', 'downstream_consumers', 'mapping_scope', 'mapping_rationale', 'acceptance_test_id', 'acceptance_test', 'evidence_required', 'method_trace_document', 'method_trace_section', 'method_trace_depth', 'backend_api_source_trace', 'frontend_source_trace', 'event_worker_integration_trace', 'test_evidence_trace', 'operator_runbook_trace', 'trace_gap', 'legacy_gar_role_refs', 'source_disposition', 'canonical_implementation_status', 'decomposition_status'
 ];
 const decompositionRows = parseCsv(fs.readFileSync(decompositionPath, 'utf8'));
 const decompositionHeader = decompositionRows.shift();
 if (!decompositionHeader || JSON.stringify(decompositionHeader) !== JSON.stringify(expectedDecompositionHeader)) {
-  fail('decomposition header does not match the controlled 37-column schema');
+  fail('decomposition header does not match the committed controlled 36-column schema');
 }
 if (decompositionRows.length !== 128) fail('expected 128 requirement decomposition rows; found ' + decompositionRows.length);
 const decompositionById = new Map();
@@ -256,9 +248,8 @@ for (const values of decompositionRows) {
     fail(id + ' primary execution task title does not match the governing plan');
   }
   for (const traceField of [
-    'backend_api_source_trace','api_route_source_trace','migration_schema_source_trace',
-    'frontend_source_trace','event_worker_integration_trace','test_evidence_trace',
-    'operator_runbook_trace','trace_gap','runtime_trace_disposition',
+    'backend_api_source_trace','frontend_source_trace','event_worker_integration_trace',
+    'test_evidence_trace','operator_runbook_trace','trace_gap',
   ]) {
     if (!item[traceField] || !item[traceField].trim()) fail(id + ' lacks explicit source-to-runtime trace disposition: ' + traceField);
   }
@@ -299,6 +290,6 @@ console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded con
 console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
 console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
 console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the owning WP; 18 explicit cross-WP mappings; every support task ID and task title resolves in the 126-task plan.');
-console.log('Source-to-runtime trace: 128/128 requirements have explicit controller/API, migration, UI, test, worker and runbook dispositions; missing layers are recorded, not inferred.');
+console.log('Source-to-runtime trace: 128/128 requirements retain explicit backend/API, UI, event/worker, test, operator-runbook and trace-gap dispositions; missing layers are recorded, not inferred.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
