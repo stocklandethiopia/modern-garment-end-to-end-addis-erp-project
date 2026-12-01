@@ -148,3 +148,16 @@ PR #39 candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [
 Complete PROD-WP01-004 source-to-runtime mappings at method/route/schema/RLS/UI/event/worker/test/runbook level; finish the domain scenario/exception catalogue under PROD-WP01-005; verify each requirement on exact SHAs under PROD-WP01-006. Implement actual runtime gaps in the owning WP sequence. Five MNT requirements remain explicit source gaps and are not silently marked implemented.
 
 ---
+
+
+## CAP-004 source-to-runtime mapping — 2 December 2026
+
+**Canonical matrix:** `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv` (128 R3 rows). The same source-to-runtime fields are mirrored into the CAP-004 method-trace and requirement-decomposition registers.
+
+The trace records controller files and candidate method groups, route definitions, migration files, Angular routes/components/services, existing backend and frontend tests, event/worker paths, operator-runbook disposition and a per-family gap description. A found controller, route, migration, UI component or generic test is candidate source evidence only; it does not prove that the individual R3 acceptance scenario passes.
+
+The trace explicitly identifies no dedicated runtime source for MNT-001–005, learning/training, people-performance, full CRM and MRP workflows. Other partial areas include full costing, specialist departmental MES, quality and warehouse workbenches, logistics/carrier/returns, finance subledgers, HR/payroll UI and durable outbox/agent/provider workers. Missing UI, worker and operator-runbook layers are recorded as `NOT_FOUND`, not inferred from adjacent APIs.
+
+Canonical operator runbooks by WP/domain were not found in the current docs tree. Legacy source-intake operating material is reference input, not a substitute for canonical runtime operator instructions.
+
+All 128 canonical R3 implementation states remain `not_started`, and all 128 acceptance states remain `NOT_VERIFIED`. CAP-004 decomposition/source mapping is a trace-control increment; actual business workflow implementation and exact requirement tests remain to be built.
