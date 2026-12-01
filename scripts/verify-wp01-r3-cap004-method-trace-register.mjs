@@ -311,23 +311,43 @@ if (mappingScopeCounts.PRIMARY_TASK_IN_OWNING_WP !== 110
   fail('expected 110 owning-WP primary mappings and 18 explicit cross-WP primary mappings');
 }
 
+const expectedRuntimeMatrixHeader = ["requirement_id","work_package","bounded_context","primary_execution_task_id","primary_task_title","supporting_execution_task_ids","acceptance_test_id","method_trace_depth","backend_api_source_trace","api_route_source_trace","migration_schema_source_trace","frontend_route_component_source_trace","event_worker_integration_trace","test_evidence_trace","operator_runbook_trace","trace_gap","runtime_trace_disposition","canonical_implementation_status"];
 const matrixRows = parseCsv(fs.readFileSync(runtimeMatrixPath, 'utf8'));
 const matrixHeader = matrixRows.shift();
-if (!matrixHeader || JSON.stringify(matrixHeader) !== JSON.stringify(expectedDecompositionHeader)) {
-  fail('source-to-runtime matrix header differs from the controlled 40-column decomposition schema');
+if (!matrixHeader || JSON.stringify(matrixHeader) !== JSON.stringify(expectedRuntimeMatrixHeader)) {
+  fail('source-to-runtime matrix does not match the controlled runtime-projection schema');
 }
 if (matrixRows.length !== 128) fail('source-to-runtime matrix must contain exactly 128 R3 rows');
+const matrixById = new Map();
 for (const values of matrixRows) {
-  if (values.length !== expectedDecompositionHeader.length) fail('source-to-runtime matrix row has an invalid column count');
-  const item = Object.fromEntries(expectedDecompositionHeader.map((key, index) => [key, values[index]]));
-  const decomposition = decompositionById.get(item.requirement_id);
-  if (!decomposition) fail('source-to-runtime matrix contains an unknown R3 ID: ' + item.requirement_id);
-  for (const key of expectedDecompositionHeader) {
-    if (item[key] !== decomposition[key]) fail(item.requirement_id + ' source-to-runtime matrix drift: ' + key);
+  if (values.length !== expectedRuntimeMatrixHeader.length) fail('source-to-runtime matrix row has an invalid column count');
+  const item = Object.fromEntries(expectedRuntimeMatrixHeader.map((key, index) => [key, values[index]]));
+  const id = item.requirement_id;
+  if (!id || matrixById.has(id)) fail('source-to-runtime matrix has a missing or duplicate R3 ID: ' + id);
+  const decomposition = decompositionById.get(id);
+  if (!decomposition) fail('source-to-runtime matrix contains an unknown R3 ID: ' + id);
+  for (const key of expectedRuntimeMatrixHeader) {
+    if (item[key] !== decomposition[key]) fail(id + ' source-to-runtime matrix drift: ' + key);
   }
+  if (!item.primary_execution_task_id || !item.backend_api_source_trace || !item.api_route_source_trace
+      || !item.migration_schema_source_trace || !item.frontend_route_component_source_trace
+      || !item.event_worker_integration_trace || !item.test_evidence_trace
+      || !item.operator_runbook_trace || !item.trace_gap || !item.runtime_trace_disposition) {
+    fail(id + ' source-to-runtime row lacks an explicit implementation or gap disposition');
+  }
+  matrixById.set(id, item);
 }
-
+for (const id of decompositionById.keys()) {
+  if (!matrixById.has(id)) fail('source-to-runtime matrix is missing R3 requirement: ' + id);
+}
 console.log('PASS WP-01 CAP-004 method trace register');
+console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.');
+console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
+console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
+console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the owning WP; 18 explicit cross-WP mappings; every support task ID and task title resolves in the 126-task plan.');
+console.log('Source-to-runtime projection: 128/128 unique requirement rows; 18 columns isolate task ownership, implementation paths, verification evidence, and explicit runtime gaps.');
+console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
+console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
 console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.');
 console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
 console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
