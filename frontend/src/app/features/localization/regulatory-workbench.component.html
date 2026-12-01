@@ -332,7 +332,7 @@
         <div class="record-list">
           @for (profile of applicability(); track profile.id) {
             <article class="record-card">
-              <div class="record-title"><strong>{{ profile.profile_code }} · revision {{ profile.revision_number }}</strong><span class="status-pill">{{ formatCode(profile.determination) }}</span></div>
+              <div class="record-title"><strong>{{ profile.profile_code }}</strong><span class="status-pill">{{ formatCode(profile.determination) }}</span></div>
               <p>{{ profile.jurisdiction_code }} · {{ profile.basis_summary }}</p>
               <small>{{ profile.effective_from }} → {{ profile.effective_to || 'Open-ended' }} · reviewed {{ profile.reviewed_at || 'not recorded' }}</small>
             </article>
