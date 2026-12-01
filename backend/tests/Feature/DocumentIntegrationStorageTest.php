@@ -126,6 +126,13 @@ class DocumentIntegrationStorageTest extends TestCase
         self::assertStringStartsWith('local:tenants/'.$this->tenantId.'/documents/', $document->object_storage_reference);
         self::assertStringEndsWith('.pdf', $document->object_storage_reference);
 
+        // Verify that private storage actually retained the uploaded bytes before exercising
+        // the service's independent stream-based checksum verification path.
+        $objectPath = substr($document->object_storage_reference, strlen('local:'));
+        $storedBytesBeforeVerification = Storage::disk('local')->get($objectPath);
+        self::assertSame($expectedByteSize, strlen($storedBytesBeforeVerification));
+        self::assertSame($expectedHash, hash('sha256', $storedBytesBeforeVerification));
+
         $verified = DB::transaction(function () use ($service, $document): object {
             DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
 
@@ -133,10 +140,7 @@ class DocumentIntegrationStorageTest extends TestCase
         });
 
         self::assertNotNull($verified->checksum_verified_at);
-        $objectPath = substr($verified->object_storage_reference, strlen('local:'));
-        $storedBytes = Storage::disk('local')->get($objectPath);
-        self::assertSame($expectedByteSize, strlen($storedBytes));
-        self::assertSame($expectedHash, hash('sha256', $storedBytes));
+        self::assertSame($document->id, $verified->id);
     }
 
     public function test_private_document_storage_does_not_use_client_filename_extension(): void
