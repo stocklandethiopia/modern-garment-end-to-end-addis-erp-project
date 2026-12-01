@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import {
+  findMissingTraceSourcePaths,
+  hasRequiredSupportingTasks,
+} from '../scripts/wp01-cap004-trace-integrity.mjs';
 
 const output = execFileSync('node', ['scripts/verify-wp01-r3-cap004-method-trace-register.mjs'], {
   encoding: 'utf8',
@@ -16,4 +20,51 @@ test('CAP-004 method trace register preserves all 128 R3 records and honest trac
   assert.match(output, /related foundations are distinguished from dedicated implementations; missing paths are explicit and no requirement is accepted by the trace/);
   assert.match(output, /all 128 acceptance states remain NOT_VERIFIED/);
   assert.match(output, /not business acceptance or requirement completion/);
+});
+
+test('worker and runbook trace paths are validated against the exact checkout', () => {
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      'Worker implementation: backend/app/Jobs/DispatchOutboxMessages.php',
+      (sourcePath) => sourcePath === 'backend/app/Jobs/DispatchOutboxMessages.php',
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      'Worker implementation: backend/app/Jobs/MissingOutboxWorker.php',
+      () => false,
+    ),
+    ['backend/app/Jobs/MissingOutboxWorker.php'],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      'Runbook: docs/runbooks/wp02/regulatory-source-operations.md',
+      () => false,
+    ),
+    ['docs/runbooks/wp02/regulatory-source-operations.md'],
+  );
+});
+
+test('explicit no-source and NOT_FOUND dispositions remain valid gap evidence', () => {
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      'No dedicated durable event worker was found in backend/app/Jobs; implementation remains open.',
+      () => false,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      'NOT_FOUND: no customer-neutral party controller or service exists.',
+      () => false,
+    ),
+    [],
+  );
+});
+
+test('cross-WP primary task mappings require at least one supporting task', () => {
+  assert.equal(hasRequiredSupportingTasks('CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES', []), false);
+  assert.equal(hasRequiredSupportingTasks('CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES', ['PROD-WP12-004']), true);
+  assert.equal(hasRequiredSupportingTasks('PRIMARY_TASK_IN_OWNING_WP', []), true);
 });
