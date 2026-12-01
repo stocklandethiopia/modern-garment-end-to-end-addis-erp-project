@@ -297,7 +297,8 @@ for (const values of decompositionRows) {
   for (const sourcePath of sourcePaths) {
     if (!fs.existsSync(path.join(root, sourcePath))) fail(id + ' references a source path absent from this exact commit: ' + sourcePath);
   }
-  if (item.runtime_trace_disposition.includes('ACCEPTED') || item.runtime_trace_disposition.includes('COMPLETE')) {
+  const runtimeDisposition = item.runtime_trace_disposition.trim().toUpperCase();
+  if (['ACCEPTED', 'COMPLETE', 'IMPLEMENTED', 'PRODUCTION_READY'].includes(runtimeDisposition)) {
     fail(id + ' runtime trace incorrectly claims acceptance/completion');
   }
   decompositionById.set(id, item);
