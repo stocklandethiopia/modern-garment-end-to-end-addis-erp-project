@@ -291,6 +291,7 @@ for (const values of decompositionRows) {
     fail(id + ' has an unknown decomposition status');
   }
   if (item.canonical_implementation_status !== 'not_started') fail(id + ' implementation status was changed by decomposition');
+// Check every file path cited by a trace against this exact checkout; NOT_FOUND prose has no path to validate.
   const sourceText = ['backend_api_source_trace','api_route_source_trace','migration_schema_source_trace','frontend_source_trace','frontend_route_component_source_trace','test_evidence_trace'].map(key => item[key]).join(' ');
   const sourcePaths = sourceText.match(/(?:backend|frontend|docs|scripts|\.github)\/[A-Za-z0-9_./{}-]+\.(?:php|ts|md|json|ya?ml|mjs)/g) ?? [];
   for (const sourcePath of sourcePaths) {
