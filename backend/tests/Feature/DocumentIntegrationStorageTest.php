@@ -99,6 +99,7 @@ class DocumentIntegrationStorageTest extends TestCase
         $service = app(DocumentIntegrationService::class);
         $file = UploadedFile::fake()->create('gazette-source.pdf', 4, 'application/pdf');
         $expectedHash = hash_file('sha256', $file->getRealPath());
+        $expectedByteSize = $file->getSize();
 
         $document = DB::transaction(function () use ($service, $file): object {
             DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
@@ -121,9 +122,7 @@ class DocumentIntegrationStorageTest extends TestCase
         self::assertSame('RESTRICTED', $document->access_classification);
         self::assertSame('application/pdf', $document->media_type);
         self::assertSame($expectedHash, $document->sha256);
-        $uploadedBytes = file_get_contents($file->getRealPath());
-        self::assertIsString($uploadedBytes);
-        self::assertSame(strlen($uploadedBytes), (int) $document->byte_size);
+        self::assertSame($expectedByteSize, (int) $document->byte_size);
         self::assertStringStartsWith('local:tenants/'.$this->tenantId.'/documents/', $document->object_storage_reference);
         self::assertStringEndsWith('.pdf', $document->object_storage_reference);
 
