@@ -10,6 +10,7 @@ const dispositionsPath = path.join(root, 'docs/requirements/wp01-r3-requirement-
 const registerPath = path.join(root, 'docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv');
 const executionPlanPath = path.join(root, 'docs/work-packages/production-execution-plan-wp00-wp16.md');
 const decompositionPath = path.join(root, 'docs/requirements/wp01-r3-cap004-requirement-decomposition-2026-12-02.csv');
+const runtimeMatrixPath = path.join(root, 'docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv');
 
 function fail(message) {
   console.error('FAIL WP-01 CAP-004 method trace register: ' + message);
@@ -56,7 +57,7 @@ function parseCsv(source) {
   return rows;
 }
 
-for (const file of [sourcePath, dispositionsPath, registerPath, executionPlanPath, decompositionPath]) {
+for (const file of [sourcePath, dispositionsPath, registerPath, executionPlanPath, decompositionPath, runtimeMatrixPath]) {
   if (!fs.existsSync(file)) fail('missing evidence file: ' + file);
 }
 
@@ -93,6 +94,7 @@ const expectedHeader = [
   'reviewer','review_date','mapped_execution_task_id','task_mapping_evidence','method_trace_document',
   'method_trace_section','method_trace_depth','backend_api_source_trace','frontend_source_trace',
   'event_worker_integration_trace','test_evidence_trace','operator_runbook_trace','acceptance_status','trace_gap',
+  'api_route_source_trace','migration_schema_source_trace','frontend_route_component_source_trace','runtime_trace_disposition',
 ];
 
 const sourceFieldPairs = [
@@ -122,7 +124,7 @@ const sourceFieldPairs = [
 const parsed = parseCsv(fs.readFileSync(registerPath, 'utf8'));
 const header = parsed.shift();
 if (!header || JSON.stringify(header) !== JSON.stringify(expectedHeader)) {
-  fail('register header does not match the controlled 32-column schema');
+  fail('register header does not match the controlled 40-column schema');
 }
 if (parsed.length !== 128) fail('expected 128 trace rows; found ' + parsed.length);
 
@@ -160,7 +162,9 @@ for (const values of parsed) {
   if (!item.method_trace_document || !item.method_trace_section || !item.trace_gap
       || !item.backend_api_source_trace || !item.frontend_source_trace
       || !item.event_worker_integration_trace || !item.test_evidence_trace
-      || !item.operator_runbook_trace) {
+      || !item.operator_runbook_trace || !item.api_route_source_trace
+      || !item.migration_schema_source_trace || !item.frontend_route_component_source_trace
+      || !item.runtime_trace_disposition) {
     fail(id + ' is missing a trace disposition');
   }
   const tracePath = path.join(root, item.method_trace_document);
@@ -204,7 +208,8 @@ if (executionTaskIds.size !== 126 || executionTaskTitles.size !== 126) {
 }
 
 const expectedDecompositionHeader = [
-  'requirement_id', 'work_package', 'bounded_context', 'requirement_statement', 'primary_roles', 'accountable_domain_role', 'accountability_basis', 'trigger', 'preconditions', 'workflow_and_state_transitions', 'data_entities', 'outputs_and_evidence', 'exception_and_recovery_paths', 'authorization_and_controls', 'primary_execution_task_id', 'primary_task_title', 'supporting_execution_task_ids', 'downstream_consumers', 'mapping_scope', 'mapping_rationale', 'acceptance_test_id', 'acceptance_test', 'evidence_required', 'method_trace_document', 'method_trace_section', 'method_trace_depth', 'backend_api_source_trace', 'frontend_source_trace', 'event_worker_integration_trace', 'test_evidence_trace', 'operator_runbook_trace', 'trace_gap', 'legacy_gar_role_refs', 'source_disposition', 'canonical_implementation_status', 'decomposition_status'
+  'requirement_id', 'work_package', 'bounded_context', 'requirement_statement', 'primary_roles', 'accountable_domain_role', 'accountability_basis', 'trigger', 'preconditions', 'workflow_and_state_transitions', 'data_entities', 'outputs_and_evidence', 'exception_and_recovery_paths', 'authorization_and_controls', 'primary_execution_task_id', 'primary_task_title', 'supporting_execution_task_ids', 'downstream_consumers', 'mapping_scope', 'mapping_rationale', 'acceptance_test_id', 'acceptance_test', 'evidence_required', 'method_trace_document', 'method_trace_section', 'method_trace_depth', 'backend_api_source_trace', 'frontend_source_trace', 'event_worker_integration_trace', 'test_evidence_trace', 'operator_runbook_trace', 'trace_gap', 'legacy_gar_role_refs', 'source_disposition', 'canonical_implementation_status', 'decomposition_status',
+  'api_route_source_trace', 'migration_schema_source_trace', 'frontend_route_component_source_trace', 'runtime_trace_disposition'
 ];
 const decompositionRows = parseCsv(fs.readFileSync(decompositionPath, 'utf8'));
 const decompositionHeader = decompositionRows.shift();
@@ -234,6 +239,10 @@ for (const values of decompositionRows) {
       || item.method_trace_document !== trace.method_trace_document
       || item.method_trace_section !== trace.method_trace_section
       || item.method_trace_depth !== trace.method_trace_depth
+      || item.api_route_source_trace !== trace.api_route_source_trace
+      || item.migration_schema_source_trace !== trace.migration_schema_source_trace
+      || item.frontend_route_component_source_trace !== trace.frontend_route_component_source_trace
+      || item.runtime_trace_disposition !== trace.runtime_trace_disposition
       || item.canonical_implementation_status !== trace.canonical_implementation_status
       || item.source_disposition !== trace.r3_disposition) {
     fail(id + ' decomposition has drifted from the controlled R3 method trace');
@@ -249,7 +258,8 @@ for (const values of decompositionRows) {
   }
   for (const traceField of [
     'backend_api_source_trace','frontend_source_trace','event_worker_integration_trace',
-    'test_evidence_trace','operator_runbook_trace','trace_gap',
+    'test_evidence_trace','operator_runbook_trace','trace_gap','api_route_source_trace',
+    'migration_schema_source_trace','frontend_route_component_source_trace','runtime_trace_disposition',
   ]) {
     if (!item[traceField] || !item[traceField].trim()) fail(id + ' lacks explicit source-to-runtime trace disposition: ' + traceField);
   }
@@ -275,6 +285,9 @@ for (const values of decompositionRows) {
     fail(id + ' has an unknown decomposition status');
   }
   if (item.canonical_implementation_status !== 'not_started') fail(id + ' implementation status was changed by decomposition');
+  if (item.runtime_trace_disposition.includes('ACCEPTED') || item.runtime_trace_disposition.includes('COMPLETE')) {
+    fail(id + ' runtime trace incorrectly claims acceptance/completion');
+  }
   decompositionById.set(id, item);
 }
 for (const id of registerById.keys()) {
@@ -285,11 +298,28 @@ if (mappingScopeCounts.PRIMARY_TASK_IN_OWNING_WP !== 110
   fail('expected 110 owning-WP primary mappings and 18 explicit cross-WP primary mappings');
 }
 
+const matrixRows = parseCsv(fs.readFileSync(runtimeMatrixPath, 'utf8'));
+const matrixHeader = matrixRows.shift();
+if (!matrixHeader || JSON.stringify(matrixHeader) !== JSON.stringify(expectedDecompositionHeader)) {
+  fail('source-to-runtime matrix header differs from the controlled 40-column decomposition schema');
+}
+if (matrixRows.length !== 128) fail('source-to-runtime matrix must contain exactly 128 R3 rows');
+for (const values of matrixRows) {
+  if (values.length !== expectedDecompositionHeader.length) fail('source-to-runtime matrix row has an invalid column count');
+  const item = Object.fromEntries(expectedDecompositionHeader.map((key, index) => [key, values[index]]));
+  const decomposition = decompositionById.get(item.requirement_id);
+  if (!decomposition) fail('source-to-runtime matrix contains an unknown R3 ID: ' + item.requirement_id);
+  for (const key of expectedDecompositionHeader) {
+    if (item[key] !== decomposition[key]) fail(item.requirement_id + ' source-to-runtime matrix drift: ' + key);
+  }
+}
+
 console.log('PASS WP-01 CAP-004 method trace register');
 console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.');
 console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
 console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
 console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the owning WP; 18 explicit cross-WP mappings; every support task ID and task title resolves in the 126-task plan.');
-console.log('Source-to-runtime trace: 128/128 requirements retain explicit backend/API, UI, event/worker, test, operator-runbook and trace-gap dispositions; missing layers are recorded, not inferred.');
+console.log('Source-to-runtime matrix: 128/128 requirements have separate controller/service, API route, migration/schema, Angular route/component, event/worker, test, runbook and runtime disposition fields.');
+console.log('Trace integrity: related foundations are distinguished from dedicated implementations; missing paths are explicit and no requirement is accepted by the trace.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
