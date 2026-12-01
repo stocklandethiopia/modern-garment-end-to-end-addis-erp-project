@@ -97,11 +97,19 @@ class DocumentIntegrationStorageTest extends TestCase
     public function test_statutory_source_upload_uses_server_hash_private_tenant_path_and_verified_bytes(): void
     {
         $service = app(DocumentIntegrationService::class);
-        $file = UploadedFile::fake()->create('gazette-source.pdf', 4, 'application/pdf');
-        $expectedHash = hash_file('sha256', $file->getRealPath());
-        $expectedByteSize = $file->getSize();
+        // Use real PDF bytes: UploadedFile::fake()->create() may only report a nominal
+        // size for validation and can leave the backing temporary file empty.
+        $pdfHeader = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
+        $sourceBytes = $pdfHeader.str_repeat(' ', 4096 - strlen($pdfHeader));
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'statutory-source-');
+        self::assertIsString($temporaryPath);
+        self::assertSame(4096, file_put_contents($temporaryPath, $sourceBytes));
+        $file = new UploadedFile($temporaryPath, 'gazette-source.pdf', 'application/pdf', UPLOAD_ERR_OK, true);
+        $expectedHash = hash('sha256', $sourceBytes);
+        $expectedByteSize = strlen($sourceBytes);
 
-        $document = DB::transaction(function () use ($service, $file): object {
+        try {
+            $document = DB::transaction(function () use ($service, $file): object {
             DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
 
             return $service->storeUploadedFile(
@@ -139,8 +147,11 @@ class DocumentIntegrationStorageTest extends TestCase
             return $service->verifyStoredDocumentChecksum($this->tenantId, (string) $document->id);
         });
 
-        self::assertNotNull($verified->checksum_verified_at);
-        self::assertSame($document->id, $verified->id);
+            self::assertNotNull($verified->checksum_verified_at);
+            self::assertSame($document->id, $verified->id);
+        } finally {
+            @unlink($temporaryPath);
+        }
     }
 
     public function test_private_document_storage_does_not_use_client_filename_extension(): void
