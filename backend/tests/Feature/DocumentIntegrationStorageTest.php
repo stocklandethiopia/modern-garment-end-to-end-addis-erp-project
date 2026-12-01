@@ -94,7 +94,6 @@ class DocumentIntegrationStorageTest extends TestCase
         self::assertStringStartsWith($folder.'/', $objectPath);
     }
 
-
     public function test_statutory_source_upload_uses_server_hash_private_tenant_path_and_verified_bytes(): void
     {
         $service = app(DocumentIntegrationService::class);
