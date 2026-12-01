@@ -134,7 +134,9 @@ class DocumentIntegrationStorageTest extends TestCase
 
         self::assertNotNull($verified->checksum_verified_at);
         $objectPath = substr($verified->object_storage_reference, strlen('local:'));
-        self::assertSame($expectedHash, hash('sha256', Storage::disk('local')->get($objectPath)));
+        $storedBytes = Storage::disk('local')->get($objectPath);
+        self::assertSame($expectedByteSize, strlen($storedBytes));
+        self::assertSame($expectedHash, hash('sha256', $storedBytes));
     }
 
     public function test_private_document_storage_does_not_use_client_filename_extension(): void
