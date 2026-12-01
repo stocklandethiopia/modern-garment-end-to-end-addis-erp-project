@@ -110,42 +110,42 @@ class DocumentIntegrationStorageTest extends TestCase
 
         try {
             $document = DB::transaction(function () use ($service, $file): object {
-            DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+                DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
 
-            return $service->storeUploadedFile(
-                $this->tenantId,
-                $this->actorId,
-                $file,
-                [
-                    'document_code' => 'ET-STAT-SOURCE-'.Str::upper(Str::random(12)),
-                    'document_type' => 'STATUTORY_SOURCE',
-                    'source_channel' => 'UPLOAD',
-                    'source_record_type' => 'REGULATORY_SOURCE',
-                    'access_classification' => 'RESTRICTED',
-                ],
-            );
-        });
+                return $service->storeUploadedFile(
+                    $this->tenantId,
+                    $this->actorId,
+                    $file,
+                    [
+                        'document_code' => 'ET-STAT-SOURCE-'.Str::upper(Str::random(12)),
+                        'document_type' => 'STATUTORY_SOURCE',
+                        'source_channel' => 'UPLOAD',
+                        'source_record_type' => 'REGULATORY_SOURCE',
+                        'access_classification' => 'RESTRICTED',
+                    ],
+                );
+            });
 
-        self::assertSame('STATUTORY_SOURCE', $document->document_type);
-        self::assertSame('RESTRICTED', $document->access_classification);
-        self::assertSame('application/pdf', $document->media_type);
-        self::assertSame($expectedHash, $document->sha256);
-        self::assertSame($expectedByteSize, (int) $document->byte_size);
-        self::assertStringStartsWith('local:tenants/'.$this->tenantId.'/documents/', $document->object_storage_reference);
-        self::assertStringEndsWith('.pdf', $document->object_storage_reference);
+            self::assertSame('STATUTORY_SOURCE', $document->document_type);
+            self::assertSame('RESTRICTED', $document->access_classification);
+            self::assertSame('application/pdf', $document->media_type);
+            self::assertSame($expectedHash, $document->sha256);
+            self::assertSame($expectedByteSize, (int) $document->byte_size);
+            self::assertStringStartsWith('local:tenants/'.$this->tenantId.'/documents/', $document->object_storage_reference);
+            self::assertStringEndsWith('.pdf', $document->object_storage_reference);
 
-        // Verify that private storage actually retained the uploaded bytes before exercising
-        // the service's independent stream-based checksum verification path.
-        $objectPath = substr($document->object_storage_reference, strlen('local:'));
-        $storedBytesBeforeVerification = Storage::disk('local')->get($objectPath);
-        self::assertSame($expectedByteSize, strlen($storedBytesBeforeVerification));
-        self::assertSame($expectedHash, hash('sha256', $storedBytesBeforeVerification));
+            // Verify that private storage actually retained the uploaded bytes before exercising
+            // the service's independent stream-based checksum verification path.
+            $objectPath = substr($document->object_storage_reference, strlen('local:'));
+            $storedBytesBeforeVerification = Storage::disk('local')->get($objectPath);
+            self::assertSame($expectedByteSize, strlen($storedBytesBeforeVerification));
+            self::assertSame($expectedHash, hash('sha256', $storedBytesBeforeVerification));
 
-        $verified = DB::transaction(function () use ($service, $document): object {
-            DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+            $verified = DB::transaction(function () use ($service, $document): object {
+                DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
 
-            return $service->verifyStoredDocumentChecksum($this->tenantId, (string) $document->id);
-        });
+                return $service->verifyStoredDocumentChecksum($this->tenantId, (string) $document->id);
+            });
 
             self::assertNotNull($verified->checksum_verified_at);
             self::assertSame($document->id, $verified->id);
@@ -153,7 +153,6 @@ class DocumentIntegrationStorageTest extends TestCase
             @unlink($temporaryPath);
         }
     }
-
     public function test_private_document_storage_does_not_use_client_filename_extension(): void
     {
         $service = app(DocumentIntegrationService::class);
