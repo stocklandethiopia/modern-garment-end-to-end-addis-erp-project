@@ -161,3 +161,20 @@ The trace explicitly identifies no dedicated runtime source for MNT-001–005, l
 Canonical operator runbooks by WP/domain were not found in the current docs tree. Legacy source-intake operating material is reference input, not a substitute for canonical runtime operator instructions.
 
 All 128 canonical R3 implementation states remain `not_started`, and all 128 acceptance states remain `NOT_VERIFIED`. CAP-004 decomposition/source mapping is a trace-control increment; actual business workflow implementation and exact requirement tests remain to be built.
+
+
+## CAP-004 requirement-to-runtime matrix — corrected 2 December 2026
+
+**Artifacts**
+- `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv` — 128 R3 rows, 40 columns.
+- `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv` — 128 R3 rows, 40 columns.
+- `docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv` — 128 R3 rows, 36 columns.
+- Validator and regression: `scripts/verify-wp01-r3-cap004-method-trace-register.mjs`, `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
+
+The trace fields separately identify controller/service source, API route file/family, migration/schema source, Angular route/component, event/worker status, supporting test files, canonical operator-runbook status and runtime disposition. Candidate foundations are explicitly distinguished from dedicated implementations; missing source is stated as `NOT_FOUND`/no dedicated source. The validator compares method-trace/decomposition fields, requires the separate 128-row matrix to match the controlled 40-column schema and checks referenced source paths against the exact checkout.
+
+**Important status boundary:** these are requirement-level source/file and route-family candidates, not proof that every R3 method or acceptance scenario has passed. Every requirement remains `canonical_implementation_status=not_started` and `acceptance_status=NOT_VERIFIED`. Do not count a related module as equivalent: for example, supplier onboarding is not full CRM; tenant membership is not HR employee lifecycle; a finished-goods receipt/reservation is not full WMS; a generic operation event is not departmental MES.
+
+Confirmed major missing/partial layers include customer-neutral CRM, costing engine, full distribution network, workflow engine/KPI catalogue, connector/provider registry and durable outbox dispatcher, MRP, HR employee lifecycle, learning/certification, HSE/performance lifecycle, transportation/returns, dedicated maintenance, full WMS/OMS, finance subledgers, time/attendance/payroll workbench, full PLM CAD/3D, and WP-specific operator runbooks. The rows identify what to build rather than treating intake/sample artifacts as application source.
+
+No duplicated runtime has been added under `work-packages/`; canonical executable code remains under `backend/`, `frontend/`, migrations, tests and CI.
