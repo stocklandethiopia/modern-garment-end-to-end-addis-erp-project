@@ -214,7 +214,7 @@ const expectedDecompositionHeader = [
 const decompositionRows = parseCsv(fs.readFileSync(decompositionPath, 'utf8'));
 const decompositionHeader = decompositionRows.shift();
 if (!decompositionHeader || JSON.stringify(decompositionHeader) !== JSON.stringify(expectedDecompositionHeader)) {
-  fail('decomposition header does not match the committed controlled 36-column schema');
+  fail('decomposition header does not match the committed controlled 40-column schema');
 }
 if (decompositionRows.length !== 128) fail('expected 128 requirement decomposition rows; found ' + decompositionRows.length);
 const decompositionById = new Map();
