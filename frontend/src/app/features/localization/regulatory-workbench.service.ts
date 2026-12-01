@@ -9,6 +9,18 @@ export interface RegulatoryPage<T> {
   total: number;
 }
 
+export interface UploadedStatutorySource {
+  id: string;
+  document_code: string;
+  original_filename: string;
+  media_type: string;
+  byte_size: number;
+  sha256: string;
+  classification_status: string;
+  access_classification: string;
+  uploaded_at: string;
+}
+
 export interface RegulatoryAuthority {
   id: string;
   authority_code: string;
@@ -104,6 +116,12 @@ export class RegulatoryWorkbenchService {
 
   private pageParams(): HttpParams {
     return new HttpParams().set('page', '1').set('per_page', '100');
+  }
+
+  uploadStatutorySource(file: File): Observable<{ data: UploadedStatutorySource }> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.post<{ data: UploadedStatutorySource }>(this.root + '/source-documents/upload', body);
   }
 
   listAuthorities(): Observable<RegulatoryPage<RegulatoryAuthority>> {

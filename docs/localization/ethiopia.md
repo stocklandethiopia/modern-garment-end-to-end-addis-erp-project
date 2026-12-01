@@ -99,3 +99,12 @@ Date-only values remain canonical Gregorian dates in API/database contracts; the
 Document number formatting is pattern-driven and does not allocate sequence numbers; sequence allocation remains a server-side transactional responsibility. Currency formatting accepts ISO currency codes and defaults the Ethiopia locale display to ETB; formatting does not supply or invent exchange rates. The address helper preserves Unicode and configured local address components.
 
 This increment provides reusable localization primitives and integrates them into the WP-02 regulatory workbench. It does not yet claim complete English / Amharic translation coverage across every ERP module, full locale-aware calendar integration in every workflow, or statutory rule activation.
+
+
+## 10. Tenant-private statutory source capture
+
+The regulatory source workbench provides a dedicated tenant-private multipart upload at `POST /api/v1/regulatory/source-documents/upload`. The server requires `regulatory.register-instrument`, rate-limits intake, enforces the existing document MIME allow-list and a 100 MiB file limit, assigns `STATUTORY_SOURCE` / `RESTRICTED` metadata, calculates SHA-256 from the uploaded bytes and stores the object through `DocumentIntegrationService` under the tenant namespace.
+
+The workbench receives the private document UUID and server checksum and writes them as read-only instrument/version form values. The client receives no storage path or public object URL. A user-supplied filename extension does not determine the stored object suffix; the suffix is derived from detected MIME type.
+
+An upload records the bytes that were received. It does not confirm that the document is an official primary source, that it is complete/current, or that its effective dates and applicability are legally correct. A separate, qualified source-verification action checks official provenance and metadata. Clause capture, factual applicability, change proposal, independent professional review, compliance approval and statutory activation remain separate controlled records. Payroll and statutory activation flags remain false until their existing evidence gates are met.

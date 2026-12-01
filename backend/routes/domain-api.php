@@ -106,6 +106,7 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context']
     });
 
     Route::prefix('regulatory')->group(function (): void {
+        Route::post('/source-documents/upload', [RegulatorySourceGovernanceController::class, 'uploadSourceDocument'])->middleware('throttle:20,1');
         Route::get('/authorities', [RegulatorySourceGovernanceController::class, 'indexAuthorities']);
         Route::post('/authorities', [RegulatorySourceGovernanceController::class, 'storeAuthority']);
         Route::get('/instruments', [RegulatorySourceGovernanceController::class, 'indexInstruments']);
