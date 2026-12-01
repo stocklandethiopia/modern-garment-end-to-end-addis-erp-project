@@ -177,9 +177,25 @@ class DocumentIntegrationService
         }
 
         try {
+            if (! rewind($stream)) {
+                throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be rewound for checksum verification.']);
+            }
+
             $context = hash_init('sha256');
-            $hashedBytes = hash_update_stream($context, $stream);
-            if ($hashedBytes === false || (int) $hashedBytes !== (int) $document->byte_size) {
+            $hashedBytes = 0;
+            while (! feof($stream)) {
+                $chunk = fread($stream, 8192);
+                if ($chunk === false) {
+                    throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be read completely.']);
+                }
+                if ($chunk === '') {
+                    break;
+                }
+                $hashedBytes += strlen($chunk);
+                hash_update($context, $chunk);
+            }
+
+            if ($hashedBytes !== (int) $document->byte_size) {
                 throw ValidationException::withMessages(['document_id' => 'The stored legal source byte count does not match its registered size.']);
             }
             $actualSha256 = hash_final($context);
