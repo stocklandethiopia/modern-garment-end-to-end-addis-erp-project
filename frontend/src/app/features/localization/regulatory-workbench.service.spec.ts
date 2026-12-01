@@ -29,14 +29,16 @@ describe('RegulatoryWorkbenchService', () => {
     const upload = http.expectOne('/api/v1/regulatory/source-documents/upload');
     expect(upload.request.method).toBe('POST');
     expect(upload.request.body).toBeInstanceOf(FormData);
-    expect((upload.request.body as FormData).get('file')).toBe(file);
+    const uploadedFile = (upload.request.body as FormData).get('file');
+    expect(uploadedFile).toBeInstanceOf(File);
+    expect(uploadedFile).toMatchObject({ name: file.name, type: file.type, size: file.size });
     expect(upload.request.headers.has('Content-Type')).toBe(false);
     upload.flush({ data: {
       id: 'document-1',
       document_code: 'ET-STAT-SOURCE-1',
       original_filename: 'gazette.pdf',
       media_type: 'application/pdf',
-      byte_size: 20,
+      byte_size: file.size,
       sha256: 'a'.repeat(64),
       classification_status: 'PENDING',
       access_classification: 'RESTRICTED',
