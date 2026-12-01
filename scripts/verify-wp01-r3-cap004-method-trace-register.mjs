@@ -195,7 +195,13 @@ if (depthCounts.IDENTIFIER_LEVEL_CANDIDATE !== 55
 
 const executionPlan = fs.readFileSync(executionPlanPath, 'utf8');
 const executionTaskIds = new Set([...executionPlan.matchAll(/PROD-WP[0-9]{2}-[0-9]{3}/g)].map(match => match[0]));
-if (executionTaskIds.size !== 126) fail('expected 126 existing PROD-WP task IDs in the governing execution plan');
+const executionTaskTitles = new Map(
+  [...executionPlan.matchAll(/\\*\\*PROD-WP([0-9]{2})-([0-9]{3}) — (.+?)\\.\\*\\*/g)]
+    .map(match => [`PROD-WP${match[1]}-${match[2]}`, match[3]]),
+);
+if (executionTaskIds.size !== 126 || executionTaskTitles.size !== 126) {
+  fail('expected 126 uniquely identified existing PROD-WP task IDs and titles in the governing execution plan');
+}
 
 const expectedDecompositionHeader = [
   'requirement_id','work_package','bounded_context','requirement_statement','primary_roles',
@@ -245,6 +251,9 @@ for (const values of decompositionRows) {
   if (!executionTaskIds.has(item.primary_execution_task_id)) {
     fail(id + ' primary execution task is absent from the 126-task plan');
   }
+  if (item.primary_task_title !== executionTaskTitles.get(item.primary_execution_task_id)) {
+    fail(id + ' primary execution task title does not match the governing plan');
+  }
   if (!item.accountable_domain_role || !item.accountability_basis || !item.mapping_rationale) {
     fail(id + ' lacks an accountable role or task-mapping rationale');
   }
@@ -281,5 +290,6 @@ console.log('PASS WP-01 CAP-004 method trace register');
 console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.');
 console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
 console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
+console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the owning WP; 18 explicit cross-WP mappings; every support task ID and task title resolves in the 126-task plan.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
