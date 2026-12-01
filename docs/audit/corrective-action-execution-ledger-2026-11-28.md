@@ -3,12 +3,30 @@
 **Record date:** 2 December 2026  
 **Historical record date:** 28 November 2026  
 **Control item:** CAP-001–CAP-037 — sequenced corrective-action execution ledger  
-**Active WP-02 workstream:** CAP-037; PR #60 on `work/wp02-cap037-regulatory-review-workbench-2026-12-01`; latest feature-test and documentation commits are being reverified on their exact combined head.  
-**Active WP-01 workstream:** CAP-004; 128 R3 candidate traces are integrated by PR #47, but requirement-specific implementation and test evidence is still being built.  
+**Active WP-01 workstream:** CAP-004; PR #61 on `work/wp01-cap004-requirement-decomposition-2026-12-02`; 128-row requirement decomposition and NFR qualification catalogue are undergoing exact-SHA verification.  
+**Completed prior increment:** WP-02 CAP-037 integrated by PR #60 at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`; post-merge ERP CI and migration integrity both PASS.  
 **Active WP-16 workstream:** CAP-030; migration integrity guard is integrated; restore/recovery and final main-promotion reconciliation remain in the release train.  
-**Canonical delivery:** `delivery/autonomous-wp-01-16` at `d23534ca77db170d3339f13d9230e01cd10d53e7`. PR #59 is closed/merged.  
+**Canonical delivery:** `delivery/autonomous-wp-01-16` at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`. PR #60 is closed/merged.  
 **Main:** `4828ddcc772bd2e8606c6cae05383b054d1a6457`; PR #1 remains open/draft; the main-only migration application status has not been established from repository evidence.  
 **Master audit:** [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60`.
+## 2 December 2026 — CAP-038 WP-01 128-row requirement decomposition and NFR qualification
+
+**Existing task ownership:** PROD-WP01-002, PROD-WP01-003, PROD-WP01-004, PROD-WP01-005 and PROD-WP01-006; no new task IDs.  
+**Base delivery:** `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`.  
+**Branch / PR:** `work/wp01-cap004-requirement-decomposition-2026-12-02` / [PR #61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61).
+
+- Created the 128-row decomposition file `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv`.
+- Mapped all 128 immutable R3 identifiers to the existing execution plan: 110 primary tasks within their owning WP and 18 explicit cross-WP primary tasks, with supporting dependencies. Task IDs and titles are validated against the 126 existing plan tasks.
+- Updated the R3 disposition register and CAP-004 method-trace register with all 128 primary task IDs and evidence strings. No task/WP/R3/GAR IDs or scope were renamed/added.
+- Captured actor roles, accountable function, trigger, preconditions, workflow/state transition, data entities, outputs, exception/retry/concurrency/recovery path, authorization, downstream consumers and trace gaps for each R3 requirement.
+- Accountable role references use the legacy GAR A-role column only for supported scope/dependency relations. The 120 GAR records remain distinct from the 128 R3 records. PLT-002, PER-001 and DWR-006 have no supported GAR link and use functions assigned from their R3 primary-role lists.
+- Created `docs/requirements/wp01-nfr-engineering-qualification-2026-12-02.md` with measurable internal qualification targets and reference workload for latency, concurrency, availability, RPO/RTO, security, privacy, accessibility, localization, event delivery, agents and installer/recovery. This is not a customer SLA; actual performance claims require measured workloads.
+- Expanded `scripts/verify-wp01-r3-cap004-method-trace-register.mjs` and its test to verify source parity, mapped task ID and title validity, supporting dependencies and the 110/18 classification.
+- Exact-head PR workflows for this branch are being verified; do not promote until ERP CI, combined WP verification and migration static integrity all pass on the latest head.
+- All 128 canonical implementation statuses remain `not_started`; all 128 acceptance statuses remain `NOT_VERIFIED`. This CAP closes decomposition/task-mapping only; source-to-runtime/test/runbook completion and actual workflow implementation remain to be built.
+
+---
+
 
 ## 2 December 2026 — CAP-037 WP-02 regulatory source workbench
 
@@ -367,3 +385,10 @@ The CAP-031 conditional-approval sub-workflow is **verified for integration** on
 - **Acceptance boundary:** REG-001–005 remain NOT_VERIFIED; their canonical source implementation status remains not_started until branch integration and each exact acceptance scenario passes. No source document, legal instrument, rate, threshold or applicability has been declared verified; no statutory rule is active.
 - **Exact-head verification at PR #59 head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`:** ERP CI #46528320478, combined WP-00–WP-16 #46528320497 and migration static integrity #46528320474 all PASS. Backend 176 tests / 2,146 assertions; Angular tests/build PASS; PG18 13 ordered migrations from 000032 through 000045 PASS; restricted-role, 154-table inventory, 150 forced-RLS, and 000045 rollback/reapply PASS. Combined artifact 15430143951; schema catalog artifact 15430148873.
 - **Remaining:** legal-source Angular/review workbench; actual official authority/source-byte inventory; Ethiopia calendar/locale; full tax/employment/pension/customs/FX/privacy/HSE/environment/product legal packs; change monitoring; per-task operational runbooks/restore and independent qualified local review.
+
+
+## 2 December 2026 — CAP-039 source-to-runtime trace correction
+
+The CAP-004 source mapping has been expanded and corrected on `work/wp01-cap004-requirement-decomposition-2026-12-02` / [PR #61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61). The dedicated matrix and decomposition now contain 128 rows / 40 columns; method-trace register contains 128 rows / 36 columns. Added API route, migration/schema, Angular route/component and runtime-disposition columns, and replaced generic prose with source-family-specific file/route/test references or explicit missing-layer findings. The validator compares all source-layer fields across registers, checks all 128 matrix rows against the controlled decomposition and verifies referenced repository paths in the exact checkout.
+
+This is still source traceability, not business implementation acceptance. All 128 implementation states remain `not_started`; all acceptance states remain `NOT_VERIFIED`. No code path is deemed complete merely because a neighbouring service/controller/migration exists. Current findings identify missing dedicated CRM, costing, MRP, HR/learning, maintenance, logistics, performance/HSE, full WMS/OMS, finance subledgers and durable integration/agent runtime pieces. The fixed WP sequence, approved Laravel/Angular/PostgreSQL architecture, task IDs and source scope are unchanged.

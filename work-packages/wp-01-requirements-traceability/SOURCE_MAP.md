@@ -1,6 +1,6 @@
 # WP-01 — requirements and traceability source map
 
-**Disposition:** source-package integrity and package tests are verified; canonical ERP implementation is **not claimed complete**. The R3 package itself states every canonical implementation status as `not_started`.
+**Disposition:** source-package integrity and package tests are verified; CAP-004 has now decomposed all 128 R3 requirements and mapped them to the existing execution plan, while the canonical ERP implementation remains **not complete**. The R3 package itself keeps every canonical implementation status as `not_started`.
 
 ## Collected source/artifacts
 - `work-packages/wp-01-requirements-traceability/README.md`
@@ -120,3 +120,61 @@ PR #39 candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [
 - Canonical integration branch: `delivery/autonomous-wp-01-16`; current audited head at this snapshot: `a8342ce5b1c4fb9bf8f993de4d3da31b2a3ccc1d`.
 - Application source remains in the single canonical `backend/` and `frontend/` trees. This package map owns scope/source/evidence pointers, not a duplicate application implementation.
 - The fixed WP-00→WP-16 order, existing task IDs, R3/GAR identity, architecture and human-only production/legal controls are unchanged.
+
+## CAP-004 requirement decomposition and task mapping — 2 December 2026
+
+**Active branch / PR:** `work/wp01-cap004-requirement-decomposition-2026-12-02` / [PR #61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61).
+**Base delivery:** `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`.
+**New decomposition matrix:** `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv`.
+**Updated source registers:** `docs/requirements/wp01-r3-requirement-dispositions-2026-11-29.csv` and `docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv`.
+**NFR catalogue:** `docs/requirements/wp01-nfr-engineering-qualification-2026-12-02.md`.
+
+### Decomposition result
+
+- All 128 canonical R3 requirements have a primary task mapping to one of the existing 126 PROD-WP task IDs. No new task ID or work package is introduced.
+- 110 primary mappings are owned by the same WP as the R3 record; 18 are explicit cross-WP primary mappings with task-level rationale and supporting dependencies.
+- Every supporting task ID and task title resolves against `docs/work-packages/production-execution-plan-wp00-wp16.md`.
+- The decomposition records primary actor roles, accountable function, trigger, preconditions, workflow/state transitions, data entities, outputs/evidence, exception/retry/concurrency/recovery controls, authorization, cross-WP consumers and source-trace depth.
+- 125 accountability references use the A-role from supported legacy GAR scope/dependency links. The three R3 records without a supported legacy GAR link (PLT-002, PER-001 and DWR-006) use accountable functions assigned from their R3 primary-role list. This does not treat R3 and GAR identities as semantically equivalent.
+- The existing 120-record GAR register remains separate from the 128-record R3 register.
+- Existing implementation states remain `not_started`; all 128 acceptance states remain `NOT_VERIFIED`. The matrix is trace/decomposition evidence, not a claim that application workflows are implemented.
+
+### Validator
+
+`scripts/verify-wp01-r3-cap004-method-trace-register.mjs` now checks immutable source-field parity, all 128 IDs, method-trace depth, all 126 plan task IDs/titles, the primary/supporting dependency references, task mapping parity across registers and the 110/18 ownership classification. `tests/wp01-r3-cap004-method-trace-register.test.mjs` asserts these counts in the mandatory combined WP workflow.
+
+### Remaining WP-01 build
+
+Complete PROD-WP01-004 source-to-runtime mappings at method/route/schema/RLS/UI/event/worker/test/runbook level; finish the domain scenario/exception catalogue under PROD-WP01-005; verify each requirement on exact SHAs under PROD-WP01-006. Implement actual runtime gaps in the owning WP sequence. Five MNT requirements remain explicit source gaps and are not silently marked implemented.
+
+---
+
+
+## CAP-004 source-to-runtime mapping — 2 December 2026
+
+**Canonical matrix:** `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv` (a distinct 128-row, 18-column implementation-path projection). The same source-to-runtime fields are mirrored into the CAP-004 method-trace and requirement-decomposition registers.
+
+The trace records controller files and candidate method groups, route definitions, migration files, Angular routes/components/services, existing backend and frontend tests, event/worker paths, operator-runbook disposition and a per-family gap description. A found controller, route, migration, UI component or generic test is candidate source evidence only; it does not prove that the individual R3 acceptance scenario passes.
+
+The trace explicitly identifies no dedicated runtime source for MNT-001–005, learning/training, people-performance, full CRM and MRP workflows. Other partial areas include full costing, specialist departmental MES, quality and warehouse workbenches, logistics/carrier/returns, finance subledgers, HR/payroll UI and durable outbox/agent/provider workers. Missing UI, worker and operator-runbook layers are recorded as `NOT_FOUND`, not inferred from adjacent APIs.
+
+Canonical operator runbooks by WP/domain were not found in the current docs tree. Legacy source-intake operating material is reference input, not a substitute for canonical runtime operator instructions.
+
+All 128 canonical R3 implementation states remain `not_started`, and all 128 acceptance states remain `NOT_VERIFIED`. CAP-004 decomposition/source mapping is a trace-control increment; actual business workflow implementation and exact requirement tests remain to be built.
+
+
+## CAP-004 requirement-to-runtime matrix — corrected 2 December 2026
+
+**Artifacts**
+- `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv` — 128 R3 rows, 18 columns, projected for implementers to work requirement-by-requirement across backend, API, schema/RLS, UI, worker, tests and runbooks.
+- `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv` — the full 128-row, 40-column decomposition and ownership record.
+- `docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv` — 128 R3 rows, 36 columns.
+- Validator and regression: `scripts/verify-wp01-r3-cap004-method-trace-register.mjs`, `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
+
+The trace fields separately identify controller/service source, API route file/family, migration/schema source, Angular route/component, event/worker status, supporting test files, canonical operator-runbook status and runtime disposition. Candidate foundations are explicitly distinguished from dedicated implementations; missing source is stated as `NOT_FOUND`/no dedicated source. The validator compares method-trace/decomposition fields, requires the separate 128-row matrix to match the controlled 40-column schema and checks referenced source paths against the exact checkout.
+
+**Important status boundary:** these are requirement-level source/file and route-family candidates, not proof that every R3 method or acceptance scenario has passed. Every requirement remains `canonical_implementation_status=not_started` and `acceptance_status=NOT_VERIFIED`. Do not count a related module as equivalent: for example, supplier onboarding is not full CRM; tenant membership is not HR employee lifecycle; a finished-goods receipt/reservation is not full WMS; a generic operation event is not departmental MES.
+
+Confirmed major missing/partial layers include customer-neutral CRM, costing engine, full distribution network, workflow engine/KPI catalogue, connector/provider registry and durable outbox dispatcher, MRP, HR employee lifecycle, learning/certification, HSE/performance lifecycle, transportation/returns, dedicated maintenance, full WMS/OMS, finance subledgers, time/attendance/payroll workbench, full PLM CAD/3D, and WP-specific operator runbooks. The rows identify what to build rather than treating intake/sample artifacts as application source.
+
+No duplicated runtime has been added under `work-packages/`; canonical executable code remains under `backend/`, `frontend/`, migrations, tests and CI.
