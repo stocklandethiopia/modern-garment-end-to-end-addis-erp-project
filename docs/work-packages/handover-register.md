@@ -453,19 +453,19 @@ Keep PR #1 draft and unmerged until the conflicting test and migration-history s
 
 ## 2 December 2026 — WP-02 handover after CAP-037 and Ethiopia locale/calendar integration
 
-**Canonical delivery:** \`delivery/autonomous-wp-01-16\`.  
-**Current base at handover:** \`ab3955db0957a183b28f9f25975812c5608ea391\` (CAP-037 PR #60 and locale/calendar PR #62 merged).  
+**Canonical delivery:** `delivery/autonomous-wp-01-16`.  
+**Current base at handover:** `ab3955db0957a183b28f9f25975812c5608ea391` (CAP-037 PR #60 and locale/calendar PR #62 merged).  
 **Sequence:** WP-02 remains the active package; do not skip to WP-03/04 until the remaining WP-02 task work has been reconciled and handed over.
 
 ### Verified integrated increments
 
-- CAP-037 PR #60 — regulatory source governance workbench route/UI/API integration; exact head \`91b96738cd789db8d708897c2626cdeb0cbe2273\`.
-- Existing PROD-WP02-004 / CAP-006/CAP-007 — Ethiopia locale/calendar runtime PR #62; source head \`2da6ffa98263bf700259465eafee3179b52c6b96\`; merge commit \`ab3955db0957a183b28f9f25975812c5608ea391\`; ERP CI #46755981511, migration integrity #46755981533 and combined WP verification #46755981488 passed on the exact source head.
+- CAP-037 PR #60 — regulatory source governance workbench route/UI/API integration; exact head `91b96738cd789db8d708897c2626cdeb0cbe2273`.
+- Existing PROD-WP02-004 / CAP-006/CAP-007 — Ethiopia locale/calendar runtime PR #62; source head `2da6ffa98263bf700259465eafee3179b52c6b96`; merge commit `ab3955db0957a183b28f9f25975812c5608ea391`; ERP CI #46755981511, migration integrity #46755981533 and combined WP verification #46755981488 passed on the exact source head.
 
 ### Next in-sequence work branch
 
 - Existing task ownership: PROD-WP02-001 / PROD-WP02-002 / PROD-WP02-008; existing CAP-006/CAP-007 only.
-- Work branch: \`work/wp02-regulatory-source-private-upload-2026-12-02\`.
+- Work branch: `work/wp02-regulatory-source-private-upload-2026-12-02`.
 - Scope: complete source-byte upload in regulatory UI via existing private document storage, fill immutable document UUID/server SHA, extend private-storage tests, retain registry role/capability and source-verification boundaries.
 - Required exact-head checks: ERP CI (Angular, Laravel/PostgreSQL tenant security), migration static integrity, combined WP-00–WP-16. Merge only after they pass at the final PR head.
 - No legal rates/source decisions are fabricated. Source upload is not official source verification or legal review. Payroll/statutory activation flags remain false.

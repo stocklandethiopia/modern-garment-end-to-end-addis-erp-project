@@ -124,6 +124,36 @@ describe('RegulatoryWorkbenchComponent', () => {
     expect(fixture.componentInstance.errorMessage()).toContain('Upload the authoritative source file');
   });
 
+  it('does not append a source version unless its bytes were uploaded in this selected form session', () => {
+    fixture.detectChanges();
+    fixture.componentInstance.selectedInstrument.set({
+      id: 'instrument-1',
+      authority_id: 'authority-1',
+      authority_code: 'ET-AUTHORITY',
+      authority_name: 'Verified Authority Record',
+      instrument_code: 'ET-LAW',
+      instrument_type: 'PROCLAMATION',
+      instrument_number: '1',
+      title: 'Test statute',
+      jurisdiction_code: 'ET',
+      status: 'ACTIVE',
+      published_on: null,
+    });
+    fixture.componentInstance.versionForm.patchValue({
+      source_document_reference: 'arbitrary-document-id',
+      source_sha256: 'a'.repeat(64),
+      source_observed_at: '2026-12-02T12:00',
+      effective_from: '2026-12-02',
+      version_note: 'A sufficiently detailed source version note.',
+      reason: 'Ensure source versions cannot bypass private upload intake.',
+    });
+
+    fixture.componentInstance.addVersion();
+
+    expect(api.addInstrumentVersion).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.errorMessage()).toContain('Upload the new source-version bytes');
+  });
+
   it('loads and displays active-tenant authorities and the complete workbench navigation', () => {
     fixture.detectChanges();
 

@@ -103,7 +103,7 @@ This increment provides reusable localization primitives and integrates them int
 
 ## 10. Tenant-private statutory source capture
 
-The regulatory source workbench provides a dedicated tenant-private multipart upload at \`POST /api/v1/regulatory/source-documents/upload\`. The server requires \`regulatory.register-instrument\`, rate-limits intake, enforces the existing document MIME allow-list and a 100 MiB file limit, assigns \`STATUTORY_SOURCE\` / \`RESTRICTED\` metadata, calculates SHA-256 from the uploaded bytes and stores the object through \`DocumentIntegrationService\` under the tenant namespace.
+The regulatory source workbench provides a dedicated tenant-private multipart upload at `POST /api/v1/regulatory/source-documents/upload`. The server requires `regulatory.register-instrument`, rate-limits intake, enforces the existing document MIME allow-list and a 100 MiB file limit, assigns `STATUTORY_SOURCE` / `RESTRICTED` metadata, calculates SHA-256 from the uploaded bytes and stores the object through `DocumentIntegrationService` under the tenant namespace.
 
 The workbench receives the private document UUID and server checksum and writes them as read-only instrument/version form values. The client receives no storage path or public object URL. A user-supplied filename extension does not determine the stored object suffix; the suffix is derived from detected MIME type.
 

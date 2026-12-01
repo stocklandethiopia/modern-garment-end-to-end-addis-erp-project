@@ -124,6 +124,12 @@ export class RegulatoryWorkbenchComponent {
       const tenantId = this.session.activeTenant()?.id;
       const seq = ++this.sequence;
       if (!tenantId) { this.clearState(); return; }
+      this.instrumentSourceUpload.set(null);
+      this.versionSourceUpload.set(null);
+      this.instrumentSourceUploading.set(false);
+      this.versionSourceUploading.set(false);
+      this.instrumentForm.patchValue({source_document_reference: '', source_sha256: ''});
+      this.versionForm.patchValue({source_document_reference: '', source_sha256: ''});
       this.loadAll(seq);
     });
   }
@@ -220,6 +226,9 @@ export class RegulatoryWorkbenchComponent {
       return;
     }
 
+    const tenantId = this.session.activeTenant()?.id;
+    if (!tenantId) { input.value = ''; return; }
+
     const isInstrument = target === 'instrument';
     const progress = isInstrument ? this.instrumentSourceUploading : this.versionSourceUploading;
     const sourceState = isInstrument ? this.instrumentSourceUpload : this.versionSourceUpload;
@@ -233,6 +242,11 @@ export class RegulatoryWorkbenchComponent {
 
     this.api.uploadStatutorySource(file).subscribe({
       next: (response) => {
+        if (this.session.activeTenant()?.id !== tenantId) {
+          progress.set(false);
+          sourceState.set(null);
+          return;
+        }
         form.patchValue({
           source_document_reference: response.data.id,
           source_sha256: response.data.sha256,
@@ -244,6 +258,7 @@ export class RegulatoryWorkbenchComponent {
       },
       error: (error) => {
         progress.set(false);
+        if (this.session.activeTenant()?.id !== tenantId) return;
         this.errorMessage.set(error.status === 403
           ? 'The server denied source upload because the actor lacks the regulatory registration capability.'
           : error.error?.message ?? 'The private source upload failed. No source version has been registered.');
@@ -285,10 +300,13 @@ export class RegulatoryWorkbenchComponent {
   }
 
   selectInstrument(i:RegulatoryInstrument):void{
+    this.versionSourceUpload.set(null);
+    this.versionSourceUploading.set(false);
+    this.versionForm.patchValue({source_document_reference:'',source_sha256:''});
     this.selectedInstrument.set(i);this.selectedVersion.set(null);this.clauses.set([]);
     this.api.listInstrumentVersions(i.id).subscribe({next:r=>this.versions.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Versions could not be loaded.')});
   }
-  closeInstrument():void{this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
+  closeInstrument():void{this.versionSourceUpload.set(null);this.versionSourceUploading.set(false);this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
   selectVersion(v:RegulatoryInstrumentVersion):void{
     this.selectedVersion.set(v);this.api.listClauses(v.id).subscribe({next:r=>this.clauses.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Clauses could not be loaded.')});
     this.applicabilityForm.patchValue({instrument_version_id:v.id});this.proposalForm.patchValue({instrument_version_id:v.id});

@@ -527,9 +527,9 @@ This map records canonical source ownership, not complete WP-02 acceptance. Modu
 
 | Concern | Canonical source | Boundary |
 |---|---|---|
-| Registry-protected source upload | \`backend/app/Http/Controllers/Localization/RegulatorySourceGovernanceController.php\`; \`backend/routes/domain-api.php\` | \`POST /api/v1/regulatory/source-documents/upload\`, \`regulatory.register-instrument\`, rate-limited, max 100 MiB. |
-| Private object and hash | \`backend/app/Services/Integration/DocumentIntegrationService.php\` | Existing configured private document disk, tenant-namespaced random object key, MIME-derived object suffix, SHA-256 computed from bytes, metadata transaction and compensation on failure. |
-| Registry upload UI/API | \`frontend/src/app/features/localization/regulatory-workbench.service.ts\`; \`regulatory-workbench.component.*\` | Multipart upload, return server-created document UUID and SHA-256 to read-only instrument/version fields. No object path or public URL. |
-| Source provenance control | \`RegulatorySourceGovernanceService\`; \`RegulatorySourceGovernanceWorkflowTest.php\` | Byte upload is distinct from official-source verification, clause capture, applicability, independent professional review, compliance approval and activation. |
+| Registry-protected source upload | `backend/app/Http/Controllers/Localization/RegulatorySourceGovernanceController.php`; `backend/routes/domain-api.php` | `POST /api/v1/regulatory/source-documents/upload`, `regulatory.register-instrument`, rate-limited, max 100 MiB. |
+| Private object and hash | `backend/app/Services/Integration/DocumentIntegrationService.php` | Existing configured private document disk, tenant-namespaced random object key, MIME-derived object suffix, SHA-256 computed from bytes, metadata transaction and compensation on failure. |
+| Registry upload UI/API | `frontend/src/app/features/localization/regulatory-workbench.service.ts`; `regulatory-workbench.component.*` | Multipart upload, return server-created document UUID and SHA-256 to read-only instrument/version fields. No object path or public URL. |
+| Source provenance control | `RegulatorySourceGovernanceService`; `RegulatorySourceGovernanceWorkflowTest.php` | Byte upload is distinct from official-source verification, clause capture, applicability, independent professional review, compliance approval and activation. |
 
 The source-capture increment maps to existing PROD-WP02-001/-002 and CAP-006/CAP-007. It does not create a new task/CAP record, activate statutory values, or complete the full WP-02 package.
