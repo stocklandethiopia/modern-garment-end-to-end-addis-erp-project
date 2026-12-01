@@ -1,19 +1,27 @@
 # Delivery Handover Register — WP-00 to WP-16
 
-## Current active engineering checkpoint — 2 December 2026 (WP-02 / CAP-037)
+## Current active engineering checkpoint — 2 December 2026 (WP-01 / CAP-004)
 
-**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `d23534ca77db170d3339f13d9230e01cd10d53e7`.  
-**Active branch:** `work/wp02-cap037-regulatory-review-workbench-2026-12-01`.  
-**Active PR:** [#60 — Regulatory Source Workbench](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/60).  
-**Engineering policy:** delegated engineering completion; no separate Product Owner acceptance form, signature, routine notification response or package sign-off. Exact-SHA GitHub checks and the approved task definition of done determine engineering completion.
+**Canonical delivery:** `delivery/autonomous-wp-01-16` at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`.  
+**Active branch:** `work/wp01-cap004-requirement-decomposition-2026-12-02`.  
+**Active PR:** [#61 — Decompose all 128 R3 requirements](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61).  
+**Engineering policy:** fully delegated engineering decisions and verified GitHub integration; no separate Product Owner acceptance form/signature/meeting/routine acknowledgement. Exact-SHA CI and existing task definitions govern engineering completion.
 
-- CAP-036 backend governance was merged by PR #59 at delivery SHA `d23534ca77db170d3339f13d9230e01cd10d53e7`; its ERP CI, combined WP verification and migration static integrity passed on the merge candidate.
-- CAP-037 adds the Angular regulatory source workbench route, navigation, typed API service, complete HTML template and component styling. The earlier missing template and unsupported type-property display errors were fixed.
-- Exact SHA `8475c3b3e3f7d392c0d2eeabc5978f144f7629e2` passed ERP CI #46543307620, combined WP verification #46543307516 and migration static integrity #46543308841. Angular production build/tests, Laravel/PostgreSQL/RLS, migrations, WP-00/WP-01 source checks and combined artifact assembly passed.
-- Added component behavior test `frontend/src/app/features/localization/regulatory-workbench.component.spec.ts` at commit `ca5876e4819ecf45aebdf2fd650d2ff6b1f2a36a` and service contract test `frontend/src/app/features/localization/regulatory-workbench.service.spec.ts` at commit `883a0b7b8140786131419ecdea95b24c2c1a9ef8`. These changes require fresh exact-head CI before merge.
-- Current feature work is an engineering increment within existing `PROD-WP02-001/002/003/008`; it does not mark the entire eight-task WP-02 package complete. Continue building source-to-rule workflows, Ethiopian locale/calendar, complete domain rule consumers, and remaining tests using the legal evidence already present in the project baseline.
-- No source material is to be requested again from the Product Owner for project acceptance. Any actual future statutory action remains governed by its in-product source, authority, applicability and transaction controls.
+- CAP-037 / WP-02 Regulatory Source Workbench was merged by PR #60 at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`. Post-merge ERP CI [#46752571688](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46752571688) and migration static integrity [#46752571561](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46752571561) both PASS.
+- CAP-004 now has a 128-row R3 requirement decomposition matrix and primary task mappings across the existing 126 task plan. 110 mappings are within the owning WP and 18 are explicit cross-WP assignments with supporting task dependencies. No R3 or PROD-WP identity was renamed or added.
+- Legacy GAR accountable-role references are used only for supported scope/dependency links; the 120-record GAR register remains distinct from the 128-record R3 register. PLT-002, PER-001 and DWR-006 have no supported legacy GAR predecessor and have accountable functions assigned from their R3 primary roles.
+- New NFR engineering qualification catalogue defines measurable performance, load, concurrency, integrity, availability, recovery, security, privacy, accessibility, localization, integration, queue, storage, agent and deployment tests. It is an internal qualification profile, not an advertised SLA.
+- The expanded WP-01 validator checks source-field parity, all 128 mappings, task titles, supporting dependency IDs and the 110/18 mapping split. It is in PR #61's exact-SHA workflows.
+- Existing R3 canonical implementation statuses remain `not_started`; all 128 acceptance states remain `NOT_VERIFIED`. CAP-004 still needs the method/route/schema/RLS/UI/event/worker/test/runbook trace, complete exception scenarios and actual code implementation for uncovered capability.
+- The submitted/accepted legal evidence remains the project baseline; no repeat submission or owner acceptance procedure is requested. In-product statutory/security controls remain intact.
 
+---
+
+## Historical engineering checkpoint — WP-02 / CAP-037 (2 December 2026)
+
+CAP-037's regulatory source workbench source paths, tests and post-merge evidence are recorded in the WP-02 SOURCE_MAP below. It is integrated at the current delivery head above.
+
+---
 ---
 
 ## Current active engineering checkpoint — 1 December 2026 (WP-02 / CAP-036)
