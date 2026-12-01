@@ -17,6 +17,7 @@ import { SampleFitComponent } from './features/product-development/sample-fit.co
 import { ManufacturingRoutesComponent } from './features/manufacturing/manufacturing-routes.component';
 import { PlatformOperatorsComponent } from './features/platform/platform-operators.component';
 import { PlatformTenantsComponent } from './features/platform/platform-tenants.component';
+import { RegulatoryWorkbenchComponent } from './features/localization/regulatory-workbench.component';
 
 export const routes: Routes = [
   { path: '', component: OverviewComponent, title: 'Overview · Modern Garment ERP' },
@@ -26,6 +27,7 @@ export const routes: Routes = [
   { path: 'enterprise/organization-structure', component: OrganizationStructureComponent, title: 'Organization structure · Modern Garment ERP' },
   { path: 'platform/tenants', component: PlatformTenantsComponent, title: 'Platform tenant register · Modern Garment ERP' },
   { path: 'platform/operators', component: PlatformOperatorsComponent, title: 'Platform operators · Modern Garment ERP' },
+  { path: 'localization/regulatory-sources', component: RegulatoryWorkbenchComponent, title: 'Regulatory source governance · Modern Garment ERP' },
   { path: 'product/initiatives', component: InitiativesComponent, title: 'Initiatives · Modern Garment ERP' },
   { path: 'product/market-insights', component: MarketInsightsComponent, title: 'Market insights · Modern Garment ERP' },
   { path: 'product/merchandising-dashboard', component: MerchandisingDashboardComponent, title: 'Merchandising dashboard · Modern Garment ERP' },

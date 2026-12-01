@@ -7,7 +7,7 @@ export const REGISTER_PATH = 'docs/governance/decision-assumption-risk-exception
 export const DELIVERY_BASELINE = '0a12c85cbfdc6a18c1bf1b67bf0e543e513b4374';
 
 export const SOURCE_PINS = [
-  ['docs/agent/project-governance-agreement.md', 'b91b7ef666602551f96f1311a1136c0c269953b4'],
+  ['docs/agent/project-governance-agreement.md', '2b68433ae5053b819d7378a5307246408cde19c0'],
   ['docs/work-packages/production-execution-plan-wp00-wp16.md', 'e71153d6f62c38acd1f75b88f2e93352dd95feae'],
   ['docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md', '08748db10236f225f068deacdbabe7c8e9fd4237'],
   ['docs/architecture/platform-standard.md', 'b1e4b49d97fbc48c4053d369314d5dca8e981a0a'],

@@ -280,7 +280,7 @@ frontend/src/app/
 │   │   ├── range-planning.component.css
 │   │   ├── range-planning.service.ts
 │   │   └── range-planning.service.spec.ts
-│   └── product-development/
+│   ├── product-development/
 │       ├── product-development.component.ts
 │       ├── product-development.component.html
 │       ├── product-development.component.css
@@ -291,7 +291,14 @@ frontend/src/app/
 │       ├── technical-product-development.component.css
 │       ├── sample-fit.component.ts
 │       ├── sample-fit.component.html
-│       └── sample-fit.component.css
+│       ├── sample-fit.component.css
+│   └── localization/
+│       ├── regulatory-workbench.component.ts
+│       ├── regulatory-workbench.component.html
+│       ├── regulatory-workbench.component.css
+│       ├── regulatory-workbench.component.spec.ts
+│       ├── regulatory-workbench.service.ts
+│       └── regulatory-workbench.service.spec.ts
 └── pages/
     └── overview/
         ├── overview.component.ts

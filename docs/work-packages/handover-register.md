@@ -1,5 +1,21 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+## Current active engineering checkpoint — 2 December 2026 (WP-02 / CAP-037)
+
+**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `d23534ca77db170d3339f13d9230e01cd10d53e7`.  
+**Active branch:** `work/wp02-cap037-regulatory-review-workbench-2026-12-01`.  
+**Active PR:** [#60 — Regulatory Source Workbench](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/60).  
+**Engineering policy:** delegated engineering completion; no separate Product Owner acceptance form, signature, routine notification response or package sign-off. Exact-SHA GitHub checks and the approved task definition of done determine engineering completion.
+
+- CAP-036 backend governance was merged by PR #59 at delivery SHA `d23534ca77db170d3339f13d9230e01cd10d53e7`; its ERP CI, combined WP verification and migration static integrity passed on the merge candidate.
+- CAP-037 adds the Angular regulatory source workbench route, navigation, typed API service, complete HTML template and component styling. The earlier missing template and unsupported type-property display errors were fixed.
+- Exact SHA `8475c3b3e3f7d392c0d2eeabc5978f144f7629e2` passed ERP CI #46543307620, combined WP verification #46543307516 and migration static integrity #46543308841. Angular production build/tests, Laravel/PostgreSQL/RLS, migrations, WP-00/WP-01 source checks and combined artifact assembly passed.
+- Added component behavior test `frontend/src/app/features/localization/regulatory-workbench.component.spec.ts` at commit `ca5876e4819ecf45aebdf2fd650d2ff6b1f2a36a` and service contract test `frontend/src/app/features/localization/regulatory-workbench.service.spec.ts` at commit `883a0b7b8140786131419ecdea95b24c2c1a9ef8`. These changes require fresh exact-head CI before merge.
+- Current feature work is an engineering increment within existing `PROD-WP02-001/002/003/008`; it does not mark the entire eight-task WP-02 package complete. Continue building source-to-rule workflows, Ethiopian locale/calendar, complete domain rule consumers, and remaining tests using the legal evidence already present in the project baseline.
+- No source material is to be requested again from the Product Owner for project acceptance. Any actual future statutory action remains governed by its in-product source, authority, applicability and transaction controls.
+
+---
+
 ## Current active engineering checkpoint — 1 December 2026 (WP-02 / CAP-036)
 
 **Canonical delivery base:** `delivery/autonomous-wp-01-16` at `5dca0c86885bef33c8dd6348daee0dbf816026a0`.  
