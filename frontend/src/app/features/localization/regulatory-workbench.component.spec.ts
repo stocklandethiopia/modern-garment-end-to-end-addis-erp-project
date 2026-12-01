@@ -1,0 +1,140 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { of, throwError } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { RegulatoryWorkbenchService } from './regulatory-workbench.service';
+import { RegulatoryWorkbenchComponent } from './regulatory-workbench.component';
+
+function page<T>(data: T[]) {
+  return { data, current_page: 1, last_page: 1, total: data.length };
+}
+
+const authority = {
+  id: 'authority-1',
+  authority_code: 'ET-AUTHORITY',
+  authority_name: 'Verified Authority Record',
+  authority_level: 'FEDERAL',
+  jurisdiction_code: 'ET',
+  official_domains: ['verified.gov.et'],
+  status: 'ACTIVE',
+};
+
+describe('RegulatoryWorkbenchComponent', () => {
+  let fixture: ComponentFixture<RegulatoryWorkbenchComponent>;
+  let tenantState: ReturnType<typeof signal>;
+  let api: {
+    listAuthorities: ReturnType<typeof vi.fn>;
+    listInstruments: ReturnType<typeof vi.fn>;
+    listApplicabilityProfiles: ReturnType<typeof vi.fn>;
+    listChangeProposals: ReturnType<typeof vi.fn>;
+    listObligations: ReturnType<typeof vi.fn>;
+    createAuthority: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    tenantState = signal({
+      id: 'tenant-1',
+      code: 'TEST-ET',
+      name: 'Regulatory Test Tenant',
+      locale: 'en',
+      timezone: 'Africa/Addis_Ababa',
+      membership_role: 'OWNER',
+    });
+    api = {
+      listAuthorities: vi.fn(() => of(page([authority]))),
+      listInstruments: vi.fn(() => of(page([]))),
+      listApplicabilityProfiles: vi.fn(() => of(page([]))),
+      listChangeProposals: vi.fn(() => of(page([]))),
+      listObligations: vi.fn(() => of(page([]))),
+      createAuthority: vi.fn(() => of({ data: authority })),
+    };
+
+    TestBed.configureTestingModule({
+      imports: [RegulatoryWorkbenchComponent],
+      providers: [
+        { provide: AuthSessionService, useValue: { activeTenant: tenantState.asReadonly() } },
+        { provide: RegulatoryWorkbenchService, useValue: api },
+      ],
+    });
+    fixture = TestBed.createComponent(RegulatoryWorkbenchComponent);
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+  });
+
+  it('loads and displays active-tenant authorities and the complete workbench navigation', () => {
+    fixture.detectChanges();
+
+    expect(api.listAuthorities).toHaveBeenCalledOnce();
+    expect(api.listInstruments).toHaveBeenCalledOnce();
+    expect(api.listApplicabilityProfiles).toHaveBeenCalledOnce();
+    expect(api.listChangeProposals).toHaveBeenCalledOnce();
+    expect(api.listObligations).toHaveBeenCalledOnce();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Regulatory source governance');
+    expect(text).toContain('Verified Authority Record');
+    expect(text).toContain('Authorities');
+    expect(text).toContain('Instruments');
+    expect(text).toContain('Applicability');
+    expect(text).toContain('Rule proposals');
+    expect(text).toContain('Obligations');
+    expect(text).toContain('does not activate a statutory rule');
+  });
+
+  it('records an authority with normalized official domains and reloads the tenant register', () => {
+    api.listAuthorities
+      .mockReturnValueOnce(of(page([authority])))
+      .mockReturnValueOnce(of(page([authority, {
+        ...authority,
+        id: 'authority-2',
+        authority_code: 'ET-SECOND',
+        authority_name: 'Second Authority',
+        official_domains: ['second.gov.et'],
+      }])));
+
+    fixture.detectChanges();
+    fixture.componentInstance.authorityForm.patchValue({
+      authority_code: 'ET-SECOND',
+      authority_name: 'Second Authority',
+      authority_level: 'FEDERAL',
+      jurisdiction_code: 'ET',
+      official_website_url: 'https://second.gov.et',
+      official_domains_text: ' SECOND.GOV.ET, second.gov.et ',
+      sector_codes_text: 'TAX, CUSTOMS',
+      source_hierarchy_level: 1,
+      reason: 'Register the confirmed authority for tenant regulatory source management.',
+    });
+
+    fixture.componentInstance.createAuthority();
+
+    expect(api.createAuthority).toHaveBeenCalledWith(expect.objectContaining({
+      authority_code: 'ET-SECOND',
+      authority_name: 'Second Authority',
+      official_domains: ['second.gov.et', 'second.gov.et'],
+      sector_codes: ['TAX', 'CUSTOMS'],
+      jurisdiction_code: 'ET',
+    }));
+    expect(fixture.componentInstance.authorities()).toHaveLength(2);
+    expect(fixture.nativeElement.textContent).toContain('Second Authority');
+  });
+
+  it('does not render another tenant registry when there is no active tenant', () => {
+    tenantState.set(null);
+    fixture.detectChanges();
+
+    expect(api.listAuthorities).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.authorities()).toEqual([]);
+  });
+
+  it('surfaces denied registry access instead of bypassing tenant capabilities', () => {
+    api.listAuthorities.mockReturnValue(throwError(() => ({ status: 403 })));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.errorMessage()).toContain('tenant role');
+    expect(fixture.nativeElement.textContent).toContain('tenant role');
+  });
+});
