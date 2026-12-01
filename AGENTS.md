@@ -12,7 +12,7 @@ Before doing any work in this repository, read:
 - Work only on the Modern Garment End-to-End Addis ERP goal described in the governance agreement.
 - Treat the governance agreement and approved product documents as scope boundaries.
 - Do not add, remove, narrow, broaden, substitute, reorder or reinterpret product requirements without explicit Product Owner approval.
-- If a requirement conflicts, a law is unclear, or a proposed change is outside the baseline: do not alter the baseline; isolate the affected decision, document evidence/options/impact, continue independent work and flag any genuine human-only sign-off.
+- If a requirement conflicts, a law is unclear, or a proposed change is outside the baseline: do not alter the baseline; isolate the affected decision, document evidence/options/impact, and continue independent work. Do not create a Product Owner sign-off or formal project-acceptance step for engineering. Escalate only a specific external/legal/operational action that actually requires an authorized actor.
 - Do not interpret silence, investigation requests or tool recommendations as approval.
 - Do not resume from an old chat summary alone. Fetch current GitHub head and reconcile it with the Notion project goal and latest accepted handover.
 - Work in numbered work packages in the fixed WP-00 to WP-16 order. The Product Owner accepted WP-00 and explicitly delegated autonomous execution and routine package approval for WP-01 through WP-16; complete, evidence, self-review and hand over each package, then continue without routine owner pauses.
@@ -22,12 +22,12 @@ Before doing any work in this repository, read:
 - Agents use verified server identity, tenant/resource scope, registered typed capabilities and normal Laravel domain commands. No arbitrary SQL, shell, generic HTTP, pasted shortcode/snippet execution, secret access, RLS bypass or unapproved cross-tenant access.
 - Internal coding agents follow the same repository rules as contributors: dedicated work branch, PR, exact-SHA checks and review; no direct writes to main/delivery and no production credentials/data.
 - Every workflow must reflect actual apparel practice and contain SOPs, actors, controls, exceptions, quality, audit, decisions and measurable benefit—not just CRUD/data entry.
-- Use official Ethiopian authority sources for legal matters. Do not guess rates, thresholds, legal interpretations or effective dates. Keep unverified items blocked pending qualified local approval.
+- Use the submitted and accepted Ethiopian legal/regulatory evidence package already recorded in the repository as the project source baseline; do not request another owner submission, form or project-level acceptance. Map source documents to exact rules, clauses, hashes, applicability and effective dates during implementation. Do not guess missing legal facts. Preserve only the specific legal/professional controls required for an actual statutory rule or live transaction.
 - Keep manufacturing, store, wholesale, reseller, creator and supplier payment relationships correctly classified. Do not collapse all payments into payroll.
 - Preserve separate fabric, trim, bundle, WIP, finished-goods and carton movement/audit chains.
 - Never claim a build, test, legal review, release, Codespace transfer or deployment that was not actually performed and verified.
 - No unrelated side projects, technologies, repositories, external services or workspaces. Research only to serve the approved ERP goal.
-- Do not perform live statutory activation, actual payroll/financial execution, destructive production-data changes, secret disclosure or high-impact production deployment without the appropriate accountable human authorization. These gates do not block safe design, code, tests, documentation, local builds or non-production verification.
+- Do not perform an actual live statutory activation, real payroll/financial execution, destructive production-data change, secret disclosure or high-impact production operation outside the ERP's approved authority and security controls. These operational controls do not create a Product Owner acceptance gate for code, migrations, tests, integration merges or GitHub technical releases. Continue all safe engineering and non-production verification.
 
 ## Current checkpoint and advancement gate
 
@@ -42,8 +42,8 @@ Before doing any work in this repository, read:
 - Use a dedicated `work/wpNN-...` branch created from the current `delivery/autonomous-wp-01-16` head for the active work package. The active WP/CAP and current working branch are recorded in `docs/work-packages/handover-register.md`; never assume a branch from an older handover is still current.
 - Commit and push working edits only to the dedicated work branch. Do not create working commits directly on `delivery/autonomous-wp-01-16` or `main`.
 - Open the integration PR to `delivery/autonomous-wp-01-16` only after the change has a numbered scope, updated path map/task record, exact-head tests and security review appropriate to the change.
-- The 26 November standing owner amendment authorizes verified integration merges without another routine owner acceptance form or notification response. This does not waive technical gates, complete WP definitions of done, legal/professional review or production deployment approval.
-- Keep `delivery/autonomous-wp-01-16` as the canonical integration/release-candidate branch. Keep `main` unchanged until final WP-16 production promotion is justified by the exact release evidence and accountable approval.
+- The standing delegation authorizes ChatGPT to make in-scope engineering decisions and merge verified increments without a Product Owner acceptance form, signature, meeting, notification acknowledgement or routine confirmation. Completion is determined by the approved task definition of done and exact-SHA GitHub engineering gates. This does not disable legal controls inside actual statutory workflows or controls on live high-impact operations.
+- Keep `delivery/autonomous-wp-01-16` as the canonical integration/release-candidate branch. Promote verified work without routine owner approval. Promote to `main` and create the canonical GitHub release when all applicable WP-16 exact-SHA technical, security, installer, recovery and release-manifest gates pass; do not add a separate Product Owner sign-off step. Actual production deployment credentials or external operational authorization remain separate from the GitHub engineering release.
 - Keep lockfiles, migration history, source-package manifests/checksums and runtime `.gitignore` markers. Never commit `.env`, credentials, classic tokens, local data, `vendor/`, `node_modules/`, `dist/`, coverage, caches or temporary bundles.
 - Remove only files/workflows proven obsolete by trigger/consumer inspection. Preserve accepted evidence, checksummed source inputs and historical branches until their disposition has been verified and recorded.
 - Keep `docs/architecture/application-folder-code-map.md` current whenever application files are added, moved or removed. Exact paths, route registration and tests must be updated in the same branch.
@@ -72,5 +72,5 @@ For each work package report:
 - Exact tests/commands and PASS/FAIL/NOT RUN/BLOCKED status.
 - Official sources/legal approvals where relevant.
 - Known gaps and risks.
-- Acceptance evidence.
+- Engineering verification evidence: exact source SHA, GitHub workflow/run IDs, required tests, security checks and requirement-test trace.
 - Next package and whether autonomous progression is authorized or blocked by a specific human-only gate.
