@@ -239,6 +239,12 @@ for (const values of decompositionRows) {
       || item.method_trace_document !== trace.method_trace_document
       || item.method_trace_section !== trace.method_trace_section
       || item.method_trace_depth !== trace.method_trace_depth
+      || item.backend_api_source_trace !== trace.backend_api_source_trace
+      || item.frontend_source_trace !== trace.frontend_source_trace
+      || item.event_worker_integration_trace !== trace.event_worker_integration_trace
+      || item.test_evidence_trace !== trace.test_evidence_trace
+      || item.operator_runbook_trace !== trace.operator_runbook_trace
+      || item.trace_gap !== trace.trace_gap
       || item.api_route_source_trace !== trace.api_route_source_trace
       || item.migration_schema_source_trace !== trace.migration_schema_source_trace
       || item.frontend_route_component_source_trace !== trace.frontend_route_component_source_trace
@@ -285,6 +291,11 @@ for (const values of decompositionRows) {
     fail(id + ' has an unknown decomposition status');
   }
   if (item.canonical_implementation_status !== 'not_started') fail(id + ' implementation status was changed by decomposition');
+  const sourceText = ['backend_api_source_trace','api_route_source_trace','migration_schema_source_trace','frontend_source_trace','frontend_route_component_source_trace','test_evidence_trace'].map(key => item[key]).join(' ');
+  const sourcePaths = sourceText.match(/(?:backend|frontend|docs|scripts|\\.github)\\/[A-Za-z0-9_./{}-]+\\.(?:php|ts|md|json|ya?ml|mjs)/g) ?? [];
+  for (const sourcePath of sourcePaths) {
+    if (!fs.existsSync(path.join(root, sourcePath))) fail(id + ' references a source path absent from this exact commit: ' + sourcePath);
+  }
   if (item.runtime_trace_disposition.includes('ACCEPTED') || item.runtime_trace_disposition.includes('COMPLETE')) {
     fail(id + ' runtime trace incorrectly claims acceptance/completion');
   }
