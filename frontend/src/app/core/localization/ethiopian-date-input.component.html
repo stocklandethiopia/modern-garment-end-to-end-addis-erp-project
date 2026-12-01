@@ -1,0 +1,31 @@
+<div class="date-entry">
+  <select
+    [id]="inputId + '-calendar'"
+    [value]="calendar()"
+    [disabled]="disabled()"
+    aria-label="Calendar used for date entry"
+    (change)="changeCalendar($any($event.target).value)"
+  >
+    <option value="gregory">{{ gregorianLabel }}</option>
+    <option value="ethiopic">{{ ethiopianLabel }}</option>
+  </select>
+
+  <input
+    [id]="inputId"
+    [type]="calendar() === 'ethiopic' ? 'text' : 'date'"
+    [value]="displayValue()"
+    [disabled]="disabled()"
+    [placeholder]="calendar() === 'ethiopic' ? 'YYYY-MM-DD (E.C.)' : null"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    [attr.aria-describedby]="error() ? inputId + '-error' : inputId + '-hint'"
+    autocomplete="off"
+    [attr.inputmode]="calendar() === 'ethiopic' ? 'numeric' : null"
+    (input)="handleInput($any($event.target).value)"
+    (blur)="touch()"
+  >
+
+  <small [id]="inputId + '-hint'" class="date-entry-hint">{{ canonicalDateHint }}</small>
+  @if (error()) {
+    <small [id]="inputId + '-error'" class="date-entry-error" role="alert">{{ error() }}</small>
+  }
+</div>

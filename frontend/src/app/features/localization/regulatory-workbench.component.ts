@@ -3,6 +3,8 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, Observable } from 'rxjs';
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
+import { EthiopiaLocaleService } from '../../core/localization/ethiopia-locale.service';
 import { RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService } from './regulatory-workbench.service';
 
 type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obligations';
@@ -10,7 +12,7 @@ type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obli
 @Component({
   selector: 'app-regulatory-workbench',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, EthiopianDateInputComponent],
   templateUrl: './regulatory-workbench.component.html',
   styleUrl: './regulatory-workbench.component.css',
 })
@@ -18,6 +20,7 @@ export class RegulatoryWorkbenchComponent {
   private readonly api = inject(RegulatoryWorkbenchService);
   private readonly fb = inject(FormBuilder);
   readonly session = inject(AuthSessionService);
+  private readonly locale = inject(EthiopiaLocaleService);
   readonly tab = signal<Tab>('authorities');
   readonly authorities = signal<RegulatoryAuthority[]>([]);
   readonly instruments = signal<RegulatoryInstrument[]>([]);
@@ -180,6 +183,23 @@ export class RegulatoryWorkbenchComponent {
 
   setTab(tab:Tab):void{this.tab.set(tab);this.errorMessage.set('');this.successMessage.set('');}
   formatCode(value:string|null|undefined):string{return value?value.replaceAll('_',' '):'Not recorded';}
+
+  displayCalendarDate(value:string|null|undefined):string{
+    if(!value)return 'Not recorded';
+    try{return this.locale.formatDateBothCalendars(value);}catch{return 'Unparsed date: '+value;}
+  }
+  displayDateRange(start:string,end:string|null|undefined):string{
+    return this.displayCalendarDate(start)+' → '+(end?this.displayCalendarDate(end):'Open-ended');
+  }
+  displayTimestamp(value:string|null|undefined):string{
+    if(!value)return 'Not recorded';
+    try{return this.locale.formatTimestamp(value);}catch{return 'Unparsed timestamp: '+value;}
+  }
+  displayTimeZone():string{return this.locale.profile.timeZone;}
+  private tenantDateTimeToUtc(value:string):string|null{
+    try{return this.locale.tenantLocalDateTimeToUtc(value);}
+    catch(error){this.errorMessage.set(error instanceof Error?error.message:'The tenant-local time could not be converted to UTC.');return null;}
+  }
   displayDomains(value:string[]|string):string{return Array.isArray(value)?value.join(', '):value;}
 
   createAuthority():void{
@@ -193,13 +213,13 @@ export class RegulatoryWorkbenchComponent {
   }
 
   createInstrument():void{
-    if(!this.valid(this.instrumentForm))return;const v=this.instrumentForm.getRawValue();
+    if(!this.valid(this.instrumentForm))return;const v=this.instrumentForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
     this.command(()=>this.api.createInstrument({
       authority_id:v.authority_id,instrument_code:v.instrument_code.trim(),instrument_type:v.instrument_type,
       instrument_number:v.instrument_number.trim(),title:v.title.trim(),native_language_code:v.native_language_code.trim()||null,
       jurisdiction_code:v.jurisdiction_code.trim(),issued_on:v.issued_on||null,published_on:v.published_on||null,
       source_document_reference:v.source_document_reference.trim(),source_sha256:v.source_sha256.trim().toLowerCase(),
-      source_url:v.source_url.trim()||null,source_observed_at:v.source_observed_at,effective_from:v.effective_from,
+      source_url:v.source_url.trim()||null,source_observed_at:sourceObservedAt,effective_from:v.effective_from,
       effective_to:v.effective_to||null,source_language_code:v.source_language_code,version_note:v.version_note.trim(),reason:v.reason.trim(),
     }),'Instrument and first immutable source version captured.');
   }
@@ -215,7 +235,7 @@ export class RegulatoryWorkbenchComponent {
   }
 
   addVersion():void{
-    const i=this.selectedInstrument();if(!i||!this.valid(this.versionForm))return;const v=this.versionForm.getRawValue();
+    const i=this.selectedInstrument();if(!i||!this.valid(this.versionForm))return;const v=this.versionForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
     this.command(()=>this.api.addInstrumentVersion(i.id,{
       source_document_reference:v.source_document_reference.trim(),source_sha256:v.source_sha256.trim().toLowerCase(),
       source_url:v.source_url.trim()||null,source_observed_at:v.source_observed_at,publication_date:v.publication_date||null,

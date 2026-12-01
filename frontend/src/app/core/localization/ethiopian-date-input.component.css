@@ -1,0 +1,53 @@
+.date-entry {
+  display: grid;
+  grid-template-columns: minmax(108px, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.date-entry input,
+.date-entry select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid #dbe2ea;
+  border-radius: 7px;
+  padding: 7px 8px;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 11px;
+}
+
+.date-entry input:focus-visible,
+.date-entry select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.date-entry-hint,
+.date-entry-error {
+  grid-column: 1 / -1;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.date-entry-hint {
+  color: #64748b;
+}
+
+.date-entry-error {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.date-entry input[aria-invalid='true'] {
+  border-color: #b91c1c;
+}
+
+@media (max-width: 420px) {
+  .date-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

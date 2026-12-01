@@ -1,6 +1,6 @@
 # WP-02 — Ethiopia legal and regulatory localization source map
 
-**Disposition:** tenant-isolated statutory-source governance is integrated in delivery by PR #59; the Angular regulatory source workbench is implemented on CAP-037 branch PR #60 and has exact-SHA ERP CI, combined WP and migration-integrity PASS evidence. Remaining WP-02 work concerns complete domain coverage, source-to-rule operationalization, locale/calendar behavior and end-to-end statutory/finance/payroll consumers—not Product Owner sign-off.
+**Disposition:** tenant-isolated statutory-source governance is integrated in delivery by PR #59; the Angular regulatory source workbench is integrated by PR #60; the reusable Ethiopia locale/calendar foundation and its regulatory-workbench integration are being implemented under the existing `PROD-WP02-004` task and CAP-006/CAP-007 register mapping. This does not accept the full eight-task WP-02 package. Remaining work includes full legal source capture, source-to-rule operationalization, complete module-wide localization and end-to-end statutory/finance/payroll consumers.
 
 ## Collected source/artifacts
 - `docs/localization/ethiopia.md`
@@ -65,7 +65,7 @@ This is source-governance infrastructure, not substantive Ethiopian legal valida
 
 ### Remaining WP-02 work
 
-Complete the Angular legal-source/review workbench and navigation; authority-by-authority official source inventory and source-byte capture; Ethiopia calendar/date and locale behaviors; effective-dated tax, payroll, customs, FX, employment, pension, privacy/HSE/environment/product-compliance domain rule packs; full change monitoring and operational notices; requirement-specific negative/retry/concurrency/adversarial tests; per-task operator runbooks, export/restore and recovery evidence; independent qualified local reviews and approvals. This CAP is a partial source-governance implementation only.
+Complete authority-by-authority official source inventory and immutable source-byte capture; full module-wide English/Amharic resources and adoption of the locale/calendar APIs by all applicable workflows; effective-dated tax, payroll, customs, FX, employment, pension, privacy/HSE/environment/product-compliance domain rule packs; full change monitoring and operational notices; requirement-specific negative/retry/concurrency/adversarial tests; per-task operator runbooks, export/restore and recovery evidence; independent qualified local reviews and approvals. This CAP is a partial source-governance implementation only.
 
 **Exact-head evidence at PR #59 code head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`:** ERP CI #46528320478, combined WP-00–WP-16 #46528320497 and migration static integrity #46528320474 all PASS. PostgreSQL 18 upgrade 000032→000045 (13 migrations), restricted-role migration, 000045 rollback/reapply and forced-RLS/catalog checks pass. Observed inventory: 154 tables, 2,252 columns, 3,083 constraints, 594 indexes, 553 FKs and 150 forced-RLS tables. Backend: 176 tests / 2,146 assertions; Angular tests/build pass; combined candidate artifact 15430143951 and schema catalog artifact 15430148873. These results verify the CAP slice only; all eight PROD-WP02 task acceptances and REG-001–005 remain open/NOT_VERIFIED, and no statutory rule is activated.
 
@@ -102,3 +102,29 @@ The two added regulatory UI/API test files post-date this verified SHA, so they 
 ### Engineering policy
 
 The submitted project legal evidence package is an accepted project input. Do not request a duplicate owner submission or formal project acceptance. Link existing source registers and evidence to executable workflows and rule versions. Preserve legal-source provenance and domain-level controls required for actual statutory actions. No Product Owner sign-off is required for code, PR merge, integration release or GitHub engineering verification.
+
+
+## PROD-WP02-004 — Ethiopia locale and calendar pack (existing CAP-006 / CAP-007 task linkage)
+
+**Canonical base at start:** \`delivery/autonomous-wp-01-16\` at \`fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3\`.  
+**Working branch:** \`work/wp02-cap038-ethiopia-locale-calendar-2026-12-02\`.  
+**Task identity:** existing \`PROD-WP02-004\`; no new PROD-WP task or CAP identifier is created.
+
+### Runtime source paths
+
+- \`frontend/src/app/core/localization/ethiopian-calendar.ts\` — strict Gregorian/Ethiopian date parsing and bidirectional conversion.
+- \`frontend/src/app/core/localization/ethiopia-locale.service.ts\` — active-tenant \`locale\` and IANA \`timezone\`, English/Amharic date labels, date-time conversion, ETB/ISO currency and number presentation, local address formatting and document-number pattern rendering.
+- \`frontend/src/app/core/localization/ethiopian-date-input.component.*\` — standalone accessible Angular ControlValueAccessor/Validator supporting Gregorian and Ethiopian entry.
+- \`frontend/src/app/core/date-input.ts\` — preserved browser-local helper plus tenant-IANA-zone conversion.
+- \`frontend/src/app/features/localization/regulatory-workbench.component.*\` — 14 source/effective-date fields use the calendar-aware input; date-time observations are converted from tenant wall-clock values to UTC instants before submission.
+
+### Engineering behavior and verification scope
+
+- Date-only API values remain canonical Gregorian \`YYYY-MM-DD\` regardless of the calendar selected for entry.
+- Ethiopian calendar conversion covers 12 thirty-day months, Pagume and sixth-day leap boundaries; both conversion directions and known New Year anchors have regression tests.
+- Date-time fields use the tenant's configured IANA time zone. Non-existent and ambiguous DST wall-clock values are rejected; UTC timestamps are rendered back into tenant context.
+- ETB is the Ethiopia locale default; other ISO currencies can be formatted without inventing exchange rates.
+- English/Amharic calendar month names and local address labels preserve Unicode.
+- Document-number patterns support Gregorian/Ethiopian date tokens and a sequence placeholder; sequence allocation remains server-side and transactional.
+
+This is a locale/calendar engineering increment, not whole-task acceptance. Full module-wide adoption, complete resource catalogs, other country packs, all local number/document/address rules and the remaining WP-02 statutory source/rule/domain consumers continue as existing task work.
