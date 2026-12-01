@@ -156,7 +156,7 @@ class DocumentIntegrationService
         $diskName = $parts[0] ?? '';
         $objectPath = $parts[1] ?? '';
         $configuredDisks = config('filesystems.disks', []);
-        $privateDisk = (string) config('filesystems.private_documents_disk', 's3');
+        $privateDisk = (string) config('filesystems.private_documents_disk', 'local');
         $tenantDocumentPrefix = 'tenants/'.$tenantId.'/documents/';
 
         if ($diskName === ''
@@ -177,26 +177,25 @@ class DocumentIntegrationService
         }
 
         try {
-            if (! rewind($stream)) {
-                throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be rewound for checksum verification.']);
+            $position = fseek($stream, 0, SEEK_SET);
+            if ($position !== 0) {
+                throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be positioned at the first byte for checksum verification.']);
             }
 
             $context = hash_init('sha256');
-            $hashedBytes = 0;
-            while (! feof($stream)) {
-                $chunk = fread($stream, 8192);
-                if ($chunk === false) {
-                    throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be read completely.']);
-                }
-                if ($chunk === '') {
-                    break;
-                }
-                $hashedBytes += strlen($chunk);
-                hash_update($context, $chunk);
+            $hashedBytes = hash_update_stream($context, $stream);
+            if ($hashedBytes === false) {
+                throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be read completely.']);
             }
 
-            if ($hashedBytes !== (int) $document->byte_size) {
-                throw ValidationException::withMessages(['document_id' => 'The stored legal source byte count does not match its registered size.']);
+            if ((int) $hashedBytes !== (int) $document->byte_size) {
+                $streamStat = fstat($stream);
+                $actualStreamSize = is_array($streamStat) && isset($streamStat['size']) ? (int) $streamStat['size'] : null;
+                throw ValidationException::withMessages([
+                    'document_id' => 'The stored legal source stream read '.$hashedBytes
+                        .' bytes (stream size '.($actualStreamSize === null ? 'unknown' : $actualStreamSize)
+                        .') but its registered size is '.(int) $document->byte_size.'.',
+                ]);
             }
             $actualSha256 = hash_final($context);
         } finally {
