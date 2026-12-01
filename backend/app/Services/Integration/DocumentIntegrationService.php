@@ -75,6 +75,12 @@ class DocumentIntegrationService
             throw ValidationException::withMessages(['file' => 'This file type is not allowed for ERP document intake.']);
         }
 
+        // Capture size before putFileAs moves the temporary upload into private storage.
+        $byteSize = $file->getSize();
+        if (! is_int($byteSize) || $byteSize < 1) {
+            throw ValidationException::withMessages(['file' => 'The uploaded file size could not be verified.']);
+        }
+
         $sha256 = hash_file('sha256', $file->getRealPath());
         if (! is_string($sha256) || strlen($sha256) !== 64) {
             throw ValidationException::withMessages(['file' => 'The uploaded file could not be hashed.']);
@@ -110,7 +116,7 @@ class DocumentIntegrationService
                 'document_type' => $data['document_type'],
                 'original_filename' => $file->getClientOriginalName(),
                 'media_type' => $mimeType,
-                'byte_size' => $file->getSize(),
+                'byte_size' => $byteSize,
                 'sha256' => $sha256,
                 'object_storage_reference' => $disk.':'.$objectReference,
                 'source_channel' => $data['source_channel'] ?? 'UPLOAD',
