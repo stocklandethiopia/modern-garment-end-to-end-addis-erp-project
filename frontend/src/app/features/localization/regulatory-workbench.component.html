@@ -151,12 +151,10 @@
             <label>Native language code (optional)
               <input formControlName="native_language_code" maxlength="12" placeholder="am">
             </label>
-            <label>Issued on
-              <input type="date" formControlName="issued_on">
-            </label>
-            <label>Published on
-              <input type="date" formControlName="published_on">
-            </label>
+            <div class="form-date-field"><label for="ethiopia-date-01">Issued on</label><app-ethiopian-date-input inputId="ethiopia-date-01" formControlName="issued_on"></app-ethiopian-date-input>
+            </div>
+            <div class="form-date-field"><label for="ethiopia-date-02">Published on</label><app-ethiopian-date-input inputId="ethiopia-date-02" formControlName="published_on"></app-ethiopian-date-input>
+            </div>
             <label class="full-span">Private document UUID
               <input formControlName="source_document_reference" placeholder="UUID from the tenant document store">
             </label>
@@ -166,15 +164,13 @@
             <label class="full-span">Official source URL (HTTPS, optional)
               <input type="url" formControlName="source_url" placeholder="https://official-source.example/document">
             </label>
-            <label>Source observed at
+            <label>Source observed at · {{ displayTimeZone() }}
               <input type="datetime-local" formControlName="source_observed_at">
             </label>
-            <label>Effective from
-              <input type="date" formControlName="effective_from">
-            </label>
-            <label>Effective to (optional)
-              <input type="date" formControlName="effective_to">
-            </label>
+            <div class="form-date-field"><label for="ethiopia-date-03">Effective from</label><app-ethiopian-date-input inputId="ethiopia-date-03" formControlName="effective_from"></app-ethiopian-date-input>
+            </div>
+            <div class="form-date-field"><label for="ethiopia-date-04">Effective to (optional)</label><app-ethiopian-date-input inputId="ethiopia-date-04" formControlName="effective_to"></app-ethiopian-date-input>
+            </div>
             <label>Source language code
               <input formControlName="source_language_code" maxlength="12" placeholder="en">
             </label>
@@ -223,12 +219,12 @@
             @for (version of versions(); track version.id) {
               <button type="button" class="version-row" [class.selected]="selectedVersion()?.id === version.id" (click)="selectVersion(version)">
                 <span><strong>Version {{ version.version_number }}</strong><small>{{ version.source_sha256 }}</small></span>
-                <span>{{ version.effective_from }} → {{ version.effective_to || 'Open-ended' }}</span>
+                <span>{{ displayDateRange(version.effective_from, version.effective_to) }}</span>
               </button>
             }
             @if (selectedVersion(); as version) {
               <div class="version-detail">
-                <div class="hash-block"><span>Stored source SHA-256</span><code>{{ version.source_sha256 }}</code><small>Observed {{ version.source_observed_at }}</small></div>
+                <div class="hash-block"><span>Stored source SHA-256</span><code>{{ version.source_sha256 }}</code><small>Observed {{ displayTimestamp(version.source_observed_at) }}</small></div>
                 <div class="subsection">
                   <h4>Append a new source version</h4>
                   <form [formGroup]="versionForm" (ngSubmit)="addVersion()">
@@ -236,10 +232,10 @@
                       <label>Private document UUID<input formControlName="source_document_reference"></label>
                       <label>SHA-256<input formControlName="source_sha256" maxlength="64" minlength="64"></label>
                       <label>Source URL<input type="url" formControlName="source_url"></label>
-                      <label>Observed at<input type="datetime-local" formControlName="source_observed_at"></label>
-                      <label>Publication date<input type="date" formControlName="publication_date"></label>
-                      <label>Effective from<input type="date" formControlName="effective_from"></label>
-                      <label>Effective to<input type="date" formControlName="effective_to"></label>
+                      <label>Observed at · {{ displayTimeZone() }}<input type="datetime-local" formControlName="source_observed_at"></label>
+                      <div class="form-date-field"><label for="ethiopia-date-05">Publication date</label><app-ethiopian-date-input inputId="ethiopia-date-05" formControlName="publication_date"></app-ethiopian-date-input></div>
+                      <div class="form-date-field"><label for="ethiopia-date-06">Effective from</label><app-ethiopian-date-input inputId="ethiopia-date-06" formControlName="effective_from"></app-ethiopian-date-input></div>
+                      <div class="form-date-field"><label for="ethiopia-date-07">Effective to</label><app-ethiopian-date-input inputId="ethiopia-date-07" formControlName="effective_to"></app-ethiopian-date-input></div>
                       <label>Language<input formControlName="source_language_code"></label>
                       <label class="full-span">Version note<textarea formControlName="version_note" rows="2"></textarea></label>
                       <label class="full-span">Reason<textarea formControlName="reason" rows="2"></textarea></label>
@@ -318,8 +314,8 @@
                 @for (value of determinations; track value) { <option [value]="value">{{ formatCode(value) }}</option> }
               </select>
             </label>
-            <label>Effective from<input type="date" formControlName="effective_from"></label>
-            <label>Effective to<input type="date" formControlName="effective_to"></label>
+            <div class="form-date-field"><label for="ethiopia-date-08">Effective from</label><app-ethiopian-date-input inputId="ethiopia-date-08" formControlName="effective_from"></app-ethiopian-date-input></div>
+            <div class="form-date-field"><label for="ethiopia-date-09">Effective to</label><app-ethiopian-date-input inputId="ethiopia-date-09" formControlName="effective_to"></app-ethiopian-date-input></div>
             <label class="full-span">Factual basis JSON<textarea class="json-editor" formControlName="factual_basis_json" rows="5" spellcheck="false"></textarea></label>
             <label class="full-span">Basis summary<textarea formControlName="basis_summary" rows="3"></textarea></label>
           </div>
@@ -334,7 +330,7 @@
             <article class="record-card">
               <div class="record-title"><strong>{{ profile.profile_code }}</strong><span class="status-pill">{{ formatCode(profile.determination) }}</span></div>
               <p>{{ profile.jurisdiction_code }} · {{ profile.basis_summary }}</p>
-              <small>{{ profile.effective_from }} → {{ profile.effective_to || 'Open-ended' }} · reviewed {{ profile.reviewed_at || 'not recorded' }}</small>
+              <small>{{ displayDateRange(profile.effective_from, profile.effective_to) }} · reviewed {{ displayTimestamp(profile.reviewed_at) }}</small>
             </article>
           }
         </div>
@@ -359,8 +355,8 @@
             </label>
             <label>Rule domain<select formControlName="rule_domain">@for (domain of ruleDomains; track domain) { <option [value]="domain">{{ formatCode(domain) }}</option> }</select></label>
             <label>Rule code<input formControlName="rule_code"></label>
-            <label>Effective from<input type="date" formControlName="effective_from"></label>
-            <label>Effective to<input type="date" formControlName="effective_to"></label>
+            <div class="form-date-field"><label for="ethiopia-date-10">Effective from</label><app-ethiopian-date-input inputId="ethiopia-date-10" formControlName="effective_from"></app-ethiopian-date-input></div>
+            <div class="form-date-field"><label for="ethiopia-date-11">Effective to</label><app-ethiopian-date-input inputId="ethiopia-date-11" formControlName="effective_to"></app-ethiopian-date-input></div>
             <label class="full-span">Proposed rule payload JSON<textarea class="json-editor" formControlName="proposed_rule_payload_json" rows="5" spellcheck="false"></textarea></label>
             <label class="full-span">Impact summary<textarea formControlName="impact_summary" rows="2"></textarea></label>
             <label class="full-span">Impact records JSON (non-empty array)<textarea class="json-editor" formControlName="impacts_json" rows="4" spellcheck="false"></textarea></label>
@@ -377,7 +373,7 @@
             <button type="button" class="record-card selectable" [class.selected]="selectedProposal()?.id === proposal.id" (click)="selectProposal(proposal)">
               <span class="record-title"><strong>{{ proposal.proposal_code }} · {{ proposal.title }}</strong><span class="status-pill">{{ formatCode(proposal.status) }}</span></span>
               <span>{{ formatCode(proposal.proposal_type) }} · {{ proposal.rule_domain }} · {{ proposal.rule_code }}</span>
-              <small>{{ proposal.effective_from }} → {{ proposal.effective_to || 'Open-ended' }}</small>
+              <small>{{ displayDateRange(proposal.effective_from, proposal.effective_to) }}</small>
             </button>
           }
         </div>
@@ -434,8 +430,8 @@
             <label>Responsible role code<input formControlName="responsible_role_code"></label>
             <label>Responsible user UUID (optional)<input formControlName="responsible_user_id"></label>
             <label>Frequency<select formControlName="frequency_code">@for (frequency of frequencies; track frequency) { <option [value]="frequency">{{ formatCode(frequency) }}</option> }</select></label>
-            <label>Effective from<input type="date" formControlName="effective_from"></label>
-            <label>Effective to<input type="date" formControlName="effective_to"></label>
+            <div class="form-date-field"><label for="ethiopia-date-12">Effective from</label><app-ethiopian-date-input inputId="ethiopia-date-12" formControlName="effective_from"></app-ethiopian-date-input></div>
+            <div class="form-date-field"><label for="ethiopia-date-13">Effective to</label><app-ethiopian-date-input inputId="ethiopia-date-13" formControlName="effective_to"></app-ethiopian-date-input></div>
             <label class="full-span">Due rule JSON<textarea class="json-editor" formControlName="due_rule_json" rows="4" spellcheck="false"></textarea></label>
             <label class="full-span">Reason<textarea formControlName="reason" rows="2"></textarea></label>
           </div>
@@ -450,13 +446,13 @@
             <article class="record-card">
               <div class="record-title"><strong>{{ obligation.obligation_code }} · {{ obligation.title }}</strong><span class="status-pill">{{ formatCode(obligation.status) }}</span></div>
               <p>{{ obligation.description }}</p>
-              <small>{{ formatCode(obligation.frequency_code) }} · {{ obligation.responsible_role_code }} · {{ obligation.effective_from }} → {{ obligation.effective_to || 'Open-ended' }}</small>
+              <small>{{ formatCode(obligation.frequency_code) }} · {{ obligation.responsible_role_code }} · {{ displayDateRange(obligation.effective_from, obligation.effective_to) }}</small>
               <details class="occurrence-details">
                 <summary>Record an occurrence / submission evidence</summary>
                 <form [formGroup]="occurrenceForm" (ngSubmit)="recordOccurrence(obligation)">
                   <div class="form-grid">
                     <label>Period key<input formControlName="period_key" placeholder="YYYY-MM"></label>
-                    <label>Due date<input type="date" formControlName="due_date"></label>
+                    <div class="form-date-field"><label for="ethiopia-date-14">Due date</label><app-ethiopian-date-input inputId="ethiopia-date-14" formControlName="due_date"></app-ethiopian-date-input></div>
                     <label>Status<select formControlName="status"><option value="SUBMITTED">Submitted</option><option value="COMPLETED">Completed</option><option value="WAIVED">Waived</option></select></label>
                     <label>Evidence document UUID<input formControlName="evidence_document_reference"></label>
                     <label>Submission reference<input formControlName="submission_reference"></label>

@@ -65,6 +65,13 @@ describe('RegulatoryWorkbenchComponent', () => {
     fixture.destroy();
   });
 
+  it('formats legal-source dates in Gregorian and Ethiopian calendars for the active tenant', () => {
+    fixture.detectChanges();
+    expect(fixture.componentInstance.displayDateRange('2026-09-11', null)).toContain('Meskerem 2019');
+    expect(fixture.componentInstance.displayCalendarDate('not-a-date')).toContain('Unparsed date');
+    expect(fixture.componentInstance.displayTimeZone()).toBe('Africa/Addis_Ababa');
+  });
+
   it('loads and displays active-tenant authorities and the complete workbench navigation', () => {
     fixture.detectChanges();
 
