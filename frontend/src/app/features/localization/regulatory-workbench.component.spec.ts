@@ -119,6 +119,7 @@ describe('RegulatoryWorkbenchComponent', () => {
       jurisdiction_code: 'ET',
     }));
     expect(fixture.componentInstance.authorities()).toHaveLength(2);
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Second Authority');
   });
 
