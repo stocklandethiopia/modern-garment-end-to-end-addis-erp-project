@@ -458,3 +458,16 @@ The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 No
 **Next CAP-004 implementation order:** PR #40 merged the 128-row candidate-source register at `044f788bb02445845038a2ee654fc1d0db29acd8`; all 128 rows remain candidate-only / NOT_VERIFIED. Method-level source traces are recorded for WP-02 through WP-16. Start the first implementation wave at WP-02 with the authority/instrument/clause/applicability/obligation registry, legal-change proposal/review and authorized statutory activation controls. Then continue in fixed WP order. Build MNT-001–MNT-005 under WP-09 only after WP-02 through WP-08 dependencies are reconciled. Keep statutory activation false until qualified source review and accountable approval.
 
 Keep PR #1 draft and unmerged until the conflicting test and migration-history state are reconciled; then require the main-targeted static guard and full exact-head gates. Full WP-16 product E2E, forward recovery, backup/restore, installer, security/performance, staging/UAT and AT-REL-001–012 remain active.
+
+
+## 2 December 2026 — WP-01 CAP-004 runtime-layer trace correction
+
+**Branch:** `work/wp01-cap004-requirement-decomposition-2026-12-02`  
+**Checkpoint head before this handover refresh:** `5e5840c3c6d3491dd2b6710ad465f23b9d2a8704`  
+**PR:** [#61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61)
+
+The 128-row requirement matrix, decomposition and method-trace registers now carry explicit source-layer fields for controller/service, API route, migration/schema, Angular route/component, event/worker, tests, runbooks and runtime disposition. The dedicated source-to-runtime matrix is 40 columns; decomposition is 40 columns; method trace is 36 columns. Validator/test updates check cross-register parity, all 128 matrix rows, controlled task mapping, implementation-status integrity and referenced source paths in the exact repository checkout.
+
+This is requirement-to-source mapping, not full operation-level implementation acceptance. Adjacent foundations and absent layers are named as such. The current matrix highlights absent CRM, cost, MRP, HR, learning, maintenance, logistics, performance/HSE and other domain slices; partial API foundations do not prove full workflow coverage. All 128 implementation states remain `not_started` and acceptance remains `NOT_VERIFIED`.
+
+Run the complete WP-01 source verification, ERP CI, combined WP-00–WP-16 and migration-static workflows against the latest branch head. Continue actual application build in the fixed WP sequence only after exact-SHA results are recorded.
