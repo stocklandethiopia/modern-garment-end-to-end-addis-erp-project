@@ -199,6 +199,16 @@ const executionTaskIds = new Set(
 );
 if (executionTaskIds.size !== 126) fail('expected 126 existing PROD-WP task IDs in the governing execution plan');
 
+const decompositionHeaderExpected = [
+  'requirement_id','work_package','bounded_context','requirement_statement','primary_roles',
+  'accountable_domain_role','accountability_basis','trigger','preconditions','workflow_and_state_transitions',
+  'data_entities','outputs_and_evidence','exception_and_recovery_paths','authorization_and_controls',
+  'primary_execution_task_id','primary_task_title','supporting_execution_task_ids','downstream_consumers',
+  'mapping_scope','mapping_rationale','acceptance_test_id','acceptance_test','evidence_required',
+  'method_trace_document','method_trace_section','method_trace_depth','backend_api_source_trace',
+  'frontend_source_trace','event_worker_integration_trace','test_evidence_trace','operator_runbook_trace',
+  'trace_gap','legacy_gar_role_refs','source_disposition','canonical_implementation_status','decomposition_status',
+];
 const decompositionHeader = [
   'requirement_id','work_package','bounded_context','requirement_statement','primary_roles',
   'accountable_domain_role','accountability_basis','trigger','preconditions','workflow_and_state_transitions',
@@ -211,32 +221,8 @@ const decompositionHeader = [
 ];
 const decompositionRows = parseCsv(fs.readFileSync(decompositionPath, 'utf8'));
 const decompositionHeader = decompositionRows.shift();
-if (!decompositionHeader || JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
-  fail('decomposition header is missing');
-}
-if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
-  fail('decomposition header is malformed');
-}
-if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
-  fail('decomposition header changed unexpectedly');
-}
-if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
-  fail('decomposition header validation failed');
-}
-if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
-  fail('decomposition schema was not read');
-}
-if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
-  fail('decomposition schema comparison failed');
-}
-if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
-  fail('decomposition schema is invalid');
-}
-if (JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeader)) {
-  fail('decomposition schema check failed');
-}
-if (decompositionHeader.length !== decompositionHeader.length) {
-  fail('decomposition header has invalid width');
+if (!decompositionHeader || JSON.stringify(decompositionHeader) !== JSON.stringify(decompositionHeaderExpected)) {
+  fail('decomposition header does not match the controlled 37-column schema');
 }
 if (decompositionRows.length !== 128) fail('expected 128 requirement decomposition rows; found ' + decompositionRows.length);
 const decompositionById = new Map();
