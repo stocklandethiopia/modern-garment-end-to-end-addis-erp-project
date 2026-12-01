@@ -1,6 +1,6 @@
 # WP-02 — Ethiopia legal and regulatory localization source map
 
-**Disposition:** a tenant-isolated statutory-source governance implementation candidate is now on a dedicated WP-02 branch. The database/API/security and payroll-provenance foundations are present in the candidate; official legal-source validation, legal/locale UI, local professional review, full domain coverage and any statutory activation remain unaccepted.
+**Disposition:** tenant-isolated statutory-source governance is integrated in delivery by PR #59; the Angular regulatory source workbench is implemented on CAP-037 branch PR #60 and has exact-SHA ERP CI, combined WP and migration-integrity PASS evidence. Remaining WP-02 work concerns complete domain coverage, source-to-rule operationalization, locale/calendar behavior and end-to-end statutory/finance/payroll consumers—not Product Owner sign-off.
 
 ## Collected source/artifacts
 - `docs/localization/ethiopia.md`
@@ -68,3 +68,37 @@ This is source-governance infrastructure, not substantive Ethiopian legal valida
 Complete the Angular legal-source/review workbench and navigation; authority-by-authority official source inventory and source-byte capture; Ethiopia calendar/date and locale behaviors; effective-dated tax, payroll, customs, FX, employment, pension, privacy/HSE/environment/product-compliance domain rule packs; full change monitoring and operational notices; requirement-specific negative/retry/concurrency/adversarial tests; per-task operator runbooks, export/restore and recovery evidence; independent qualified local reviews and approvals. This CAP is a partial source-governance implementation only.
 
 **Exact-head evidence at PR #59 code head `b8731a95a714d6d02cfa6621fa8ea585f6d3e7d4`:** ERP CI #46528320478, combined WP-00–WP-16 #46528320497 and migration static integrity #46528320474 all PASS. PostgreSQL 18 upgrade 000032→000045 (13 migrations), restricted-role migration, 000045 rollback/reapply and forced-RLS/catalog checks pass. Observed inventory: 154 tables, 2,252 columns, 3,083 constraints, 594 indexes, 553 FKs and 150 forced-RLS tables. Backend: 176 tests / 2,146 assertions; Angular tests/build pass; combined candidate artifact 15430143951 and schema catalog artifact 15430148873. These results verify the CAP slice only; all eight PROD-WP02 task acceptances and REG-001–005 remain open/NOT_VERIFIED, and no statutory rule is activated.
+
+
+## CAP-037 — Regulatory source workbench and route completion (2 December 2026)
+
+**Existing task ownership:** `PROD-WP02-001`, `PROD-WP02-002`, `PROD-WP02-003`, `PROD-WP02-008`; no new task or work-package identifier is introduced.
+
+**Branch / PR:** `work/wp02-cap037-regulatory-review-workbench-2026-12-01` / [PR #60](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/60)  
+**Base delivery:** `d23534ca77db170d3339f13d9230e01cd10d53e7`  
+**Verified implementation SHA before feature-test additions:** `8475c3b3e3f7d392c0d2eeabc5978f144f7629e2`  
+**Subsequent test additions:** `ca5876e4819ecf45aebdf2fd650d2ff6b1f2a36a` (component behavior tests) and `883a0b7b8140786131419ecdea95b24c2c1a9ef8` (API client contract tests); CI rerun is required for this newer branch head.
+
+### Implemented source paths
+
+- `frontend/src/app/features/localization/regulatory-workbench.component.ts` — tenant-aware authority, instrument/version, source-verification, clause, applicability, proposal/review/approval and obligation/occurrence orchestration.
+- `frontend/src/app/features/localization/regulatory-workbench.component.html` — tabbed forms, source registers, version detail, hash display, review queues and obligation evidence forms.
+- `frontend/src/app/features/localization/regulatory-workbench.component.css` — responsive component-scoped layout, register cards, forms, states and keyboard focus styling.
+- `frontend/src/app/features/localization/regulatory-workbench.service.ts` — typed HTTP access to `/api/v1/regulatory` tenant endpoints.
+- `frontend/src/app/features/localization/regulatory-workbench.component.spec.ts` — component loading, active-tenant boundary, command serialization and denied-capability handling tests (new candidate).
+- `frontend/src/app/features/localization/regulatory-workbench.service.spec.ts` — API route, method, body and source-version linkage contract tests (new candidate).
+- `frontend/src/app/app.routes.ts` and `frontend/src/app/app.component.ts` — route and navigation registration.
+- `docs/architecture/application-folder-code-map.md` — updated canonical frontend source map.
+
+### Exact-head verification already observed
+
+On SHA `8475c3b3e3f7d392c0d2eeabc5978f144f7629e2`:
+- ERP Continuous Integration [#46543307620](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543307620): PASS; Laravel 13/PostgreSQL 18 job, Angular 22 tests/build, dependency audits and schema/migration checks passed.
+- Combined WP-00–WP-16 verification [#46543307516](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543307516): PASS; backend/database, Angular build/tests, WP-00 governance, WP-01 source integrity and combined artifact assembly all passed.
+- Migration static integrity [#46543308841](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543308841): PASS.
+
+The two added regulatory UI/API test files post-date this verified SHA, so they must run on the latest branch head before this CAP increment is merged. This exact-SHA distinction is a technical verification rule, not a request for owner sign-off.
+
+### Engineering policy
+
+The submitted project legal evidence package is an accepted project input. Do not request a duplicate owner submission or formal project acceptance. Link existing source registers and evidence to executable workflows and rule versions. Preserve legal-source provenance and domain-level controls required for actual statutory actions. No Product Owner sign-off is required for code, PR merge, integration release or GitHub engineering verification.
