@@ -1,13 +1,33 @@
 # Corrective Action Execution Ledger — WP-00–WP-16
 
-**Record date:** 1 December 2026  
+**Record date:** 2 December 2026  
 **Historical record date:** 28 November 2026  
-**Control item:** CAP-001–CAP-036 — sequenced corrective-action execution ledger  
-**Active WP-16 branch:** `work/wp16-cap030-migration-static-guard-2026-11-30`; PR #43 to canonical delivery, tested at `0611af9fa205cc62e3703f55e68233433efec848`.  
-**Active WP-01 workstream:** CAP-004; its candidate register and method traces are integrated by PR #40 at `044f788bb02445845038a2ee654fc1d0db29acd8`.  
-**Canonical delivery:** `delivery/autonomous-wp-01-16` at `1c3f55a3d565d91d3e8692ca32e6f8036a6259d8`. PR #39 is closed/merged.  
-**Main:** `4828ddcc772bd2e8606c6cae05383b054d1a6457`; PR #1 remains open/draft and `dirty` due to main-side quality test/migration changes. The main-only migration application status has not been established from repository evidence.  
+**Control item:** CAP-001–CAP-037 — sequenced corrective-action execution ledger  
+**Active WP-02 workstream:** CAP-037; PR #60 on `work/wp02-cap037-regulatory-review-workbench-2026-12-01`; latest feature-test and documentation commits are being reverified on their exact combined head.  
+**Active WP-01 workstream:** CAP-004; 128 R3 candidate traces are integrated by PR #47, but requirement-specific implementation and test evidence is still being built.  
+**Active WP-16 workstream:** CAP-030; migration integrity guard is integrated; restore/recovery and final main-promotion reconciliation remain in the release train.  
+**Canonical delivery:** `delivery/autonomous-wp-01-16` at `d23534ca77db170d3339f13d9230e01cd10d53e7`. PR #59 is closed/merged.  
+**Main:** `4828ddcc772bd2e8606c6cae05383b054d1a6457`; PR #1 remains open/draft; the main-only migration application status has not been established from repository evidence.  
 **Master audit:** [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60`.
+
+## 2 December 2026 — CAP-037 WP-02 regulatory source workbench
+
+**Task ownership:** existing `PROD-WP02-001`, `PROD-WP02-002`, `PROD-WP02-003`, `PROD-WP02-008`; no new task IDs.  
+**Base:** canonical delivery `d23534ca77db170d3339f13d9230e01cd10d53e7`.  
+**Branch / PR:** `work/wp02-cap037-regulatory-review-workbench-2026-12-01` / [PR #60](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/60).
+
+- Added the full Angular workbench template and scoped CSS after exact CI identified the missing HTML template.
+- Corrected the profile view to use the declared API model, preserving strict TypeScript/template checks.
+- Registered the route/navigation and added the typed tenant-aware service.
+- Added component tests for active-tenant loading, authority creation and denied access; added service HTTP contract tests for source versions, verification, clauses, applicability, proposal submit/review/approval and obligation occurrence commands.
+- Updated the application-folder code map, WP-02 source map, WP handover and this CAP ledger.
+- Exact SHA `8475c3b3e3f7d392c0d2eeabc5978f144f7629e2` passed ERP CI [#46543307620](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543307620), combined WP verification [#46543307516](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543307516), and migration integrity [#46543308841](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543308841). This run predates the two new UI/API spec files and the current documentation commits.
+- Latest branch state contains subsequent commits `ca5876e` and `883a0b7` plus the governance, source-map and handover updates. Those must all pass together on the latest exact SHA before PR #60 is merged.
+- **Engineering acceptance policy:** the Product Owner's standing delegation requires no separate acceptance form, signature, meeting, notification acknowledgement or routine owner approval for engineering or GitHub release. Exact-SHA repository checks and task definitions of done are the engineering gate. Existing controls for actual statutory and high-impact business operations remain product/domain controls.
+
+**Disposition:** active implementation increment; not yet merged. Do not close CAP-037 or mark the full WP-02 package complete until the latest combined SHA passes and the remaining WP-02 source-to-rule, locale/calendar and cross-domain capabilities are implemented.
+
+---
 
 ## 1. Control and evidence rules
 
