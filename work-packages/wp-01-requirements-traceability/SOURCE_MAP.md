@@ -152,7 +152,7 @@ Complete PROD-WP01-004 source-to-runtime mappings at method/route/schema/RLS/UI/
 
 ## CAP-004 source-to-runtime mapping — 2 December 2026
 
-**Canonical matrix:** `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv` (128 R3 rows). The same source-to-runtime fields are mirrored into the CAP-004 method-trace and requirement-decomposition registers.
+**Canonical matrix:** `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv` (a distinct 128-row, 18-column implementation-path projection). The same source-to-runtime fields are mirrored into the CAP-004 method-trace and requirement-decomposition registers.
 
 The trace records controller files and candidate method groups, route definitions, migration files, Angular routes/components/services, existing backend and frontend tests, event/worker paths, operator-runbook disposition and a per-family gap description. A found controller, route, migration, UI component or generic test is candidate source evidence only; it does not prove that the individual R3 acceptance scenario passes.
 
@@ -166,8 +166,8 @@ All 128 canonical R3 implementation states remain `not_started`, and all 128 acc
 ## CAP-004 requirement-to-runtime matrix — corrected 2 December 2026
 
 **Artifacts**
-- `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv` — 128 R3 rows, 40 columns.
-- `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv` — 128 R3 rows, 40 columns.
+- `docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv` — 128 R3 rows, 18 columns, projected for implementers to work requirement-by-requirement across backend, API, schema/RLS, UI, worker, tests and runbooks.
+- `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv` — the full 128-row, 40-column decomposition and ownership record.
 - `docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv` — 128 R3 rows, 36 columns.
 - Validator and regression: `scripts/verify-wp01-r3-cap004-method-trace-register.mjs`, `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
 
