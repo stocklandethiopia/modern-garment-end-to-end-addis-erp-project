@@ -9,7 +9,7 @@ const sourcePath = path.join(r3Root, 'docs/requirements/canonical-requirements.j
 const dispositionsPath = path.join(root, 'docs/requirements/wp01-r3-requirement-dispositions-2026-11-29.csv');
 const registerPath = path.join(root, 'docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv');
 const executionPlanPath = path.join(root, 'docs/work-packages/production-execution-plan-wp00-wp16.md');
-const decompositionPath = path.join(root, 'docs/requirements/wp01-r3-cap004-requirement-decomposition-2026-12-02.csv');
+const decompositionPath = path.join(root, 'docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv');
 const runtimeMatrixPath = path.join(root, 'docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv');
 
 function fail(message) {
