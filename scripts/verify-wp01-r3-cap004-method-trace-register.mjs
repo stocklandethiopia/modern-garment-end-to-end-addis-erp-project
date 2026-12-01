@@ -212,6 +212,7 @@ const expectedDecompositionHeader = [
   'method_trace_document','method_trace_section','method_trace_depth','backend_api_source_trace',
   'frontend_source_trace','event_worker_integration_trace','test_evidence_trace','operator_runbook_trace',
   'trace_gap','legacy_gar_role_refs','source_disposition','canonical_implementation_status','decomposition_status',
+  'api_route_source_trace','migration_schema_source_trace','runtime_trace_disposition',
 ];
 const decompositionRows = parseCsv(fs.readFileSync(decompositionPath, 'utf8'));
 const decompositionHeader = decompositionRows.shift();
@@ -254,6 +255,13 @@ for (const values of decompositionRows) {
   if (item.primary_task_title !== executionTaskTitles.get(item.primary_execution_task_id)) {
     fail(id + ' primary execution task title does not match the governing plan');
   }
+  for (const traceField of [
+    'backend_api_source_trace','api_route_source_trace','migration_schema_source_trace',
+    'frontend_source_trace','event_worker_integration_trace','test_evidence_trace',
+    'operator_runbook_trace','trace_gap','runtime_trace_disposition',
+  ]) {
+    if (!item[traceField] || !item[traceField].trim()) fail(id + ' lacks explicit source-to-runtime trace disposition: ' + traceField);
+  }
   if (!item.accountable_domain_role || !item.accountability_basis || !item.mapping_rationale) {
     fail(id + ' lacks an accountable role or task-mapping rationale');
   }
@@ -291,5 +299,6 @@ console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded con
 console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
 console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
 console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the owning WP; 18 explicit cross-WP mappings; every support task ID and task title resolves in the 126-task plan.');
+console.log('Source-to-runtime trace: 128/128 requirements have explicit controller/API, migration, UI, test, worker and runbook dispositions; missing layers are recorded, not inferred.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
