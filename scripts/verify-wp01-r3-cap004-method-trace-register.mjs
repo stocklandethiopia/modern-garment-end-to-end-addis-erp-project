@@ -292,7 +292,7 @@ for (const values of decompositionRows) {
   }
   if (item.canonical_implementation_status !== 'not_started') fail(id + ' implementation status was changed by decomposition');
   const sourceText = ['backend_api_source_trace','api_route_source_trace','migration_schema_source_trace','frontend_source_trace','frontend_route_component_source_trace','test_evidence_trace'].map(key => item[key]).join(' ');
-  const sourcePaths = sourceText.match(/(?:backend|frontend|docs|scripts|\\.github)\\/[A-Za-z0-9_./{}-]+\\.(?:php|ts|md|json|ya?ml|mjs)/g) ?? [];
+  const sourcePaths = sourceText.match(/(?:backend|frontend|docs|scripts|\.github)\/[A-Za-z0-9_./{}-]+\.(?:php|ts|md|json|ya?ml|mjs)/g) ?? [];
   for (const sourcePath of sourcePaths) {
     if (!fs.existsSync(path.join(root, sourcePath))) fail(id + ' references a source path absent from this exact commit: ' + sourcePath);
   }
