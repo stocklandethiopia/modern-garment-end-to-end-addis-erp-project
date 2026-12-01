@@ -106,21 +106,21 @@ The submitted project legal evidence package is an accepted project input. Do no
 
 ## PROD-WP02-004 — Ethiopia locale and calendar pack (existing CAP-006 / CAP-007 task linkage)
 
-**Canonical base at start:** \`delivery/autonomous-wp-01-16\` at \`fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3\`.  
-**Working branch:** \`work/wp02-cap038-ethiopia-locale-calendar-2026-12-02\`.  
-**Task identity:** existing \`PROD-WP02-004\`; no new PROD-WP task or CAP identifier is created.
+**Canonical base at start:** `delivery/autonomous-wp-01-16` at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`.  
+**Working branch:** `work/wp02-cap038-ethiopia-locale-calendar-2026-12-02`.  
+**Task identity:** existing `PROD-WP02-004`; no new PROD-WP task or CAP identifier is created.
 
 ### Runtime source paths
 
-- \`frontend/src/app/core/localization/ethiopian-calendar.ts\` — strict Gregorian/Ethiopian date parsing and bidirectional conversion.
-- \`frontend/src/app/core/localization/ethiopia-locale.service.ts\` — active-tenant \`locale\` and IANA \`timezone\`, English/Amharic date labels, date-time conversion, ETB/ISO currency and number presentation, local address formatting and document-number pattern rendering.
-- \`frontend/src/app/core/localization/ethiopian-date-input.component.*\` — standalone accessible Angular ControlValueAccessor/Validator supporting Gregorian and Ethiopian entry.
-- \`frontend/src/app/core/date-input.ts\` — preserved browser-local helper plus tenant-IANA-zone conversion.
-- \`frontend/src/app/features/localization/regulatory-workbench.component.*\` — 14 source/effective-date fields use the calendar-aware input; date-time observations are converted from tenant wall-clock values to UTC instants before submission.
+- `frontend/src/app/core/localization/ethiopian-calendar.ts` — strict Gregorian/Ethiopian date parsing and bidirectional conversion.
+- `frontend/src/app/core/localization/ethiopia-locale.service.ts` — active-tenant `locale` and IANA `timezone`, English/Amharic date labels, date-time conversion, ETB/ISO currency and number presentation, local address formatting and document-number pattern rendering.
+- `frontend/src/app/core/localization/ethiopian-date-input.component.*` — standalone accessible Angular ControlValueAccessor/Validator supporting Gregorian and Ethiopian entry.
+- `frontend/src/app/core/date-input.ts` — preserved browser-local helper plus tenant-IANA-zone conversion.
+- `frontend/src/app/features/localization/regulatory-workbench.component.*` — 14 source/effective-date fields use the calendar-aware input; date-time observations are converted from tenant wall-clock values to UTC instants before submission.
 
 ### Engineering behavior and verification scope
 
-- Date-only API values remain canonical Gregorian \`YYYY-MM-DD\` regardless of the calendar selected for entry.
+- Date-only API values remain canonical Gregorian `YYYY-MM-DD` regardless of the calendar selected for entry.
 - Ethiopian calendar conversion covers 12 thirty-day months, Pagume and sixth-day leap boundaries; both conversion directions and known New Year anchors have regression tests.
 - Date-time fields use the tenant's configured IANA time zone. Non-existent and ambiguous DST wall-clock values are rejected; UTC timestamps are rendered back into tenant context.
 - ETB is the Ethiopia locale default; other ISO currencies can be formatted without inventing exchange rates.

@@ -512,12 +512,12 @@ This is a WP-02 engineering candidate, not accepted legal content. No statutory 
 
 | Concern | Canonical source | Contract / implementation |
 |---|---|---|
-| Ethiopian calendar conversion | \`frontend/src/app/core/localization/ethiopian-calendar.ts\` | Strict Gregorian/Ethiopian ISO date conversion, 12 × 30-day months, Pagume and six-day leap Pagume. Canonical API form remains Gregorian \`YYYY-MM-DD\`. |
-| Tenant localization profile | \`frontend/src/app/core/localization/ethiopia-locale.service.ts\` | Reads the authenticated active tenant's locale and IANA time zone; defaults Ethiopia profile to \`en-ET\`, \`Africa/Addis_Ababa\` and ETB. |
-| Local date input | \`frontend/src/app/core/date-input.ts\`; \`ethiopian-date-input.component.*\` | Preserves browser-local helper; adds explicit tenant-zone date extraction and accessible Gregorian/Ethiopian Angular form control. |
-| Date-time boundaries | \`EthiopiaLocaleService.tenantLocalDateTimeToUtc()\`; \`utcTimestampToTenantLocalDateTime()\` | Tenant wall-clock input converts to UTC; DST gaps and overlaps are rejected. Persisted timestamps remain UTC. |
-| Currency, number and local format presentation | \`EthiopiaLocaleService\` | ETB default; other ISO currency codes; English/Amharic month/address labels; Unicode-safe address formatting; configurable document-number rendering without client-side sequence allocation. |
-| WP-02 integration | \`frontend/src/app/features/localization/regulatory-workbench.component.*\` | The regulatory source workbench integrates the calendar-aware control in its effective/publication date fields and displays date ranges in both calendars. |
-| Regression coverage | \`frontend/src/app/core/localization/*.spec.ts\`; \`frontend/src/app/core/date-input.spec.ts\`; regulatory workbench component spec | Calendar round-trip/new-year/Pagume tests, locale/time-zone/currency/numbering tests, DST gap/overlap tests, input CVA validation and active-tenant workbench display tests. |
+| Ethiopian calendar conversion | `frontend/src/app/core/localization/ethiopian-calendar.ts` | Strict Gregorian/Ethiopian ISO date conversion, 12 × 30-day months, Pagume and six-day leap Pagume. Canonical API form remains Gregorian `YYYY-MM-DD`. |
+| Tenant localization profile | `frontend/src/app/core/localization/ethiopia-locale.service.ts` | Reads the authenticated active tenant's locale and IANA time zone; defaults Ethiopia profile to `en-ET`, `Africa/Addis_Ababa` and ETB. |
+| Local date input | `frontend/src/app/core/date-input.ts`; `ethiopian-date-input.component.*` | Preserves browser-local helper; adds explicit tenant-zone date extraction and accessible Gregorian/Ethiopian Angular form control. |
+| Date-time boundaries | `EthiopiaLocaleService.tenantLocalDateTimeToUtc()`; `utcTimestampToTenantLocalDateTime()` | Tenant wall-clock input converts to UTC; DST gaps and overlaps are rejected. Persisted timestamps remain UTC. |
+| Currency, number and local format presentation | `EthiopiaLocaleService` | ETB default; other ISO currency codes; English/Amharic month/address labels; Unicode-safe address formatting; configurable document-number rendering without client-side sequence allocation. |
+| WP-02 integration | `frontend/src/app/features/localization/regulatory-workbench.component.*` | The regulatory source workbench integrates the calendar-aware control in its effective/publication date fields and displays date ranges in both calendars. |
+| Regression coverage | `frontend/src/app/core/localization/*.spec.ts`; `frontend/src/app/core/date-input.spec.ts`; regulatory workbench component spec | Calendar round-trip/new-year/Pagume tests, locale/time-zone/currency/numbering tests, DST gap/overlap tests, input CVA validation and active-tenant workbench display tests. |
 
 This map records canonical source ownership, not complete WP-02 acceptance. Module-wide adoption and complete country-pack/domain coverage remain assigned to the existing PROD-WP tasks.

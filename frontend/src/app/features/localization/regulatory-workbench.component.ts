@@ -238,7 +238,7 @@ export class RegulatoryWorkbenchComponent {
     const i=this.selectedInstrument();if(!i||!this.valid(this.versionForm))return;const v=this.versionForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
     this.command(()=>this.api.addInstrumentVersion(i.id,{
       source_document_reference:v.source_document_reference.trim(),source_sha256:v.source_sha256.trim().toLowerCase(),
-      source_url:v.source_url.trim()||null,source_observed_at:v.source_observed_at,publication_date:v.publication_date||null,
+      source_url:v.source_url.trim()||null,source_observed_at:sourceObservedAt,publication_date:v.publication_date||null,
       effective_from:v.effective_from,effective_to:v.effective_to||null,source_language_code:v.source_language_code,
       version_note:v.version_note.trim(),reason:v.reason.trim(),
     }),'New immutable instrument version appended.');

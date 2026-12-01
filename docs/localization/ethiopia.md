@@ -88,11 +88,11 @@ The register must be reviewed and updated for each release and whenever an offic
 
 The reusable Angular country-pack foundation is maintained in the canonical application tree:
 
-- \`frontend/src/app/core/localization/ethiopian-calendar.ts\` — validated bidirectional Gregorian / Ethiopian calendar conversion, including Pagume and leap-year boundaries.
-- \`frontend/src/app/core/localization/ethiopia-locale.service.ts\` — active-tenant locale and IANA time-zone profile, English / Amharic Ethiopia labels, dual-calendar display, ETB and ISO-currency formatting, local-number formatting, address formatting and configurable document-number tokens.
-- \`frontend/src/app/core/localization/ethiopian-date-input.component.*\` — accessible calendar selector and Angular form control. Ethiopian entry is converted to canonical Gregorian \`YYYY-MM-DD\` before it reaches the existing API form model.
-- \`frontend/src/app/core/date-input.ts\` — browser-local date behavior remains available; \`toTenantDateInputValue\` is the explicit IANA-time-zone alternative.
-- \`frontend/src/app/features/localization/regulatory-workbench.component.*\` — the regulatory source workbench uses the calendar-aware date control and renders dates in Gregorian and Ethiopian calendars.
+- `frontend/src/app/core/localization/ethiopian-calendar.ts` — validated bidirectional Gregorian / Ethiopian calendar conversion, including Pagume and leap-year boundaries.
+- `frontend/src/app/core/localization/ethiopia-locale.service.ts` — active-tenant locale and IANA time-zone profile, English / Amharic Ethiopia labels, dual-calendar display, ETB and ISO-currency formatting, local-number formatting, address formatting and configurable document-number tokens.
+- `frontend/src/app/core/localization/ethiopian-date-input.component.*` — accessible calendar selector and Angular form control. Ethiopian entry is converted to canonical Gregorian `YYYY-MM-DD` before it reaches the existing API form model.
+- `frontend/src/app/core/date-input.ts` — browser-local date behavior remains available; `toTenantDateInputValue` is the explicit IANA-time-zone alternative.
+- `frontend/src/app/features/localization/regulatory-workbench.component.*` — the regulatory source workbench uses the calendar-aware date control and renders dates in Gregorian and Ethiopian calendars.
 
 Date-only values remain canonical Gregorian dates in API/database contracts; the entry calendar is a presentation/input choice, not a second persisted date. Date-time inputs are interpreted in the active tenant's IANA time zone and converted to UTC instants before API submission. Non-existent or ambiguous local wall-clock times in DST-observing zones are rejected rather than silently shifted. Server timestamps remain UTC and are rendered in tenant/site context.
 
