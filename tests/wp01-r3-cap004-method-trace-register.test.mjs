@@ -22,6 +22,11 @@ test('CAP-004 method trace register preserves all 128 R3 records and honest trac
   assert.match(output, /not business acceptance or requirement completion/);
 });
 
+test('CAP-004 validator emits its trace summary once', () => {
+  const summaryLine = '128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.';
+  assert.equal(output.split(summaryLine).length - 1, 1);
+});
+
 test('worker and runbook trace paths are validated against the exact checkout', () => {
   assert.deepEqual(
     findMissingTraceSourcePaths(
