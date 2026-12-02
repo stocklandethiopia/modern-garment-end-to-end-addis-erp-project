@@ -8,6 +8,7 @@ const r3Root = process.env.WP01_R3_ROOT ?? '/tmp/wp01-r3-source/wp01-r2-release/
 const sourcePath = path.join(r3Root, 'docs/requirements/canonical-requirements.json');
 const dispositionsPath = path.join(root, 'docs/requirements/wp01-r3-requirement-dispositions-2026-11-29.csv');
 const registerPath = path.join(root, 'docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv');
+const executionPlanPath = path.join(root, 'docs/work-packages/production-execution-plan-wp00-wp16.md');
 
 function fail(message) {
   console.error('FAIL WP-01 CAP-004 method trace register: ' + message);
@@ -54,7 +55,7 @@ function parseCsv(source) {
   return rows;
 }
 
-for (const file of [sourcePath, dispositionsPath, registerPath]) {
+for (const file of [sourcePath, dispositionsPath, registerPath, executionPlanPath]) {
   if (!fs.existsSync(file)) fail('missing evidence file: ' + file);
 }
 
@@ -185,6 +186,25 @@ for (const values of parsed) {
 for (const id of canonicalById.keys()) {
   if (!registerById.has(id)) fail('missing immutable R3 requirement: ' + id);
 }
+
+// The two R3-only additions have no legacy GAR predecessor. Keep their
+// approved execution ownership explicit without requiring task mappings
+// for every linked R3 requirement.
+const executionPlan = fs.readFileSync(executionPlanPath, 'utf8');
+const plannedTaskIds = new Set(executionPlan.match(/\bPROD-WP\d{2}-\d{3}\b/g) ?? []);
+for (const [id, taskId] of [
+  ['PLT-002', 'PROD-WP03-001'],
+  ['DWR-006', 'PROD-WP15-008'],
+]) {
+  const item = registerById.get(id);
+  if (item.mapped_execution_task_id !== taskId || !item.task_mapping_evidence.trim()) {
+    fail(id + ' must retain its dedicated approved execution-task mapping');
+  }
+  if (!plannedTaskIds.has(taskId)) {
+    fail(id + ' maps to a task ID absent from the approved execution plan: ' + taskId);
+  }
+}
+
 if (depthCounts.IDENTIFIER_LEVEL_CANDIDATE !== 55
     || depthCounts.DOMAIN_SUMMARY_ONLY !== 68
     || depthCounts.NO_RUNTIME_SOURCE_FOUND !== 5) {
@@ -195,5 +215,6 @@ console.log('PASS WP-01 CAP-004 method trace register');
 console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.');
 console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
 console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
+console.log('Both R3-only additions (PLT-002 and DWR-006) map to their approved WP-03/WP-15 execution tasks.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
