@@ -57,7 +57,7 @@ export function extractTraceSourcePaths(value) {
     const token = segment.trim().replace(/^['"`]|['"`]$/g, '').replace(/[.,:]+$/, '');
     if (!token) continue;
 
-    if (/^(?:[A-Za-z0-9_.-]+\\/)+[A-Za-z0-9_.-]+\\.[A-Za-z0-9_-]+$/.test(token)) {
+    if (/^(?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9_-]+$/.test(token)) {
       const sourcePath = siblingBaseDirectory
         ? `${siblingBaseDirectory}/${token}`
         : token;
