@@ -1,18 +1,30 @@
 # Delivery Handover Register — WP-00 to WP-16
 
-## Current active engineering checkpoint — 2 December 2026 (WP-02 / CAP-037)
+## Current engineering checkpoint — 2 December 2026 (WP-01 CAP-038 and WP-02 source work)
 
-**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `d23534ca77db170d3339f13d9230e01cd10d53e7`.  
-**Active branch:** `work/wp02-cap037-regulatory-review-workbench-2026-12-01`.  
-**Active PR:** [#60 — Regulatory Source Workbench](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/60).  
-**Engineering policy:** delegated engineering completion; no separate Product Owner acceptance form, signature, routine notification response or package sign-off. Exact-SHA GitHub checks and the approved task definition of done determine engineering completion.
+**Canonical delivery:** `delivery/autonomous-wp-01-16` at `ab3955db0957a183b28f9f25975812c5608ea391`.
+**Fixed package sequence:** WP-00 → WP-01 → WP-02 → WP-03 → WP-04 → WP-05 → WP-06 → WP-07 → WP-08 → WP-09 → WP-10 → WP-11 → WP-12 → WP-13 → WP-14 → WP-15 → WP-16.
+**Engineering authority:** delegated in-scope engineering decisions and verified GitHub integration; no project-owner form, signature, meeting, acknowledgement or routine package sign-off. Exact-SHA engineering checks and existing task definitions remain binding.
 
-- CAP-036 backend governance was merged by PR #59 at delivery SHA `d23534ca77db170d3339f13d9230e01cd10d53e7`; its ERP CI, combined WP verification and migration static integrity passed on the merge candidate.
-- CAP-037 adds the Angular regulatory source workbench route, navigation, typed API service, complete HTML template and component styling. The earlier missing template and unsupported type-property display errors were fixed.
-- Exact SHA `8475c3b3e3f7d392c0d2eeabc5978f144f7629e2` passed ERP CI #46543307620, combined WP verification #46543307516 and migration static integrity #46543308841. Angular production build/tests, Laravel/PostgreSQL/RLS, migrations, WP-00/WP-01 source checks and combined artifact assembly passed.
-- Added component behavior test `frontend/src/app/features/localization/regulatory-workbench.component.spec.ts` at commit `ca5876e4819ecf45aebdf2fd650d2ff6b1f2a36a` and service contract test `frontend/src/app/features/localization/regulatory-workbench.service.spec.ts` at commit `883a0b7b8140786131419ecdea95b24c2c1a9ef8`. These changes require fresh exact-head CI before merge.
-- Current feature work is an engineering increment within existing `PROD-WP02-001/002/003/008`; it does not mark the entire eight-task WP-02 package complete. Continue building source-to-rule workflows, Ethiopian locale/calendar, complete domain rule consumers, and remaining tests using the legal evidence already present in the project baseline.
-- No source material is to be requested again from the Product Owner for project acceptance. Any actual future statutory action remains governed by its in-product source, authority, applicability and transaction controls.
+### Current in-sequence work
+
+- **WP-01 / CAP-038:** PR [#61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61) expands existing CAP-004 into a 128-row R3 decomposition, task mapping and implementation-path projection. These are traceability/worklist assets—not implementation acceptance. All 128 R3 implementation states remain `not_started`; all acceptance states remain `NOT_VERIFIED`.
+- **WP-02 / CAP-036–CAP-037:** PR #59 and PR #60 are integrated in delivery. PR #60 supplies the authority/instrument/review/obligation workbench foundation.
+- **WP-02 / PROD-WP02-004:** PR [#62](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/62) is integrated at delivery `ab3955db0957a183b28f9f25975812c5608ea391`; it supplies Ethiopian/Gregorian date conversion, tenant timezone/locale services, Amharic/English formatting and calendar-aware regulatory date fields.
+- **WP-02 / PROD-WP02-001/002/008:** PR [#63](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/63) implements private statutory-source byte intake on `work/wp02-regulatory-source-private-upload-2026-12-02`. Its upload path is not integrated yet; latest exact-head verification must prove the object bytes, stored size and SHA-256 before this increment can be merged. It does not verify official-source truth or approve/activate legal rules.
+- **Next order:** complete the WP-01 CAP-004 handover, then finish the remaining WP-02 task definitions before advancing the fixed sequence. No parallel WP is treated as a completed predecessor merely because code exists.
+
+### Exact-SHA evidence boundaries
+
+- PR #61 pre-refresh head `d06740523db0f95072859bf7e8ae8947eff786ce`: ERP CI #46769100740 PASS; combined WP-00–WP-16 #46769100789 PASS; WP-01 source verification #46769100694 PASS; migration static integrity #46769101096 PASS. These checks apply to that source SHA; the branch refresh onto the current delivery SHA above must rerun them.
+- PR #63 head `7faf2627259d6d2d26a47e0e9182978af23084d8`: migration static integrity #46770701911 PASS; ERP CI #46770701859 and combined WP #46770701849 were running when recorded. The new rerun after the stored-object assertion is tracked separately. Earlier pre-fix backend failures are not treated as current results.
+- PR #62 exact-head CI / combined WP / migration checks passed on source head `2da6ffa98263bf700259465eafee3179b52c6b96`; merged result is canonical delivery `ab3955db0957a183b28f9f25975812c5608ea391`.
+
+### Source and licensing boundary
+
+Five external garment ERP references have been checked for workflow evidence. Only Production Quality ERP V2.0 explicitly provides an MIT license file in the inspected tree; Euro Suits, Thread ERP, T-VERSE and BengalTex expose no repository-level license file/API license declaration in the inspected public trees. No source code from those four is copied. Reimplement useful patterns independently in the approved Angular/Laravel/PostgreSQL codebase. Country-specific Bangladesh tax, payroll, currency or labour data is not an Ethiopia default.
+
+Source-byte capture is distinct from official-source verification, clause review, applicability determination, qualified review, approval and statutory activation. No legal rates or legal facts may be invented or activated.
 
 ---
 
@@ -449,3 +461,36 @@ The current WP-00 SOURCE_MAP gate has been reconciled with the superseding 29 No
 **Next CAP-004 implementation order:** PR #40 merged the 128-row candidate-source register at `044f788bb02445845038a2ee654fc1d0db29acd8`; all 128 rows remain candidate-only / NOT_VERIFIED. Method-level source traces are recorded for WP-02 through WP-16. Start the first implementation wave at WP-02 with the authority/instrument/clause/applicability/obligation registry, legal-change proposal/review and authorized statutory activation controls. Then continue in fixed WP order. Build MNT-001–MNT-005 under WP-09 only after WP-02 through WP-08 dependencies are reconciled. Keep statutory activation false until qualified source review and accountable approval.
 
 Keep PR #1 draft and unmerged until the conflicting test and migration-history state are reconciled; then require the main-targeted static guard and full exact-head gates. Full WP-16 product E2E, forward recovery, backup/restore, installer, security/performance, staging/UAT and AT-REL-001–012 remain active.
+
+
+## 2 December 2026 — WP-02 handover after CAP-037 and Ethiopia locale/calendar integration
+
+**Canonical delivery:** `delivery/autonomous-wp-01-16`.  
+**Current base at handover:** `ab3955db0957a183b28f9f25975812c5608ea391` (CAP-037 PR #60 and locale/calendar PR #62 merged).  
+**Sequence:** WP-02 remains the active package; do not skip to WP-03/04 until the remaining WP-02 task work has been reconciled and handed over.
+
+### Verified integrated increments
+
+- CAP-037 PR #60 — regulatory source governance workbench route/UI/API integration; exact head `91b96738cd789db8d708897c2626cdeb0cbe2273`.
+- Existing PROD-WP02-004 / CAP-006/CAP-007 — Ethiopia locale/calendar runtime PR #62; source head `2da6ffa98263bf700259465eafee3179b52c6b96`; merge commit `ab3955db0957a183b28f9f25975812c5608ea391`; ERP CI #46755981511, migration integrity #46755981533 and combined WP verification #46755981488 passed on the exact source head.
+
+### Next in-sequence work branch
+
+- Existing task ownership: PROD-WP02-001 / PROD-WP02-002 / PROD-WP02-008; existing CAP-006/CAP-007 only.
+- Work branch: `work/wp02-regulatory-source-private-upload-2026-12-02`.
+- Scope: complete source-byte upload in regulatory UI via existing private document storage, fill immutable document UUID/server SHA, extend private-storage tests, retain registry role/capability and source-verification boundaries.
+- Required exact-head checks: ERP CI (Angular, Laravel/PostgreSQL tenant security), migration static integrity, combined WP-00–WP-16. Merge only after they pass at the final PR head.
+- No legal rates/source decisions are fabricated. Source upload is not official source verification or legal review. Payroll/statutory activation flags remain false.
+
+
+## 2 December 2026 — WP-01 CAP-004 runtime-layer trace correction
+
+**Branch:** `work/wp01-cap004-requirement-decomposition-2026-12-02`  
+**Pre-refresh verified head:** `d06740523db0f95072859bf7e8ae8947eff786ce`  
+**PR:** [#61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61)
+
+The 128-row requirement matrix, decomposition and method-trace registers now carry explicit source-layer fields for controller/service, API route, migration/schema, Angular route/component, event/worker, tests, runbooks and runtime disposition. The dedicated source-to-runtime matrix is 18 columns; decomposition is 40 columns; method trace is 36 columns. Validator/test updates check cross-register parity, all 128 matrix rows, controlled task mapping, implementation-status integrity and referenced source paths in the exact repository checkout.
+
+This is requirement-to-source mapping, not full operation-level implementation acceptance. Adjacent foundations and absent layers are named as such. The current matrix highlights absent CRM, cost, MRP, HR, learning, maintenance, logistics, performance/HSE and other domain slices; partial API foundations do not prove full workflow coverage. All 128 implementation states remain `not_started` and acceptance remains `NOT_VERIFIED`.
+
+Run the complete WP-01 source verification, ERP CI, combined WP-00–WP-16 and migration-static workflows against the latest branch head. Continue actual application build in the fixed WP sequence only after exact-SHA results are recorded.
