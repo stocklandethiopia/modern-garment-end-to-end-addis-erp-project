@@ -124,7 +124,7 @@ PR #39 candidate head `7068f5853896df384fa892e509b4cac9ca829b27` passed ERP CI [
 ## CAP-004 requirement decomposition and task mapping — 2 December 2026
 
 **Active branch / PR:** `work/wp01-cap004-requirement-decomposition-2026-12-02` / [PR #61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61).
-**Base delivery:** `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`.
+**Initial PR branch base:** `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`. The PR branch was subsequently refreshed through merge commit `835b6821d312cefa45023b9fc742e7ea6539c8c8` from canonical delivery `ab3955db0957a183b28f9f25975812c5608ea391`; the current branch comparison uses that refreshed delivery SHA.
 **New decomposition matrix:** `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv`.
 **Updated source registers:** `docs/requirements/wp01-r3-requirement-dispositions-2026-11-29.csv` and `docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv`.
 **NFR catalogue:** `docs/requirements/wp01-nfr-engineering-qualification-2026-12-02.md`.
@@ -171,7 +171,7 @@ All 128 canonical R3 implementation states remain `not_started`, and all 128 acc
 - `docs/requirements/wp01-r3-cap004-method-trace-register-2026-11-30.csv` — 128 R3 rows, 36 columns.
 - Validator and regression: `scripts/verify-wp01-r3-cap004-method-trace-register.mjs`, `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
 
-The trace fields separately identify controller/service source, API route file/family, migration/schema source, Angular route/component, event/worker status, supporting test files, canonical operator-runbook status and runtime disposition. Candidate foundations are explicitly distinguished from dedicated implementations; missing source is stated as `NOT_FOUND`/no dedicated source. The validator compares method-trace/decomposition fields, requires the separate 128-row matrix to match the controlled 40-column schema and checks referenced source paths against the exact checkout.
+The trace fields separately identify controller/service source, API route file/family, migration/schema source, Angular route/component, event/worker status, supporting test files, canonical operator-runbook status and runtime disposition. Candidate foundations are explicitly distinguished from dedicated implementations; missing source is stated as `NOT_FOUND`/no dedicated source. The validator compares method-trace/decomposition fields, requires the separate 128-row matrix to match the controlled 18-column schema and checks referenced source paths against the exact checkout.
 
 **Important status boundary:** these are requirement-level source/file and route-family candidates, not proof that every R3 method or acceptance scenario has passed. Every requirement remains `canonical_implementation_status=not_started` and `acceptance_status=NOT_VERIFIED`. Do not count a related module as equivalent: for example, supplier onboarding is not full CRM; tenant membership is not HR employee lifecycle; a finished-goods receipt/reservation is not full WMS; a generic operation event is not departmental MES.
 
