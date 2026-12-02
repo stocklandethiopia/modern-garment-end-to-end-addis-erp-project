@@ -12,7 +12,7 @@
 ## 2 December 2026 — CAP-038 WP-01 128-row requirement decomposition and NFR qualification
 
 **Existing task ownership:** PROD-WP01-002, PROD-WP01-003, PROD-WP01-004, PROD-WP01-005 and PROD-WP01-006; no new task IDs.  
-**Base delivery:** `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`.  
+**Initial branch base:** `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`. The PR branch was refreshed through merge commit `835b6821d312cefa45023b9fc742e7ea6539c8c8` from current delivery `ab3955db0957a183b28f9f25975812c5608ea391`.  
 **Branch / PR:** `work/wp01-cap004-requirement-decomposition-2026-12-02` / [PR #61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61).
 
 - Created the 128-row decomposition file `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv`.
