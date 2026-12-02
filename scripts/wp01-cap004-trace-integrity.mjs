@@ -21,20 +21,22 @@ function isExplicitMissingSourceDisposition(value) {
 }
 
 /**
- * Extract explicit repository paths and resolve a following basename-only
- * entry against the directory of the preceding explicit path. This supports
- * concise trace entries such as:
- *   backend/tests/Feature/FirstTest.php; SecondTest.php
+ * Extract repository paths from semicolon/comma-separated trace prose.
  *
- * A basename with no preceding directory is retained as a missing path by
- * findMissingTraceSourcePaths; it is never silently accepted.
+ * Root-qualified paths reset the path context. A sibling directory entry
+ * (for example "Enterprise/TenantController.php") resolves against the
+ * parent of the preceding root-qualified path directory, while a basename
+ * (for example "TenantInvitationController.php") resolves against the most
+ * recently resolved directory. This handles compact same-domain source
+ * lists without silently dropping secondary files.
  */
 export function extractTraceSourcePaths(value) {
   const text = String(value ?? '');
   if (isExplicitMissingSourceDisposition(text)) return [];
 
   const paths = [];
-  let previousDirectory = null;
+  let currentDirectory = null;
+  let siblingBaseDirectory = null;
 
   for (const segment of text.split(/[;,]/)) {
     const explicitPaths = segment.match(SOURCE_PATH_PATTERN) ?? [];
@@ -43,25 +45,30 @@ export function extractTraceSourcePaths(value) {
         const sourcePath = candidate.replace(/[.,;:]+$/, '');
         paths.push(sourcePath);
         const separator = sourcePath.lastIndexOf('/');
-        previousDirectory = separator > 0 ? sourcePath.slice(0, separator) : null;
-      }
-
-      // A segment may contain prose plus a basename following its last
-      // explicit path. Resolve only a token that is unambiguously a filename.
-      const lastPath = explicitPaths[explicitPaths.length - 1];
-      const tail = segment.slice(segment.lastIndexOf(lastPath) + lastPath.length).trim();
-      const tailBasename = tail.match(SOURCE_BASENAME_PATTERN);
-      if (tailBasename && previousDirectory) {
-        paths.push(`${previousDirectory}/${tailBasename[1]}`);
+        currentDirectory = separator > 0 ? sourcePath.slice(0, separator) : null;
+        const parentSeparator = currentDirectory?.lastIndexOf('/') ?? -1;
+        siblingBaseDirectory = parentSeparator > 0
+          ? currentDirectory.slice(0, parentSeparator)
+          : null;
       }
       continue;
     }
 
-    const basename = segment.trim().replace(/^['"`]|['"`]$/g, '').match(SOURCE_BASENAME_PATTERN);
-    if (basename) {
-      paths.push(previousDirectory
-        ? `${previousDirectory}/${basename[1]}`
-        : basename[1]);
+    const token = segment.trim().replace(/^['"`]|['"`]$/g, '').replace(/[.,:]+$/, '');
+    if (!token) continue;
+
+    if (/^(?:[A-Za-z0-9_.-]+\\/)+[A-Za-z0-9_.-]+\\.[A-Za-z0-9_-]+$/.test(token)) {
+      const sourcePath = siblingBaseDirectory
+        ? `${siblingBaseDirectory}/${token}`
+        : token;
+      paths.push(sourcePath);
+      const separator = sourcePath.lastIndexOf('/');
+      currentDirectory = separator > 0 ? sourcePath.slice(0, separator) : null;
+      continue;
+    }
+
+    if (SOURCE_BASENAME_PATTERN.test(token)) {
+      paths.push(currentDirectory ? `${currentDirectory}/${token}` : token);
     }
   }
 

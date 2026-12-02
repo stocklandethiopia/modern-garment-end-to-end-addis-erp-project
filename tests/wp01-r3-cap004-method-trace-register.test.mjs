@@ -125,3 +125,30 @@ test('validator rejects status prefixes that claim runtime completion', () => {
     assert.equal(isCompletionRuntimeDisposition(value), false, value);
   }
 });
+
+
+test('relative sibling and basename paths resolve through actual directory context', () => {
+  const trace = [
+    'Existing identity/security foundations: backend/app/Http/Controllers/Auth/TokenController.php',
+    'Enterprise/TenantController.php',
+    'TenantInvitationController.php',
+    'TenantMembershipController.php',
+    'AccessScopeController.php',
+    'backend/app/Services/Tenant/TenantContextResolver.php',
+    'TenantMembershipService.php',
+    'ScopedAccessService.php',
+  ].join('; ');
+  assert.deepEqual(
+    extractTraceSourcePaths(trace),
+    [
+      'backend/app/Http/Controllers/Auth/TokenController.php',
+      'backend/app/Http/Controllers/Enterprise/TenantController.php',
+      'backend/app/Http/Controllers/Enterprise/TenantInvitationController.php',
+      'backend/app/Http/Controllers/Enterprise/TenantMembershipController.php',
+      'backend/app/Http/Controllers/Enterprise/AccessScopeController.php',
+      'backend/app/Services/Tenant/TenantContextResolver.php',
+      'backend/app/Services/Tenant/TenantMembershipService.php',
+      'backend/app/Services/Tenant/ScopedAccessService.php',
+    ],
+  );
+});
