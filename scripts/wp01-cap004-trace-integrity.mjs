@@ -9,15 +9,15 @@ const TRACE_SOURCE_FIELDS = [
   'operator_runbook_trace',
 ];
 
-const SOURCE_PATH_PATTERN = /(?:backend|frontend|docs|scripts|\\.github)\\/[A-Za-z0-9_./{}-]+\\.[A-Za-z0-9_-]+/g;
-const SOURCE_BASENAME_PATTERN = /^([A-Za-z0-9_.-]+\\.[A-Za-z0-9_-]+)$/;
+const SOURCE_PATH_PATTERN = /(?:backend|frontend|docs|scripts|\.github)\/[A-Za-z0-9_./{}-]+\.[A-Za-z0-9_-]+/g;
+const SOURCE_BASENAME_PATTERN = /^([A-Za-z0-9_.-]+\.[A-Za-z0-9_-]+)$/;
 
 function isExplicitMissingSourceDisposition(value) {
   const text = String(value ?? '').trim();
   if (!text) return true;
 
-  return /^(?:NOT_FOUND|NO_RUNTIME_SOURCE_FOUND|NO_DEDICATED_RUNTIME_SOURCE|NO_SOURCE|NOT_IMPLEMENTED|NO_RUNBOOK)(?:\\s*[:—-]|\\b)/i.test(text)
-    || /^No\\s+(?:dedicated|canonical|per-requirement|complete|specific)\\b.*\\b(?:found|exists|available|identified|implemented)\\b/i.test(text);
+  return /^(?:NOT_FOUND|NO_RUNTIME_SOURCE_FOUND|NO_DEDICATED_RUNTIME_SOURCE|NO_SOURCE|NOT_IMPLEMENTED|NO_RUNBOOK)(?:\s*[:—-]|\b)/i.test(text)
+    || /^No\s+(?:dedicated|canonical|per-requirement|complete|specific)\b.*\b(?:found|exists|available|identified|implemented)\b/i.test(text);
 }
 
 /**
@@ -88,7 +88,7 @@ export function hasRequiredSupportingTasks(mappingScope, supportingTaskIds) {
  * PARTIAL_FOUND_NOT_ACCEPTED remain valid trace dispositions.
  */
 export function isCompletionRuntimeDisposition(value) {
-  return /^(?:ACCEPTED|COMPLETE(?:D)?|IMPLEMENTED|PRODUCTION(?:[\\s_-]+)READY)(?=$|[\\s:—–-])/i
+  return /^(?:ACCEPTED|COMPLETE(?:D)?|IMPLEMENTED|PRODUCTION(?:[\s_-]+)READY)(?=$|[\s:—–-])/i
     .test(String(value ?? '').trim());
 }
 
