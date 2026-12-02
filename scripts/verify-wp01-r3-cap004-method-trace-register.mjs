@@ -359,13 +359,6 @@ console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only
 console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
 console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the owning WP; 18 explicit cross-WP mappings; every support task ID and task title resolves in the 126-task plan.');
 console.log('Source-to-runtime projection: 128/128 unique requirement rows; 18 columns isolate task ownership, implementation paths, verification evidence, and explicit runtime gaps.');
-console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
-console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
-console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.');
-console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
-console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
-console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the owning WP; 18 explicit cross-WP mappings; every support task ID and task title resolves in the 126-task plan.');
-console.log('Source-to-runtime matrix: 128/128 requirements have separate controller/service, API route, migration/schema, Angular route/component, event/worker, test, runbook and runtime disposition fields.');
 console.log('Trace integrity: related foundations are distinguished from dedicated implementations; missing paths are explicit and no requirement is accepted by the trace.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
