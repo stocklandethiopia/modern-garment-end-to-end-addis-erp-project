@@ -50,6 +50,6 @@ Current engineering continuation: work/wp01-cap004-source-to-runtime-trace-2026-
 
 ## CAP-004 source-to-runtime trace — 2 December 2026
 
-The 128-row decomposition is now accompanied by a separate 40-column source-to-runtime matrix and a 36-column method-trace register. Each requirement has explicit candidate controller/service, API route, migration/schema, Angular route/component, event/worker, test, operator-runbook and runtime-disposition fields. The validator checks register parity, matrix equality, existing task IDs/titles, preserved requirement IDs/statuses and referenced repository paths.
+The 128-row decomposition is now accompanied by a separate 18-column source-to-runtime matrix and a 36-column method-trace register. Each requirement has explicit candidate controller/service, API route, migration/schema, Angular route/component, event/worker, test, operator-runbook and runtime-disposition fields. The validator checks register parity, matrix equality, existing task IDs/titles, preserved requirement IDs/statuses and referenced repository paths.
 
 This is a source mapping and build-gap inventory, not proof of application completion. All 128 implementation statuses remain `not_started`; all 128 acceptance statuses remain `NOT_VERIFIED`. The next engineering increments must build missing layers in the fixed WP sequence and prove the named R3 acceptance scenarios against exact SHAs.
