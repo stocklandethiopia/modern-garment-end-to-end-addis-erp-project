@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  extractTraceSourcePaths,
   findMissingTraceSourcePaths,
   hasRequiredSupportingTasks,
+  isCompletionRuntimeDisposition,
 } from '../scripts/wp01-cap004-trace-integrity.mjs';
 
 const output = execFileSync('node', ['scripts/verify-wp01-r3-cap004-method-trace-register.mjs'], {
@@ -72,4 +74,54 @@ test('cross-WP primary task mappings require at least one supporting task', () =
   assert.equal(hasRequiredSupportingTasks('CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES', []), false);
   assert.equal(hasRequiredSupportingTasks('CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES', ['PROD-WP12-004']), true);
   assert.equal(hasRequiredSupportingTasks('PRIMARY_TASK_IN_OWNING_WP', []), true);
+});
+
+
+test('basename-only trace files resolve to the preceding explicit directory', () => {
+  const trace = 'Evidence: backend/tests/Feature/EnterpriseOrganizationStructureTest.php; DomainRlsSecurityTest.php';
+  assert.deepEqual(
+    extractTraceSourcePaths(trace),
+    [
+      'backend/tests/Feature/EnterpriseOrganizationStructureTest.php',
+      'backend/tests/Feature/DomainRlsSecurityTest.php',
+    ],
+  );
+});
+
+test('basename-only paths are checked, not silently skipped', () => {
+  const trace = 'Evidence: backend/tests/Feature/EnterpriseOrganizationStructureTest.php; DomainRlsSecurityTest.php';
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      trace,
+      (sourcePath) => sourcePath === 'backend/tests/Feature/EnterpriseOrganizationStructureTest.php',
+    ),
+    ['backend/tests/Feature/DomainRlsSecurityTest.php'],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths('Evidence: MissingTest.php', () => false),
+    ['MissingTest.php'],
+  );
+});
+
+test('validator rejects status prefixes that claim runtime completion', () => {
+  for (const value of [
+    'ACCEPTED',
+    'ACCEPTED: exact acceptance has passed',
+    'COMPLETE — all requirements implemented',
+    'COMPLETED: verified',
+    'IMPLEMENTED: all source and acceptance tests passed',
+    'PRODUCTION_READY: ready for production',
+    'PRODUCTION READY — release qualified',
+  ]) {
+    assert.equal(isCompletionRuntimeDisposition(value), true, value);
+  }
+  for (const value of [
+    'IMPLEMENTED_CANDIDATE: source exists but acceptance is open',
+    'PARTIAL_FOUND_NOT_ACCEPTED: foundations only',
+    'NO_DEDICATED_RUNTIME_SOURCE: implementation remains open',
+    'RELEASE_CONTROL_FOUND_NOT_ACCEPTED: release gates remain open',
+    'NOT_FOUND: no runtime source',
+  ]) {
+    assert.equal(isCompletionRuntimeDisposition(value), false, value);
+  }
 });

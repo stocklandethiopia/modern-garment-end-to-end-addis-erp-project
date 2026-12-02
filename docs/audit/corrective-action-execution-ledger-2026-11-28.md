@@ -392,3 +392,17 @@ The CAP-031 conditional-approval sub-workflow is **verified for integration** on
 The CAP-004 source mapping has been expanded and corrected on `work/wp01-cap004-requirement-decomposition-2026-12-02` / [PR #61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61). The dedicated source-to-runtime matrix contains 128 rows / 18 columns; the requirement decomposition contains 128 rows / 40 columns; the method-trace register contains 128 rows / 36 columns. Added API route, migration/schema, Angular route/component and runtime-disposition columns, and replaced generic prose with source-family-specific file/route/test references or explicit missing-layer findings. The validator compares all source-layer fields across registers, checks all 128 matrix rows against the controlled decomposition and verifies referenced repository paths in the exact checkout.
 
 This is still source traceability, not business implementation acceptance. All 128 implementation states remain `not_started`; all acceptance states remain `NOT_VERIFIED`. No code path is deemed complete merely because a neighbouring service/controller/migration exists. Current findings identify missing dedicated CRM, costing, MRP, HR/learning, maintenance, logistics, performance/HSE, full WMS/OMS, finance subledgers and durable integration/agent runtime pieces. The fixed WP sequence, approved Laravel/Angular/PostgreSQL architecture, task IDs and source scope are unchanged.
+
+
+## 3 December 2026 — CAP-039 exact-source trace validator correction
+
+**Existing task ownership:** `PROD-WP01-004` and `PROD-WP01-006`; no new task/CAP identifiers.  
+**Base:** `delivery/autonomous-wp-01-16` at `41848d3d81ab997c725fe4a581eee7cea1ebdf36`.  
+**Branch:** `work/wp01-cap039-trace-validator-corrections-2026-12-03`.
+
+- **Codex P2 — basename-only trace source omitted:** changed `scripts/wp01-cap004-trace-integrity.mjs` to resolve a filename-only item relative to the previous explicit repository path directory. A basename with no prior directory remains a missing path, so it cannot silently pass.
+- **Codex P2 — completion suffix evaded guard:** added status-prefix parsing in the trace helper and applied it in `scripts/verify-wp01-r3-cap004-method-trace-register.mjs`. A value such as `PRODUCTION_READY: ...` is rejected; legitimate partial/no-source labels remain allowed.
+- Added regression tests for both paths, unresolvable basenames, and positive/negative status-prefix cases in `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
+- Intake findings remain source evidence, not imported runtime acceptance. The 107-file v0.3 app is Node/SQLite and stays isolated; its own manifest and local test passes do not prove Laravel/PostgreSQL/Angular completion.
+- Exact final PR SHA and ERP CI, combined WP verification, WP-01 source verification and migration-static outcomes must be recorded after they actually run. Until then these checks are NOT RUN, not PASS.
+

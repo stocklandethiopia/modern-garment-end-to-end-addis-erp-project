@@ -1,3 +1,15 @@
+## Current engineering checkpoint — 3 December 2026 (WP-01 / CAP-039 validator hardening)
+
+**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `41848d3d81ab997c725fe4a581eee7cea1ebdf36`.  
+**Active engineering branch:** `work/wp01-cap039-trace-validator-corrections-2026-12-03`.  
+**Task ownership:** existing `PROD-WP01-004` and `PROD-WP01-006`; no new WP, CAP, R3, GAR or PROD-WP identifiers.
+
+- PR #61 merged at `41848d3d81ab997c725fe4a581eee7cea1ebdf36`; CAP-038/CAP-039 delivered the 128-row decomposition, 128-row/18-column source-to-runtime matrix, 128-row/36-column method trace and NFR qualification register. These are traceability/decomposition artifacts, not runtime completion. All 128 canonical R3 implementation states remain `not_started`; all acceptance states remain `NOT_VERIFIED`.
+- Codex review on the merged PR identified two additional P2 validator defects: basename-only secondary trace files were not checked against the exact checkout, and a completion status followed by rationale (for example `PRODUCTION_READY: ...`) could evade the completion guard. This branch fixes both and adds regression tests. Previously reported P2/P3 findings in that PR (worker/runbook fields, cross-WP supporting task presence, summary duplication, column counts and refreshed branch base) are already reflected in the merged source/tests.
+- The source intake remains isolated at `source-intake/stockland-garment-erp-local-v0.3.0/`. Its Node/SQLite application is not the canonical runtime. Port business invariants only after mapping them to the approved Laravel/PostgreSQL domain, migrations, RLS and Angular flows.
+- Latest applicable third-party source review is `docs/engineering/third-party-source-adoption-register-2026-12-02.md`. Candidates remain uninstalled until their exact package version, SPDX/transitive licences, security, compatibility, integrity, notices and feature tests pass.
+- Exact-head verification for this correction branch is pending until its PR head is created; do not inherit earlier PR #61 PASS results. Run source-package, ERP CI, combined WP-00–WP-16 and migration-static checks on the final correction PR SHA.
+
 # Delivery Handover Register — WP-00 to WP-16
 
 ## Current engineering checkpoint — 2 December 2026 (WP-01 CAP-038 and WP-02 source work)

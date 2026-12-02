@@ -46,6 +46,15 @@ Exact supported patch versions are recorded in the platform standard and must be
 14. Payroll and differentiated variable-compensation schemes: docs/hr/payroll-and-variable-compensation.md
 15. Approved reference repository review: docs/references/reference-repositories.md
 
+## Current delivery checkpoint — 3 December 2026
+
+**Canonical integration branch:** `delivery/autonomous-wp-01-16`  
+**Current delivery SHA:** `41848d3d81ab997c725fe4a581eee7cea1ebdf36`  
+**Latest integrated increments:** WP-02 CAP-037 / PR #60; WP-01 CAP-038/CAP-039 trace decomposition / PR #61.  
+**Current corrective work branch:** `work/wp01-cap039-trace-validator-corrections-2026-12-03` (validator hardening under existing `PROD-WP01-004/006`).
+
+PR #61 is merged at the current delivery SHA. It provides requirement decomposition, task/source-path trace and internal NFR qualification assets. It does **not** mean the 128 requirements are implemented or accepted: all 128 canonical implementation statuses remain `not_started` and all 128 acceptance states remain `NOT_VERIFIED`. The 126-task plan remains the execution authority. This delivery SHA supersedes the dated 30 November snapshot below.
+
 ## Current canonical delivery and WP-00–WP-16 baseline — 30 November 2026
 
 **Canonical integration branch:** `delivery/autonomous-wp-01-16`  

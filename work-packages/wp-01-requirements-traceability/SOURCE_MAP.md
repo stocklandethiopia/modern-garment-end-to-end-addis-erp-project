@@ -178,3 +178,11 @@ The trace fields separately identify controller/service source, API route file/f
 Confirmed major missing/partial layers include customer-neutral CRM, costing engine, full distribution network, workflow engine/KPI catalogue, connector/provider registry and durable outbox dispatcher, MRP, HR employee lifecycle, learning/certification, HSE/performance lifecycle, transportation/returns, dedicated maintenance, full WMS/OMS, finance subledgers, time/attendance/payroll workbench, full PLM CAD/3D, and WP-specific operator runbooks. The rows identify what to build rather than treating intake/sample artifacts as application source.
 
 No duplicated runtime has been added under `work-packages/`; canonical executable code remains under `backend/`, `frontend/`, migrations, tests and CI.
+
+
+## 3 December 2026 — CAP-039 validator defect correction
+
+- The exact-checkout validator now resolves a basename-only trace entry against the directory of the preceding explicit path; a basename without a usable parent directory is still reported as missing.
+- Runtime disposition validation now rejects completion prefixes even when explanatory text follows (for example `PRODUCTION_READY: ...`) while preserving legitimate values such as `PARTIAL_FOUND_NOT_ACCEPTED`, `IMPLEMENTED_CANDIDATE` and `NO_DEDICATED_RUNTIME_SOURCE`.
+- Regression coverage is in `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
+- These are source-trace validator integrity improvements under existing `PROD-WP01-004/006`, not changes to the 128 requirement statuses or acceptance decisions.
