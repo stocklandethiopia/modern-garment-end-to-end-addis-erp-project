@@ -4,6 +4,8 @@
 **Architecture:** Angular 22 / TypeScript 6; PHP 8.5 / Laravel 13; PostgreSQL 18 forced tenant RLS; Redis 8.2; Python 3.15 isolated specialist compute; Docker / Compose v2; REST/OpenAPI 3.1; provider-neutral private storage.  
 **Decision class:** delegated engineering qualification targets. They are internal build/release test thresholds, not a customer-facing SLA, infrastructure warranty or owner-approval process.
 
+**Standing workflow:** [Engineering Execution Workflow — effective 3 December 2026](../governance/standing-engineering-execution-workflow-2026-12-03.md). These qualification checks are executed as part of implementation and release engineering; they do not form a separate engineering-acceptance stage or second approval gate.
+
 ## 1. Qualification rules
 
 1. Tests must record exact source SHA, test profile, dataset shape, infrastructure size, runner/environment, load generator version, warm-up, sample duration, result artifact and failure reason.
