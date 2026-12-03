@@ -1,18 +1,20 @@
-# WP-16 — End-to-End Acceptance, Security, Reliability, Build, Deployment and Rollback
+# WP-16 — End-to-End Verification, Security, Reliability, Build, Deployment and Rollback
 
 **Package:** WP-16  
 **Status:** APPLICATION / COMPONENT CI DELIVERED — full E2E, migration upgrade/recovery and signed release evidence remain in execution  
-**Scope:** Approved platform, code quality, security and deployment standards; acceptance journeys from WP-01; all domain packages WP-03–WP-15.
+**Scope:** Approved platform, code quality, security and deployment standards; requirement test scenarios from WP-01; all domain packages WP-03–WP-15.
+
+> **Standing workflow:** [Engineering Execution Workflow — effective 3 December 2026](../governance/standing-engineering-execution-workflow-2026-12-03.md). WP-16 E2E, staging/UAT, reliability, security, recovery and release checks are engineering verification in the same continuous workflow. They do not create a second engineering-acceptance stage or require a separate package sign-off. Human authorization remains only for the specific live statutory, customer-data, financial or production operation that requires it.
 
 ## 1. Purpose and release principle
 
-This package defines how the full ERP is verified, packaged, deployed and recovered. A release is not accepted because documentation exists or a frontend page loads. It must prove the complete critical business journeys, data integrity, tenant isolation, legal-rule safety, performance, backup/restore and operational readiness.
+This package defines how the full ERP is verified, packaged, deployed and recovered. Engineering delivery is not complete because documentation exists or a frontend page loads: the same continuous workflow must prove the complete critical business journeys, data integrity, tenant isolation, legal-rule safety, performance, backup/restore and operational readiness. Passing these checks is engineering verification; no second engineering-acceptance ceremony follows.
 
-**Execution status:** the documentation-only baseline is historical. The repository now contains the Angular/Laravel application, executable PostgreSQL migrations/RLS controls, automated tests and CI. PR #39's exact-head candidate passed ERP CI #46263877381 and combined WP verification #46263877375, including 153 backend tests / 1,827 assertions and 40 Angular tests across 12 files. Component and combined-candidate verification exist; full E2E and production-release acceptance remain distinct outcomes:
-1. Release engineering and acceptance criteria are defined.
-2. Component build/test and database-migration evidence now exists; E2E-001–008, migration upgrade/restore, adversarial security, accessibility, load/soak, staging/UAT, signed installer/image and required operator/legal approvals must still be executed and recorded.
+**Execution status:** the documentation-only baseline is historical. The repository now contains the Angular/Laravel application, executable PostgreSQL migrations/RLS controls, automated tests and CI. PR #39's exact-head candidate passed ERP CI #46263877381 and combined WP verification #46263877375, including 153 backend tests / 1,827 assertions and 40 Angular tests across 12 files. Component and combined-candidate verification exist; full E2E and operational-release evidence remain outstanding:
+1. Release engineering and its test/verification criteria are defined.
+2. Component build/test and database-migration evidence now exists; E2E-001–008, migration upgrade/restore, adversarial security, accessibility, load/soak, staging/UAT, signed installer/image and any required operator/legal action must still be executed and recorded within the same engineering workflow.
 
-No production deployment or release claim can be made without a successful immutable artifact, authorized operator, environment evidence and operational sign-off.
+No production deployment claim can be made without a successful immutable artifact, the authorized operator and credentials, and the required environment/operational controls. This is an actual deployment boundary, not a second engineering-acceptance stage.
 
 ## 2. Environments and promotion
 
@@ -21,7 +23,7 @@ No production deployment or release claim can be made without a successful immut
 | Local developer | Isolated code/design/test | Synthetic data and local-only secrets | Same code commands as CI |
 | CI ephemeral | Lint, unit, integration, security and build | Disposable database/Redis; test credentials | All required jobs pass |
 | Integration | Test connected module behavior | Synthetic/anonymized data; sandbox connector | Domain owners verify source/consumer contracts |
-| Staging/UAT | End-to-end business acceptance and deployment rehearsal | Representative synthetic or lawfully anonymized data; sandbox integrations | Business/technical/legal reviewer sign-off |
+| Staging/UAT | Execute end-to-end business scenarios and rehearse deployment | Representative synthetic or lawfully anonymized data; sandbox integrations | Record scenario outcomes, defects, reconciliation and operational evidence; no separate engineering-acceptance ceremony |
 | Production | Live customer transactions | Customer-authorized secrets/data, monitored and backed up | Formal release/operator and customer authority |
 
 The same immutable image digest is promoted between environments. Production is never built from a mutable branch or a different set of dependencies.
@@ -159,7 +161,7 @@ Telemetry:
 7. Accountable operator authorizes production release, monitoring window and communication.
 8. Deploy compatible app, run migration job once and verify health/metrics.
 9. If thresholds breached, pause rollout, rollback app if schema-compatible or run approved forward recovery; preserve audit and customer transaction consistency.
-10. Verify queues/reconciliation, report status, and close only after operator and business acceptance.
+10. Verify queues/reconciliation and retain the executed scenario results; any actual live operation remains with its authorized operator.
 
 A GitHub merge, tag or successful CI job is not itself permission for live production deployment.
 
@@ -180,7 +182,7 @@ A GitHub merge, tag or successful CI job is not itself permission for live produ
 | incidents / postmortems | impact, detection, timeline, mitigation, RCA and actions |
 | release_approvals | business, legal, security, data and operator decision evidence |
 
-## 13. Acceptance tests and go/no-go
+## 13. Requirement tests and release criteria
 
 | Test | Required evidence | Go/no-go |
 |---|---|---|
@@ -207,11 +209,11 @@ A GitHub merge, tag or successful CI job is not itself permission for live produ
 
 **Decision:** WP-16 release design internally accepted. Specification work packages WP-00–WP-16 are complete as design artifacts. Runtime implementation and verification are the next engineering execution layer and must never be represented as complete until evidenced.
 
-## 15. Miret integrated acceptance (additional candidate requirement)
+## 15. Miret integrated verification coverage (existing product requirement)
 
 The Miret contract in docs/product/miret-system-operating-model.md adds five exact-head acceptance journeys to the existing E2E suite: (1) initiative-to-product passport-to-sale/return identity and genealogy; (2) incoming and inline quality holds, rework and independent reinspection; (3) monthly capacity/MPS-to-daily-line-to-hourly-output reconciliation against effective SAM; (4) role/task-specific agent capability with permission, idempotency and human-approval tests; and (5) customer/branch/store feedback linked to product/CAPA/next initiative.
 
-These are required acceptance coverage, not a PASS assertion. WP-16 must link each journey to an automated test, owner/UAT evidence, source commit and exact workflow result. Factory calibration, customer-specific standards, local professional sign-off and production deployment remain separate gates.
+These are required test scenarios, not a PASS assertion or a second approval stage. WP-16 must execute and link each journey to an automated test, UAT/workflow evidence, source commit and exact workflow result. Factory calibration, customer-specific standards and local professional approval remain only where the actual business or statutory action requires them; production deployment remains an authorized operational action.
 
 
 ## 16. Release-evidence execution control
@@ -222,7 +224,7 @@ The controlled release workflow must consume an immutable release-evidence manif
 
 The [Enterprise Technology and Agent Platform Standard](../architecture/enterprise-technology-and-agent-platform-standard.md) applies to every package. WP-16 verifies its critical security, reliability, replacement and operational scenarios as part of existing release evidence; this does not create a separate release or waive AT-REL/E2E requirements.
 
-At minimum, final acceptance must demonstrate:
+At minimum, final engineering verification must demonstrate:
 
 - Provider/model replacement through a versioned adapter without changing domain transaction ownership or business schemas; include contract, evaluation, security/privacy and rollback evidence.
 - Tenant, entity, site and resource authorization for agent reads, tools, workers, exports and analytics under forced RLS and least-privilege service roles.
