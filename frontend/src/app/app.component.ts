@@ -58,6 +58,11 @@ export class AppComponent {
     if (this.session.selectTenant(tenantId)) void this.router.navigateByUrl('/');
   }
 
+  enterPlatform(): void {
+    this.session.clearActiveTenant();
+    void this.router.navigateByUrl('/platform/tenants');
+  }
+
   signOut(): void {
     this.session.logout().subscribe();
   }
