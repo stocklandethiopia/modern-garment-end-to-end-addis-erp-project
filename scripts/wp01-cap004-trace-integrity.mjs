@@ -107,7 +107,7 @@ export function hasRequiredSupportingTasks(mappingScope, supportingTaskIds) {
  * PARTIAL_FOUND_NOT_ACCEPTED remain valid trace dispositions.
  */
 export function isCompletionRuntimeDisposition(value) {
-  return /^(?:ACCEPTED|COMPLETE(?:D)?|IMPLEMENTED|PRODUCTION(?:[\s_-]+)READY)(?=$|[\s:—–-])/i
+  return /^(?:ACCEPTED|COMPLETE(?:D)?|IMPLEMENTED|PRODUCTION(?:[\s_\-\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]+)READY)(?=$|[\s:\u2010-\u2015\u2212\uFE58\uFE63\uFF0D-])/i
     .test(String(value ?? '').trim());
 }
 
