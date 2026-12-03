@@ -58,7 +58,7 @@ export function extractTraceSourcePaths(value) {
     if (!token) continue;
 
     // A root-qualified path must never be re-rooted beneath a prior sibling directory.
-    if (/^(?:backend|frontend|docs|scripts|\\.github)\\//.test(token)) {
+    if (/^(?:backend|frontend|docs|scripts|\.github)\//.test(token)) {
       paths.push(token);
       const separator = token.lastIndexOf('/');
       currentDirectory = separator > 0 ? token.slice(0, separator) : null;
