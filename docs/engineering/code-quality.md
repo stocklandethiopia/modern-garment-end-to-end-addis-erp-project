@@ -1,5 +1,7 @@
 # Engineering, Syntax and Code Quality Standard
 
+> **Execution workflow:** Follow the [Standing Engineering Execution Workflow](../governance/standing-engineering-execution-workflow-2026-12-03.md). Code review, automated tests and exact-SHA checks are normal verification within implementation; no separate formal engineering-acceptance stage or second gate is added.
+
 ## 1. General rules
 
 - Prefer readable, explicit, typed and testable code over cleverness.
