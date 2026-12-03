@@ -1,5 +1,8 @@
 # WP-01 — requirements and traceability source map
 
+> **Standing engineering workflow:** [Owner-directed Engineering Execution Workflow — effective 3 December 2026](../../docs/governance/standing-engineering-execution-workflow-2026-12-03.md). This source map and all linked CAP-004/R3 trace registers are governed by that policy. AT-* scenarios are test specifications inside implementation; no separate engineering-acceptance stage, second gate or duplicate per-requirement approval state is required. Keep one canonical implementation status per R3 requirement and change it only when the corresponding target capability is built.
+
+
 **Disposition:** source-package integrity and package tests are verified; CAP-004 has now decomposed all 128 R3 requirements and mapped them to the existing execution plan, while the canonical ERP implementation remains **not complete**. The R3 package itself keeps every canonical implementation status as `not_started`.
 
 ## Collected source/artifacts
