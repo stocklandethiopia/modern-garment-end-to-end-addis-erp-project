@@ -88,6 +88,28 @@ test('basename-only trace files resolve to the preceding explicit directory', ()
   );
 });
 
+test('trailing sentence punctuation is removed before basename-only path validation', () => {
+  const trace = [
+    'Migration: backend/database/migrations/2026_11_26_000026_create_customer_credit_decision_controls.php',
+    'create_payroll_line_evidence_hash.php.',
+  ].join('; ');
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      trace,
+      (sourcePath) => sourcePath === 'backend/database/migrations/2026_11_26_000026_create_customer_credit_decision_controls.php'
+        || sourcePath === 'backend/database/migrations/create_payroll_line_evidence_hash.php',
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths(trace, () => false),
+    [
+      'backend/database/migrations/2026_11_26_000026_create_customer_credit_decision_controls.php',
+      'backend/database/migrations/create_payroll_line_evidence_hash.php',
+    ],
+  );
+});
+
 test('basename-only paths are checked, not silently skipped', () => {
   const trace = 'Evidence: backend/tests/Feature/EnterpriseOrganizationStructureTest.php; DomainRlsSecurityTest.php';
   assert.deepEqual(
@@ -112,6 +134,9 @@ test('validator rejects status prefixes that claim runtime completion', () => {
     'IMPLEMENTED: all source and acceptance tests passed',
     'PRODUCTION_READY: ready for production',
     'PRODUCTION READY — release qualified',
+    'PRODUCTION–READY: typographic en dash must not bypass the guard',
+    'PRODUCTION—READY: typographic em dash must not bypass the guard',
+    'PRODUCTION‐READY: unicode hyphen must not bypass the guard',
   ]) {
     assert.equal(isCompletionRuntimeDisposition(value), true, value);
   }
