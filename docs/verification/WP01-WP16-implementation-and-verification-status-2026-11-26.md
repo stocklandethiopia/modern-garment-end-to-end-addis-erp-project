@@ -1,5 +1,7 @@
 # WP-01–WP-16 implementation and verification status
 
+> **Historical snapshot note:** This file records the status observed on 26 November 2026. Current execution is governed by the [Standing Engineering Execution Workflow, effective 3 December 2026](../governance/standing-engineering-execution-workflow-2026-12-03.md). Historical "acceptance" and "sign-off" labels below refer to scenario/test evidence or genuine business/legal/production authorities; they do not require a second formal engineering-acceptance stage or package approval ceremony.
+
 **Snapshot date:** 2026-11-26  
 **Latest integrated merge commit:** `bd41c83e141835db3c0f03ac8d711096728a07b4` (PR #9 merged 27 November 2026; PRs #5–#7 are earlier integrated increments).  
 **Canonical integration branch:** `delivery/autonomous-wp-01-16`  
