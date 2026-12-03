@@ -1,3 +1,5 @@
+> **Standing rule for every handover:** [Engineering Execution Workflow — effective 3 December 2026](../governance/standing-engineering-execution-workflow-2026-12-03.md). No separate formal engineering-acceptance stage or second acceptance gate. AT-* scenarios, task definitions of done and exact-SHA CI are engineering test/verification evidence; legacy acceptance-status fields are not a separate approval state.
+
 ## Current engineering checkpoint — 3 December 2026 (WP-01 / CAP-039 validator hardening)
 
 **Canonical delivery base:** `delivery/autonomous-wp-01-16` at `41848d3d81ab997c725fe4a581eee7cea1ebdf36`.  
@@ -20,7 +22,7 @@
 
 ### Current in-sequence work
 
-- **WP-01 / CAP-038:** PR [#61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61) expands existing CAP-004 into a 128-row R3 decomposition, task mapping and implementation-path projection. These are traceability/worklist assets—not implementation acceptance. All 128 R3 implementation states remain `not_started`; all acceptance states remain `NOT_VERIFIED`.
+- **WP-01 / CAP-038:** PR [#61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61) expands existing CAP-004 into a 128-row R3 decomposition, task mapping and implementation-path projection. These are traceability/worklist assets—not runtime capabilities. They do not add an engineering-acceptance stage. All 128 R3 implementation states remain `not_started`; all acceptance states remain `NOT_VERIFIED`.
 - **WP-02 / CAP-036–CAP-037:** PR #59 and PR #60 are integrated in delivery. PR #60 supplies the authority/instrument/review/obligation workbench foundation.
 - **WP-02 / PROD-WP02-004:** PR [#62](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/62) is integrated at delivery `ab3955db0957a183b28f9f25975812c5608ea391`; it supplies Ethiopian/Gregorian date conversion, tenant timezone/locale services, Amharic/English formatting and calendar-aware regulatory date fields.
 - **WP-02 / PROD-WP02-001/002/008:** PR [#63](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/63) implements private statutory-source byte intake on `work/wp02-regulatory-source-private-upload-2026-12-02`. Its upload path is not integrated yet; latest exact-head verification must prove the object bytes, stored size and SHA-256 before this increment can be merged. It does not verify official-source truth or approve/activate legal rules.
