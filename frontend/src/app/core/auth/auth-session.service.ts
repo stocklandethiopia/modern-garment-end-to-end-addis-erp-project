@@ -127,6 +127,13 @@ export class AuthSessionService {
     return true;
   }
 
+  clearActiveTenant(): void {
+    if (this.activeTenantState() !== null) {
+      this.tenantContextChangedSubject.next();
+      this.activeTenantState.set(null);
+    }
+  }
+
   logout(): Observable<unknown> {
     if (!this.tokenState()) {
       this.clearSession();
