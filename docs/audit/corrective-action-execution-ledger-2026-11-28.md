@@ -5,12 +5,27 @@
 **Record date:** 2 December 2026  
 **Historical record date:** 28 November 2026  
 **Control item:** CAP-001–CAP-037 — sequenced corrective-action execution ledger  
-**Active WP-01 workstream:** CAP-004; PR #61 on `work/wp01-cap004-requirement-decomposition-2026-12-02`; 128-row requirement decomposition and NFR qualification catalogue are undergoing exact-SHA verification.  
+**Active WP-01 workstream:** CAP-004/CAP-039; PR [#64](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/64) on `work/wp01-cap039-trace-validator-corrections-2026-12-03`; existing tasks `PROD-WP01-004` and `PROD-WP01-006`; source-path validation, synchronized registers and standing workflow propagation are under exact-SHA verification.  
 **Completed prior increment:** WP-02 CAP-037 integrated by PR #60 at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`; post-merge ERP CI and migration integrity both PASS.  
 **Active WP-16 workstream:** CAP-030; migration integrity guard is integrated; restore/recovery and final main-promotion reconciliation remain in the release train.  
 **Canonical delivery:** `delivery/autonomous-wp-01-16` at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`. PR #60 is closed/merged.  
 **Main:** `4828ddcc772bd2e8606c6cae05383b054d1a6457`; PR #1 remains open/draft; the main-only migration application status has not been established from repository evidence.  
 **Master audit:** [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60`.
+## 3 December 2026 — CAP-039 exact-source trace correction and owner standing workflow
+
+**Existing task ownership:** `PROD-WP01-004` and `PROD-WP01-006`; no new task, CAP, WP, R3 or GAR identifiers.  
+**Branch / PR:** `work/wp01-cap039-trace-validator-corrections-2026-12-03` / [PR #64](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/64).
+
+- Hardened exact source-path extraction for root-qualified paths, relative siblings, prose-prefixed basenames and sentence punctuation. Completion-prefix validation now rejects Unicode dash variants such as `PRODUCTION–READY` and `PRODUCTION—READY`.
+- Corrected 60 duplicated InventoryLedgerService path references across the three synchronized 128-row registers, and replaced 15 wildcard merchandising service references with five exact Git-tree file paths in each register.
+- Added source-to-runtime regression tests. The WP-00 governance register now includes D-0014 and the validator/test expect 14 sequential decisions; source pins reflect the updated governing documents.
+- The 3 December owner-directed workflow is effective immediately through final product delivery and applies to every CAP/WP document, code change, test, handover and release. There is no separate engineering-acceptance stage or second gate. AT-* scenarios are test specifications; each R3 has one canonical implementation status that changes only when the business capability is built. Actual statutory/legal, finance/payroll, security and production-operation authorities remain for the specific action that requires them.
+- Latest exact-head verification at the time of this ledger update is recorded in [PR #64](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/64) and the [handover register](../work-packages/handover-register.md). Do not transfer PASS between SHAs; rerun applicable checks after this documentation update.
+
+**Implementation disposition:** this CAP-039 increment corrects source trace and the standing engineering workflow. It does not implement the 128 R3 business capabilities; they remain build work under the existing task plan.
+
+---
+
 ## 2 December 2026 — CAP-038 WP-01 128-row requirement decomposition and NFR qualification
 
 **Existing task ownership:** PROD-WP01-002, PROD-WP01-003, PROD-WP01-004, PROD-WP01-005 and PROD-WP01-006; no new task IDs.  
