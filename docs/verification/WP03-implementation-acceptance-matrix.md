@@ -211,3 +211,15 @@ Current tested source head `6046d02b39390210717cea1eb03048780b503d45`, based on 
 **Implemented and tested:** active BRAND/MARKET READ/MANAGE filtering for brands, seasons, collections, range plans, range lines and assortment plans/lines; SITE filtering where a site is assigned; unbound brand and unmarketed season creation denied for scoped profiles; merchandising dashboard denied to scoped members until every KPI/queue is filterable. The range-freeze regression uses an independently assigned APPROVE member, preserving maker-checker separation.
 
 **Still open:** entity, department, warehouse, channel and other record-level scopes; all remaining WP API/query paths and non-merchandising dashboards; end-to-end target-resource authorization coverage; MFA/OIDC/SSO, retention/legal hold/export/recovery, audit integrity, expiry jobs, operator bootstrap, browser/accessibility/load/concurrency/restore proof and migration upgrade/recovery. This scoped-read slice does not close WP-03 or CAP-030. PR #39 remains draft/unmerged.
+
+
+## 3 December 2026 — tenant context / application boundary correction
+
+Working branch: `work/wp03-tenant-application-boundary-2026-12-03` (based on delivery `41848d3d81ab997c725fe4a581eee7cea1ebdf36`).
+
+- Added route guards to all currently registered tenant workspace routes; global tenant register and operator-grant UI are separately guarded.
+- Active tenant switch invalidates pending tenant-scoped HTTP responses and resets the current route to the workspace root.
+- Laravel tenant middleware checks the ACTIVE status of both the global identity and the tenant membership, preventing continued customer access by an identity deactivated after token issuance.
+- Added Angular guard/interceptor regression specifications and a PostgreSQL tenant middleware regression in `TenantIsolationTest`.
+
+**Disposition:** implementation candidate only. Run frontend tests/build, backend PostgreSQL feature suite, tenant/RLS/security suite, migration static guard and combined WP checks on the exact branch head. Existing GAR-ENT / GAR-PLT acceptance states remain open until their full scenarios are proved.
