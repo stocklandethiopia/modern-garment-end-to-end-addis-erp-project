@@ -11,6 +11,8 @@
 
 ---
 
+> **Standing workflow:** [Owner-directed engineering execution workflow, effective 3 December 2026](../governance/standing-engineering-execution-workflow-2026-12-03.md). This plan's task criteria and AT-* scenarios are executable build/test specifications. Exact-SHA engineering verification is part of delivery; there is no separate formal engineering-acceptance stage or second acceptance gate.
+
 ## 1. Production objective and boundary
 
 Deliver one connected apparel operating system across business initiative, merchandising, product design and engineering, sourcing, IE, route/SOP management, departmental manufacturing, quality/HSE, warehouse, distribution, commerce, finance, HR/payroll, documents, integrations, analytics and governed agents. Deliver the reproducible master installer and operational lifecycle as a first-class product output.
@@ -36,7 +38,7 @@ This plan is bounded by the approved scope. It does not authorize a replacement 
 
 Every task that creates or changes executable source must satisfy all applicable gates below. A gate may be marked NOT APPLICABLE only with a recorded technical reason.
 
-**QG-01 — Requirement traceability.** Link task → approved requirement/GAR → domain owner → source path/API/UI/migration/event → automated acceptance scenario → handover evidence. No untraceable feature or silent requirement omission.
+**QG-01 — Requirement traceability.** Link task → approved requirement/GAR → domain owner → source path/API/UI/migration/event → automated requirement test scenario → handover evidence. No untraceable feature or silent requirement omission.
 
 **QG-02 — Business workflow completeness.** Implement actors, authority, lifecycle/state transitions, required data, validations, exceptions, maker-checker, audit, operational queues and downstream hand-offs. A table or CRUD endpoint alone is insufficient.
 
@@ -56,7 +58,7 @@ Every task that creates or changes executable source must satisfy all applicable
 
 **QG-10 — Exact-SHA delivery evidence.** Record branch, commit SHA, changed paths, migration result, required CI workflow/job results, test counts, artifact identity and remaining task IDs. A missing runner is NOT RUN, never PASS; use an alternate supported verification route without weakening the check.
 
-**QG-11 — End-to-end business proof.** Every vertical slice is exercised from its authoritative upstream source through downstream transaction and reconciliation, including negative/exception cases. Package completion requires its full accepted scenario set, not just component tests.
+**QG-11 — End-to-end business proof.** Every vertical slice is exercised from its authoritative upstream source through downstream transaction and reconciliation, including negative/exception cases. Package completion is evidenced by implementation of its full scope and passing applicable end-to-end scenario tests, not just component tests. No additional engineering-acceptance sign-off follows those checks.
 
 **QG-12 — Operations and release.** Applicable tasks include build reproducibility, upgrade/rollback, health checks, monitoring, backup/restore, recovery, load/soak, security review, staging/UAT and approved deployment evidence.
 
@@ -68,7 +70,7 @@ Every task that creates or changes executable source must satisfy all applicable
 
 ### 1.3 Constraint and approval handling
 
-1. Tool quotas, free-tier limits, runner allocation, session boundaries, local compute limits, missing optional workspace integrations and temporary network failures are delivery-continuity issues. They do not narrow requirements or alter the acceptance criteria.
+1. Tool quotas, free-tier limits, runner allocation, session boundaries, local compute limits, missing optional workspace integrations and temporary network failures are delivery-continuity issues. They do not narrow requirements or alter the engineering verification criteria.
 2. Resolve such issues through the approved repository workflow and equivalent verification routes: another eligible runner, a local reproducible command, separate exact-SHA test, staged/isolated execution or supported tool. Keep the original quality gate.
 3. If a particular check cannot run, preserve its status as NOT RUN with the precise cause and next executable verification task. Continue all independent work. Never invent a pass, test count, artifact, approval or deployment.
 4. A genuine external professional/legal/customer sign-off, missing external credential or accountable high-impact approval blocks only the specific activation/transaction/deployment action that requires it. It does not stop design, implementation, migration authoring, tests, documentation, non-production verification or unrelated package tasks.
@@ -96,7 +98,7 @@ Every task that creates or changes executable source must satisfy all applicable
 
 ---
 
-## 3. WP-01 — Requirements inventory, traceability and acceptance model
+## 3. WP-01 — Requirements inventory, traceability and test-scenario model
 
 **Purpose:** ensure every approved product, operational, security, localization and quality requirement has a testable implementation and evidence path.
 
