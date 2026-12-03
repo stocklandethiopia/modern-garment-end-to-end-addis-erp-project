@@ -79,7 +79,7 @@
         }
       }
 
-      @if (session.isPlatformOperator()) {
+      @if (!session.activeTenant() && session.isPlatformOperator()) {
         <nav class="primary-nav" aria-label="Platform administration">
           <span class="nav-caption">GLOBAL PLATFORM</span>
           <a class="nav-link" routerLink="/platform/tenants" routerLinkActive="active">
@@ -110,6 +110,9 @@
           <strong>{{ session.activeTenant() ? 'Workspace' : 'Global platform' }}</strong>
         </div>
         <div class="topbar-actions">
+          @if (session.isPlatformOperator() && session.activeTenant()) {
+            <a class="app-switch-link" routerLink="/platform/tenants">Global platform</a>
+          }
           <span class="environment-label">DEVELOPMENT FOUNDATION</span>
           <span class="user-label">{{ session.user()?.name }}</span>
           <button type="button" class="sign-out-button" (click)="signOut()">Sign out</button>
