@@ -91,7 +91,7 @@ Every task that creates or changes executable source must satisfy all applicable
   - **Acceptance:** architecture/code review confirms data ownership, permitted dependency direction and API/event communication for each cross-domain integration.
 - [ ] **PROD-WP00-004 — Decision, risk and change register.** Maintain explicit engineering decisions, risk owner, mitigation, exception path, expiration and change approval. Separate technical assumptions from approved policy and legal interpretation.
   - **Acceptance:** every material decision is linked to evidence and authority; scope changes use the established approval route.
-- [ ] **PROD-WP00-005 — Evidence-led handover and autonomous progression.** Maintain task-level PASS/PARTIAL/BLOCKED/FAIL/NOT RUN/NOT APPLICABLE/PENDING OWNER APPROVAL, exact SHA, tests, evidence and next task. Complete self-review and internally approve in-scope package work on evidence without routine owner pauses.
+- [ ] **PROD-WP00-005 — Evidence-led handover and autonomous progression.** Maintain task-level PASS/PARTIAL/BLOCKED/FAIL/NOT RUN/NOT APPLICABLE/HUMAN ACTION REQUIRED, exact SHA, tests, evidence and next task. Self-verify implemented tasks against their definitions of done and exact-SHA test evidence; reserve HUMAN ACTION REQUIRED for the specific statutory, external or high-impact operation that needs an authorized actor. Do not create a separate package-acceptance stage.
   - **Acceptance:** handover register matches repository state; no task is promoted by narrative assertion; genuine human-only actions are isolated and independent work continues.
 
 **Exit:** governance and task baseline are current; fixed WP sequence and delegated execution are followed; all change/evidence records are in GitHub.
