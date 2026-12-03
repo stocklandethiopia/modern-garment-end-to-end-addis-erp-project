@@ -57,6 +57,18 @@ export function extractTraceSourcePaths(value) {
     const token = segment.trim().replace(/^['"`]|['"`]$/g, '').replace(/[.,:]+$/, '');
     if (!token) continue;
 
+    // A root-qualified path must never be re-rooted beneath a prior sibling directory.
+    if (/^(?:backend|frontend|docs|scripts|\\.github)\\//.test(token)) {
+      paths.push(token);
+      const separator = token.lastIndexOf('/');
+      currentDirectory = separator > 0 ? token.slice(0, separator) : null;
+      const parentSeparator = currentDirectory?.lastIndexOf('/') ?? -1;
+      siblingBaseDirectory = parentSeparator > 0
+        ? currentDirectory.slice(0, parentSeparator)
+        : null;
+      continue;
+    }
+
     if (/^(?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9_-]+$/.test(token)) {
       const sourcePath = siblingBaseDirectory
         ? `${siblingBaseDirectory}/${token}`
