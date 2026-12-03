@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { platformAdminGuard, platformOperatorGuard, tenantWorkspaceGuard } from './core/auth/auth.guards';
+import { platformAdminGuard, platformLandingGuard, platformOperatorGuard, tenantWorkspaceGuard } from './core/auth/auth.guards';
 
 import { OverviewComponent } from './pages/overview/overview.component';
 import { LegalEntitiesComponent } from './features/enterprise/legal-entities.component';
@@ -22,7 +22,7 @@ import { PlatformTenantsComponent } from './features/platform/platform-tenants.c
 import { RegulatoryWorkbenchComponent } from './features/localization/regulatory-workbench.component';
 
 export const routes: Routes = [
-  { path: '', component: OverviewComponent, title: 'Overview · Modern Garment ERP' },
+  { path: '', component: OverviewComponent, canActivate: [platformLandingGuard], title: 'Overview · Modern Garment ERP' },
   { path: 'enterprise/members', component: TenantMembersComponent, canActivate: [tenantWorkspaceGuard], title: 'Tenant members · Modern Garment ERP' },
   { path: 'enterprise/legal-entities', component: LegalEntitiesComponent, canActivate: [tenantWorkspaceGuard], title: 'Legal entities · Modern Garment ERP' },
   { path: 'enterprise/sites', component: BusinessSitesComponent, canActivate: [tenantWorkspaceGuard], title: 'Business sites · Modern Garment ERP' },
