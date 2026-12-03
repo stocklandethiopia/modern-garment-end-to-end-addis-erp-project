@@ -10,11 +10,11 @@ const register = fs.readFileSync(registerPath, 'utf8');
 test('governance register contains the complete, uniquely numbered control records', () => {
   const result = validateRegisterText(register);
   assert.deepEqual(result.errors, []);
-  assert.equal(result.counts.decision, 13);
+  assert.equal(result.counts.decision, 14);
   assert.equal(result.counts.assumption, 8);
   assert.equal(result.counts.risk, 12);
   assert.equal(result.counts.exception, 6);
-  assert.equal(result.uniqueIds, 39);
+  assert.equal(result.uniqueIds, 40);
 });
 
 test('governance validator rejects a missing mandatory decision field', () => {
