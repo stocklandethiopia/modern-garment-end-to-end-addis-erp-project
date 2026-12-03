@@ -332,3 +332,19 @@ A report-only disposition is allowed only where source/build/test work is unnece
 6. **GitHub delivery.** Use dedicated WP work branches and the canonical delivery branch. Merge an integration increment when its applicable exact-SHA engineering gates pass. Complete final `main` promotion and GitHub release when the WP-16 engineering/release manifest gates pass; do not invent an additional owner sign-off requirement. State separately any external production-environment credential or operator action that is genuinely outside repository engineering.
 
 This amendment supersedes any earlier wording or interpretation that could be read as requiring Product Owner acceptance/sign-off for engineering completion, PR integration or GitHub technical release. The approved requirements and quality/security standards remain fully binding.
+
+
+---
+
+## Owner standing amendment — 3 December 2026: one continuous engineering workflow through final product
+
+**Authority:** The Product Owner's explicit agreement in the project conversation on 3 December 2026, affirming the prior 2 December delegation clarification. **Effective immediately and continuously until final product delivery.** This amendment is recorded in the controlling [Standing Engineering Execution Workflow](../governance/standing-engineering-execution-workflow-2026-12-03.md).
+
+1. There is no separate formal engineering-acceptance stage and no second acceptance gate. Do not require a further form, signature, meeting, acknowledgement, package sign-off or approval ceremony for implementation, tests, PR integration, work-package progression or GitHub technical release.
+2. Existing requirement scenarios (including AT-* identifiers), task definitions of done, automated tests and exact-SHA engineering checks are the verification method within implementation. They do not create a second approval stage.
+3. Keep one canonical implementation status for each R3 requirement and update it only when the corresponding target capability is actually implemented. Legacy trace-register fields named `acceptance_status`, where retained for compatibility, are scenario-evidence metadata only and are not a separate approval state.
+4. Continue the approved WP-00→WP-16 sequence and use existing CAP/WP/PROD-WP/R3/GAR identities. Every actionable finding receives a fix, improvement or build action; if one item has a genuine human-only/legal/external hold, continue independent safe engineering work.
+5. Existing statutory/legal/professional activation, live financial/payroll execution, privileged production access, destructive production-data changes and other genuine high-impact operational controls remain in force for the specific business action they govern. They do not create an engineering-acceptance gate or block safe code, tests, migrations, integration and non-production preparation.
+6. Full end-to-end workflows, installer, upgrade/rollback, backup/restore/DR, security, performance, concurrency, staging and operational tests remain part of the same engineering delivery workflow. Do not append another formal engineering-acceptance ceremony after those checks pass.
+
+This amendment governs all current and future project documentation and supersedes any earlier wording that suggests an additional engineering-acceptance stage or a separate acceptance status is required to proceed. It does not weaken approved product scope, quality, security, business, legal or production controls.
