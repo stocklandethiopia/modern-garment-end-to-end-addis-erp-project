@@ -79,7 +79,7 @@ export function extractTraceSourcePaths(value) {
       continue;
     }
 
-    const trailingBasename = token.match(/([A-Za-z0-9_.-]+\\.[A-Za-z0-9_-]+)$/)?.[1];
+    const trailingBasename = token.match(/([A-Za-z0-9_.-]+\.[A-Za-z0-9_-]+)$/)?.[1];
     if (trailingBasename) {
       paths.push(currentDirectory ? `${currentDirectory}/${trailingBasename}` : trailingBasename);
     }
