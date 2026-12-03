@@ -1,5 +1,7 @@
 # Corrective Action Execution Ledger — WP-00–WP-16
 
+> **Controlling workflow from 3 December 2026:** [Standing Engineering Execution Workflow](../governance/standing-engineering-execution-workflow-2026-12-03.md). One continuous WP-00–WP-16 implementation process; no separate formal engineering-acceptance stage, second acceptance gate or duplicate approval status. AT-* scenarios and exact-SHA checks are test/verification evidence within engineering. Apply this rule to every CAP entry and handover below; historical text remains historical and is superseded where it implies a second engineering gate.
+
 **Record date:** 2 December 2026  
 **Historical record date:** 28 November 2026  
 **Control item:** CAP-001–CAP-037 — sequenced corrective-action execution ledger  
@@ -23,7 +25,7 @@
 - Created `docs/requirements/wp01-nfr-engineering-qualification-2026-12-02.md` with measurable internal qualification targets and reference workload for latency, concurrency, availability, RPO/RTO, security, privacy, accessibility, localization, event delivery, agents and installer/recovery. This is not a customer SLA; actual performance claims require measured workloads.
 - Expanded `scripts/verify-wp01-r3-cap004-method-trace-register.mjs` and its test to verify source parity, mapped task ID and title validity, supporting dependencies and the 110/18 classification.
 - Exact-head PR workflows for this branch are being verified; do not promote until ERP CI, combined WP verification and migration static integrity all pass on the latest head.
-- All 128 canonical implementation statuses remain `not_started`; all 128 acceptance statuses remain `NOT_VERIFIED`. This CAP closes decomposition/task-mapping only; source-to-runtime/test/runbook completion and actual workflow implementation remain to be built.
+- All 128 canonical implementation statuses remain `not_started` until the corresponding capabilities are built. The mapped AT-* scenarios are test specifications, not a separate acceptance approval state. This CAP closes decomposition/task-mapping only; source-to-runtime/test/runbook completion and actual workflow implementation remain to be built.
 
 ---
 
@@ -41,7 +43,7 @@
 - Updated the application-folder code map, WP-02 source map, WP handover and this CAP ledger.
 - Exact SHA `8475c3b3e3f7d392c0d2eeabc5978f144f7629e2` passed ERP CI [#46543307620](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543307620), combined WP verification [#46543307516](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543307516), and migration integrity [#46543308841](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543308841). This run predates the two new UI/API spec files and the current documentation commits.
 - Latest branch state contains subsequent commits `ca5876e` and `883a0b7` plus the governance, source-map and handover updates. Those must all pass together on the latest exact SHA before PR #60 is merged.
-- **Engineering acceptance policy:** the Product Owner's standing delegation requires no separate acceptance form, signature, meeting, notification acknowledgement or routine owner approval for engineering or GitHub release. Exact-SHA repository checks and task definitions of done are the engineering gate. Existing controls for actual statutory and high-impact business operations remain product/domain controls.
+- **Engineering execution policy:** the Product Owner's standing delegation requires no separate formal engineering-acceptance stage or second acceptance gate for code, task completion, PR integration or GitHub technical release. Exact-SHA repository checks and the existing task definitions of done are verification evidence within the same workflow. Existing controls for actual statutory and high-impact business operations remain product/domain controls.
 
 **Disposition:** active implementation increment; not yet merged. Do not close CAP-037 or mark the full WP-02 package complete until the latest combined SHA passes and the remaining WP-02 source-to-rule, locale/calendar and cross-domain capabilities are implemented.
 
