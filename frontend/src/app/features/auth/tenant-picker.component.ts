@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
 
@@ -10,9 +11,10 @@ import { AuthSessionService } from '../../core/auth/auth-session.service';
 })
 export class TenantPickerComponent {
   readonly session = inject(AuthSessionService);
+  private readonly router = inject(Router);
 
   choose(tenantId: string): void {
-    this.session.selectTenant(tenantId);
+    if (this.session.selectTenant(tenantId)) void this.router.navigateByUrl('/');
   }
 
   signOut(): void {
