@@ -7,15 +7,15 @@ export const REGISTER_PATH = 'docs/governance/decision-assumption-risk-exception
 export const DELIVERY_BASELINE = '0a12c85cbfdc6a18c1bf1b67bf0e543e513b4374';
 
 export const SOURCE_PINS = [
-  ['docs/agent/project-governance-agreement.md', '2b68433ae5053b819d7378a5307246408cde19c0'],
-  ['docs/work-packages/production-execution-plan-wp00-wp16.md', 'e71153d6f62c38acd1f75b88f2e93352dd95feae'],
+  ['docs/agent/project-governance-agreement.md', 'fa963c6c314ab98ce6a89b3f94f92d9387cfc9bc'],
+  ['docs/work-packages/production-execution-plan-wp00-wp16.md', '01f95fa6da2c4b2ea921d0e1c509ed0929cb4733'],
   ['docs/audit/wp00-wp16-integrated-baseline-reconciliation-2026-11-30.md', '08748db10236f225f068deacdbabe7c8e9fd4237'],
   ['docs/architecture/platform-standard.md', 'b1e4b49d97fbc48c4053d369314d5dca8e981a0a'],
   ['docs/architecture/enterprise-technology-and-agent-platform-standard.md', 'c3728de10d99d26a307e50f95a4fa2d8244552af'],
-  ['docs/engineering/code-quality.md', '56d48713f20e6dbd6bbb9bf3405a075d6b534356'],
+  ['docs/engineering/code-quality.md', 'd155ae6b1d53f5c454ed273fdc96551e93aa9a00'],
   ['docs/security/saas-security.md', '305a0c34738e20607868e760cdcd976847af9781'],
   ['docs/engineering/development-deployment.md', 'c77af400eb1022696c654d6e30601eaa05882757'],
-  ['docs/release/end-to-end-acceptance-security-deployment.md', 'e6294e6f694186b997d4b5ebd62f66af4323f387']
+  ['docs/release/end-to-end-acceptance-security-deployment.md', '9af11b28f0ff731f44ed8e47ba964aa7a45e9b7e']
 ];
 
 const TABLES = [
@@ -23,7 +23,7 @@ const TABLES = [
     heading: '## 3. Decision register',
     label: 'decision',
     prefix: 'D',
-    count: 13,
+    count: 14,
     headers: ['ID','Decision and current disposition','Authority / source / accountable role','Affected WPs','Risk and required control','Review trigger / expiry'],
     evidenceColumns: [2,3,4,5],
     accountableColumn: 2
@@ -162,6 +162,8 @@ export function validateRegisterText(markdown) {
   if (new Set(allIds).size !== allIds.length) errors.push('record IDs are not globally unique');
   const requiredControls = [
     'Routine in-scope engineering',
+    'D-0014',
+    'no separate formal engineering-acceptance stage',
     'Statutory interpretation and activation',
     'Financial authority and execution',
     'Production access, data and release operations',

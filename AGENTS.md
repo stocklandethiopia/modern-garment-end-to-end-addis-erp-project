@@ -1,6 +1,6 @@
 # Agent Instructions — Modern Garment End-to-End Addis ERP
 
-Before doing any work in this repository, read:
+Before doing any work in this repository, read the controlling [Standing Engineering Execution Workflow](docs/governance/standing-engineering-execution-workflow-2026-12-03.md) first. It remains in force through final product delivery. Then read:
 1. `docs/agent/project-governance-agreement.md`
 2. `README.md`
 3. docs/architecture/enterprise-technology-and-agent-platform-standard.md
@@ -15,7 +15,8 @@ Before doing any work in this repository, read:
 - If a requirement conflicts, a law is unclear, or a proposed change is outside the baseline: do not alter the baseline; isolate the affected decision, document evidence/options/impact, and continue independent work. Do not create a Product Owner sign-off or formal project-acceptance step for engineering. Escalate only a specific external/legal/operational action that actually requires an authorized actor.
 - Do not interpret silence, investigation requests or tool recommendations as approval.
 - Do not resume from an old chat summary alone. Fetch current GitHub head and reconcile it with the Notion project goal and latest accepted handover.
-- Work in numbered work packages in the fixed WP-00 to WP-16 order. The Product Owner accepted WP-00 and explicitly delegated autonomous execution and routine package approval for WP-01 through WP-16; complete, evidence, self-review and hand over each package, then continue without routine owner pauses.
+- Apply the [Standing Engineering Execution Workflow](docs/governance/standing-engineering-execution-workflow-2026-12-03.md) to every document, CAP, task, PR, test, handover and release through final product delivery. Requirement scenarios are test specifications, not a separate engineering-acceptance stage or second approval gate.
+- Work in numbered work packages in the fixed WP-00 to WP-16 order. The Product Owner accepted WP-00 and explicitly delegated autonomous execution and routine package approval for WP-01 through WP-16; implement, verify through normal engineering tests, evidence and hand over each package, then continue without a second acceptance gate or routine owner pauses.
 - Treat the technology platform and ERP-owned agent platform as cross-cutting first-class product capabilities. Assess their effects in every relevant WP; WP-15 owns detailed agent/integration/analytics implementation, not exclusive ownership of all platform concerns.
 - Deliver the full approved ERP workflow scope end-to-end. Do not omit or skip a business process, or use generic PARTIAL/DRAFT/INACTIVE/SKIPPED workflow states to disguise missing implementation; domain transaction states must be explicitly required by the approved business lifecycle. Integration/provider disablement is an administrative control, not a business-process state.
 - Keep models, providers and tools behind versioned, replaceable adapters. A vendor or agent workspace must never become the ERP system of record, a mandatory product dependency or an alternative authority for business transactions.
@@ -33,7 +34,7 @@ Before doing any work in this repository, read:
 
 - WP-00 is accepted by the Product Owner on 22 November 2026.
 - The governance/delegation acceptance is distinct from the WP-00 execution-plan checkboxes: all five PROD-WP00-001–005 rows remain unchecked in the current 126-task plan until their individual evidence is recorded.
-- The Product Owner expressly authorized ChatGPT to execute WP-01 through WP-16 autonomously, make in-scope engineering and delivery decisions, internally approve packages on evidence, and proceed without routine owner involvement.
+- The Product Owner expressly authorized ChatGPT to execute WP-01 through WP-16 autonomously and make in-scope engineering and delivery decisions. Self-verify each task against its existing definition of done and exact-SHA test evidence, record the handover, and proceed without a separate package-acceptance stage or routine owner involvement.
 - Preserve the fixed package order, complete each package's definition of done and record the numbered handover before advancing.
 - Stop only the affected action for a genuine baseline conflict, unresolved law, missing external permission/credential, or human-only irreversible/high-impact operational approval. Continue independent safe work.
 

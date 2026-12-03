@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   findMissingTraceSourcePaths,
   hasRequiredSupportingTasks,
+  isCompletionRuntimeDisposition,
   SOURCE_TO_RUNTIME_TRACE_FIELDS,
 } from './wp01-cap004-trace-integrity.mjs';
 
@@ -310,8 +311,7 @@ for (const values of decompositionRows) {
       fail(id + ' ' + traceField + ' references a source path absent from this exact commit: ' + sourcePath);
     }
   }
-  const runtimeDisposition = item.runtime_trace_disposition.trim().toUpperCase();
-  if (['ACCEPTED', 'COMPLETE', 'IMPLEMENTED', 'PRODUCTION_READY'].includes(runtimeDisposition)) {
+  if (isCompletionRuntimeDisposition(item.runtime_trace_disposition)) {
     fail(id + ' runtime trace incorrectly claims acceptance/completion');
   }
   decompositionById.set(id, item);

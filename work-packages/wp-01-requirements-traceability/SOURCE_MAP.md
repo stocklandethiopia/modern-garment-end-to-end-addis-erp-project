@@ -1,5 +1,8 @@
 # WP-01 — requirements and traceability source map
 
+> **Standing engineering workflow:** [Owner-directed Engineering Execution Workflow — effective 3 December 2026](../../docs/governance/standing-engineering-execution-workflow-2026-12-03.md). This source map and all linked CAP-004/R3 trace registers are governed by that policy. AT-* scenarios are test specifications inside implementation; no separate engineering-acceptance stage, second gate or duplicate per-requirement approval state is required. Keep one canonical implementation status per R3 requirement and change it only when the corresponding target capability is built.
+
+
 **Disposition:** source-package integrity and package tests are verified; CAP-004 has now decomposed all 128 R3 requirements and mapped them to the existing execution plan, while the canonical ERP implementation remains **not complete**. The R3 package itself keeps every canonical implementation status as `not_started`.
 
 ## Collected source/artifacts
@@ -178,3 +181,11 @@ The trace fields separately identify controller/service source, API route file/f
 Confirmed major missing/partial layers include customer-neutral CRM, costing engine, full distribution network, workflow engine/KPI catalogue, connector/provider registry and durable outbox dispatcher, MRP, HR employee lifecycle, learning/certification, HSE/performance lifecycle, transportation/returns, dedicated maintenance, full WMS/OMS, finance subledgers, time/attendance/payroll workbench, full PLM CAD/3D, and WP-specific operator runbooks. The rows identify what to build rather than treating intake/sample artifacts as application source.
 
 No duplicated runtime has been added under `work-packages/`; canonical executable code remains under `backend/`, `frontend/`, migrations, tests and CI.
+
+
+## 3 December 2026 — CAP-039 validator defect correction
+
+- The exact-checkout validator now resolves a basename-only trace entry against the directory of the preceding explicit path; a basename without a usable parent directory is still reported as missing.
+- Runtime disposition validation now rejects completion prefixes even when explanatory text follows (for example `PRODUCTION_READY: ...`) while preserving legitimate values such as `PARTIAL_FOUND_NOT_ACCEPTED`, `IMPLEMENTED_CANDIDATE` and `NO_DEDICATED_RUNTIME_SOURCE`.
+- Regression coverage is in `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
+- These are source-trace validator integrity improvements under existing `PROD-WP01-004/006`, not changes to the 128 requirement statuses or acceptance decisions.

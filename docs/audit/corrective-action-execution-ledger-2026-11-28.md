@@ -1,14 +1,31 @@
 # Corrective Action Execution Ledger — WP-00–WP-16
 
+> **Controlling workflow from 3 December 2026:** [Standing Engineering Execution Workflow](../governance/standing-engineering-execution-workflow-2026-12-03.md). One continuous WP-00–WP-16 implementation process; no separate formal engineering-acceptance stage, second acceptance gate or duplicate approval status. AT-* scenarios and exact-SHA checks are test/verification evidence within engineering. Apply this rule to every CAP entry and handover below; historical text remains historical and is superseded where it implies a second engineering gate.
+
 **Record date:** 2 December 2026  
 **Historical record date:** 28 November 2026  
 **Control item:** CAP-001–CAP-037 — sequenced corrective-action execution ledger  
-**Active WP-01 workstream:** CAP-004; PR #61 on `work/wp01-cap004-requirement-decomposition-2026-12-02`; 128-row requirement decomposition and NFR qualification catalogue are undergoing exact-SHA verification.  
+**Active WP-01 workstream:** CAP-004/CAP-039; PR [#64](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/64) on `work/wp01-cap039-trace-validator-corrections-2026-12-03`; existing tasks `PROD-WP01-004` and `PROD-WP01-006`; source-path validation, synchronized registers and standing workflow propagation are under exact-SHA verification.  
 **Completed prior increment:** WP-02 CAP-037 integrated by PR #60 at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`; post-merge ERP CI and migration integrity both PASS.  
 **Active WP-16 workstream:** CAP-030; migration integrity guard is integrated; restore/recovery and final main-promotion reconciliation remain in the release train.  
 **Canonical delivery:** `delivery/autonomous-wp-01-16` at `fa3d34cd88a3bca19a29fcac072f7e56abd3aaa3`. PR #60 is closed/merged.  
 **Main:** `4828ddcc772bd2e8606c6cae05383b054d1a6457`; PR #1 remains open/draft; the main-only migration application status has not been established from repository evidence.  
 **Master audit:** [PR #30](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/30), audit head `12707a51a76c51110d07e9d4375eac1c2ec37d60`.
+## 3 December 2026 — CAP-039 exact-source trace correction and owner standing workflow
+
+**Existing task ownership:** `PROD-WP01-004` and `PROD-WP01-006`; no new task, CAP, WP, R3 or GAR identifiers.  
+**Branch / PR:** `work/wp01-cap039-trace-validator-corrections-2026-12-03` / [PR #64](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/64).
+
+- Hardened exact source-path extraction for root-qualified paths, relative siblings, prose-prefixed basenames and sentence punctuation. Completion-prefix validation now rejects Unicode dash variants such as `PRODUCTION–READY` and `PRODUCTION—READY`.
+- Corrected 60 duplicated InventoryLedgerService path references across the three synchronized 128-row registers, and replaced 15 wildcard merchandising service references with five exact Git-tree file paths in each register.
+- Added source-to-runtime regression tests. The WP-00 governance register now includes D-0014 and the validator/test expect 14 sequential decisions; source pins reflect the updated governing documents.
+- The 3 December owner-directed workflow is effective immediately through final product delivery and applies to every CAP/WP document, code change, test, handover and release. There is no separate engineering-acceptance stage or second gate. AT-* scenarios are test specifications; each R3 has one canonical implementation status that changes only when the business capability is built. Actual statutory/legal, finance/payroll, security and production-operation authorities remain for the specific action that requires them.
+- Latest exact-head verification at the time of this ledger update is recorded in [PR #64](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/64) and the [handover register](../work-packages/handover-register.md). Do not transfer PASS between SHAs; rerun applicable checks after this documentation update.
+
+**Implementation disposition:** this CAP-039 increment corrects source trace and the standing engineering workflow. It does not implement the 128 R3 business capabilities; they remain build work under the existing task plan.
+
+---
+
 ## 2 December 2026 — CAP-038 WP-01 128-row requirement decomposition and NFR qualification
 
 **Existing task ownership:** PROD-WP01-002, PROD-WP01-003, PROD-WP01-004, PROD-WP01-005 and PROD-WP01-006; no new task IDs.  
@@ -23,7 +40,7 @@
 - Created `docs/requirements/wp01-nfr-engineering-qualification-2026-12-02.md` with measurable internal qualification targets and reference workload for latency, concurrency, availability, RPO/RTO, security, privacy, accessibility, localization, event delivery, agents and installer/recovery. This is not a customer SLA; actual performance claims require measured workloads.
 - Expanded `scripts/verify-wp01-r3-cap004-method-trace-register.mjs` and its test to verify source parity, mapped task ID and title validity, supporting dependencies and the 110/18 classification.
 - Exact-head PR workflows for this branch are being verified; do not promote until ERP CI, combined WP verification and migration static integrity all pass on the latest head.
-- All 128 canonical implementation statuses remain `not_started`; all 128 acceptance statuses remain `NOT_VERIFIED`. This CAP closes decomposition/task-mapping only; source-to-runtime/test/runbook completion and actual workflow implementation remain to be built.
+- All 128 canonical implementation statuses remain `not_started` until the corresponding capabilities are built. The mapped AT-* scenarios are test specifications, not a separate acceptance approval state. This CAP closes decomposition/task-mapping only; source-to-runtime/test/runbook completion and actual workflow implementation remain to be built.
 
 ---
 
@@ -41,7 +58,7 @@
 - Updated the application-folder code map, WP-02 source map, WP handover and this CAP ledger.
 - Exact SHA `8475c3b3e3f7d392c0d2eeabc5978f144f7629e2` passed ERP CI [#46543307620](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543307620), combined WP verification [#46543307516](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543307516), and migration integrity [#46543308841](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46543308841). This run predates the two new UI/API spec files and the current documentation commits.
 - Latest branch state contains subsequent commits `ca5876e` and `883a0b7` plus the governance, source-map and handover updates. Those must all pass together on the latest exact SHA before PR #60 is merged.
-- **Engineering acceptance policy:** the Product Owner's standing delegation requires no separate acceptance form, signature, meeting, notification acknowledgement or routine owner approval for engineering or GitHub release. Exact-SHA repository checks and task definitions of done are the engineering gate. Existing controls for actual statutory and high-impact business operations remain product/domain controls.
+- **Engineering execution policy:** the Product Owner's standing delegation requires no separate formal engineering-acceptance stage or second acceptance gate for code, task completion, PR integration or GitHub technical release. Exact-SHA repository checks and the existing task definitions of done are verification evidence within the same workflow. Existing controls for actual statutory and high-impact business operations remain product/domain controls.
 
 **Disposition:** active implementation increment; not yet merged. Do not close CAP-037 or mark the full WP-02 package complete until the latest combined SHA passes and the remaining WP-02 source-to-rule, locale/calendar and cross-domain capabilities are implemented.
 
@@ -392,3 +409,17 @@ The CAP-031 conditional-approval sub-workflow is **verified for integration** on
 The CAP-004 source mapping has been expanded and corrected on `work/wp01-cap004-requirement-decomposition-2026-12-02` / [PR #61](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/61). The dedicated source-to-runtime matrix contains 128 rows / 18 columns; the requirement decomposition contains 128 rows / 40 columns; the method-trace register contains 128 rows / 36 columns. Added API route, migration/schema, Angular route/component and runtime-disposition columns, and replaced generic prose with source-family-specific file/route/test references or explicit missing-layer findings. The validator compares all source-layer fields across registers, checks all 128 matrix rows against the controlled decomposition and verifies referenced repository paths in the exact checkout.
 
 This is still source traceability, not business implementation acceptance. All 128 implementation states remain `not_started`; all acceptance states remain `NOT_VERIFIED`. No code path is deemed complete merely because a neighbouring service/controller/migration exists. Current findings identify missing dedicated CRM, costing, MRP, HR/learning, maintenance, logistics, performance/HSE, full WMS/OMS, finance subledgers and durable integration/agent runtime pieces. The fixed WP sequence, approved Laravel/Angular/PostgreSQL architecture, task IDs and source scope are unchanged.
+
+
+## 3 December 2026 — CAP-039 exact-source trace validator correction
+
+**Existing task ownership:** `PROD-WP01-004` and `PROD-WP01-006`; no new task/CAP identifiers.  
+**Base:** `delivery/autonomous-wp-01-16` at `41848d3d81ab997c725fe4a581eee7cea1ebdf36`.  
+**Branch:** `work/wp01-cap039-trace-validator-corrections-2026-12-03`.
+
+- **Codex P2 — basename-only trace source omitted:** changed `scripts/wp01-cap004-trace-integrity.mjs` to resolve a filename-only item relative to the previous explicit repository path directory. A basename with no prior directory remains a missing path, so it cannot silently pass.
+- **Codex P2 — completion suffix evaded guard:** added status-prefix parsing in the trace helper and applied it in `scripts/verify-wp01-r3-cap004-method-trace-register.mjs`. A value such as `PRODUCTION_READY: ...` is rejected; legitimate partial/no-source labels remain allowed.
+- Added regression tests for both paths, unresolvable basenames, and positive/negative status-prefix cases in `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
+- Intake findings remain source evidence, not imported runtime acceptance. The 107-file v0.3 app is Node/SQLite and stays isolated; its own manifest and local test passes do not prove Laravel/PostgreSQL/Angular completion.
+- Exact final PR SHA and ERP CI, combined WP verification, WP-01 source verification and migration-static outcomes must be recorded after they actually run. Until then these checks are NOT RUN, not PASS.
+

@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  extractTraceSourcePaths,
   findMissingTraceSourcePaths,
   hasRequiredSupportingTasks,
+  isCompletionRuntimeDisposition,
 } from '../scripts/wp01-cap004-trace-integrity.mjs';
 
 const output = execFileSync('node', ['scripts/verify-wp01-r3-cap004-method-trace-register.mjs'], {
@@ -72,4 +74,106 @@ test('cross-WP primary task mappings require at least one supporting task', () =
   assert.equal(hasRequiredSupportingTasks('CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES', []), false);
   assert.equal(hasRequiredSupportingTasks('CROSS_WP_PRIMARY_TASK_WITH_EXPLICIT_DEPENDENCIES', ['PROD-WP12-004']), true);
   assert.equal(hasRequiredSupportingTasks('PRIMARY_TASK_IN_OWNING_WP', []), true);
+});
+
+
+test('basename-only trace files resolve to the preceding explicit directory', () => {
+  const trace = 'Evidence: backend/tests/Feature/EnterpriseOrganizationStructureTest.php; DomainRlsSecurityTest.php';
+  assert.deepEqual(
+    extractTraceSourcePaths(trace),
+    [
+      'backend/tests/Feature/EnterpriseOrganizationStructureTest.php',
+      'backend/tests/Feature/DomainRlsSecurityTest.php',
+    ],
+  );
+});
+
+test('trailing sentence punctuation is removed before basename-only path validation', () => {
+  const trace = [
+    'Migration: backend/database/migrations/2026_11_26_000026_create_customer_credit_decision_controls.php',
+    'create_payroll_line_evidence_hash.php.',
+  ].join('; ');
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      trace,
+      (sourcePath) => sourcePath === 'backend/database/migrations/2026_11_26_000026_create_customer_credit_decision_controls.php'
+        || sourcePath === 'backend/database/migrations/create_payroll_line_evidence_hash.php',
+    ),
+    [],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths(trace, () => false),
+    [
+      'backend/database/migrations/2026_11_26_000026_create_customer_credit_decision_controls.php',
+      'backend/database/migrations/create_payroll_line_evidence_hash.php',
+    ],
+  );
+});
+
+test('basename-only paths are checked, not silently skipped', () => {
+  const trace = 'Evidence: backend/tests/Feature/EnterpriseOrganizationStructureTest.php; DomainRlsSecurityTest.php';
+  assert.deepEqual(
+    findMissingTraceSourcePaths(
+      trace,
+      (sourcePath) => sourcePath === 'backend/tests/Feature/EnterpriseOrganizationStructureTest.php',
+    ),
+    ['backend/tests/Feature/DomainRlsSecurityTest.php'],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths('Evidence: MissingTest.php', () => false),
+    ['MissingTest.php'],
+  );
+});
+
+test('validator rejects status prefixes that claim runtime completion', () => {
+  for (const value of [
+    'ACCEPTED',
+    'ACCEPTED: exact acceptance has passed',
+    'COMPLETE — all requirements implemented',
+    'COMPLETED: verified',
+    'IMPLEMENTED: all source and acceptance tests passed',
+    'PRODUCTION_READY: ready for production',
+    'PRODUCTION READY — release qualified',
+    'PRODUCTION–READY: typographic en dash must not bypass the guard',
+    'PRODUCTION—READY: typographic em dash must not bypass the guard',
+    'PRODUCTION‐READY: unicode hyphen must not bypass the guard',
+  ]) {
+    assert.equal(isCompletionRuntimeDisposition(value), true, value);
+  }
+  for (const value of [
+    'IMPLEMENTED_CANDIDATE: source exists but acceptance is open',
+    'PARTIAL_FOUND_NOT_ACCEPTED: foundations only',
+    'NO_DEDICATED_RUNTIME_SOURCE: implementation remains open',
+    'RELEASE_CONTROL_FOUND_NOT_ACCEPTED: release gates remain open',
+    'NOT_FOUND: no runtime source',
+  ]) {
+    assert.equal(isCompletionRuntimeDisposition(value), false, value);
+  }
+});
+
+
+test('relative sibling and basename paths resolve through actual directory context', () => {
+  const trace = [
+    'Existing identity/security foundations: backend/app/Http/Controllers/Auth/TokenController.php',
+    'Enterprise/TenantController.php',
+    'TenantInvitationController.php',
+    'TenantMembershipController.php',
+    'AccessScopeController.php',
+    'backend/app/Services/Tenant/TenantContextResolver.php',
+    'TenantMembershipService.php',
+    'ScopedAccessService.php',
+  ].join('; ');
+  assert.deepEqual(
+    extractTraceSourcePaths(trace),
+    [
+      'backend/app/Http/Controllers/Auth/TokenController.php',
+      'backend/app/Http/Controllers/Enterprise/TenantController.php',
+      'backend/app/Http/Controllers/Enterprise/TenantInvitationController.php',
+      'backend/app/Http/Controllers/Enterprise/TenantMembershipController.php',
+      'backend/app/Http/Controllers/Enterprise/AccessScopeController.php',
+      'backend/app/Services/Tenant/TenantContextResolver.php',
+      'backend/app/Services/Tenant/TenantMembershipService.php',
+      'backend/app/Services/Tenant/ScopedAccessService.php',
+    ],
+  );
 });

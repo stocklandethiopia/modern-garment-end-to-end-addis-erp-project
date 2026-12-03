@@ -25,6 +25,7 @@ Exact supported patch versions are recorded in the platform standard and must be
 ## Project governance
 
 - Strict project scope, express change approval, numbered work packages and handover rules: [Project Governance Agreement](docs/agent/project-governance-agreement.md).
+- Standing engineering workflow through final product delivery (no separate engineering acceptance stage or second acceptance gate): [Standing Engineering Execution Workflow](docs/governance/standing-engineering-execution-workflow-2026-12-03.md).
 - Agent instructions: [AGENTS.md](AGENTS.md). All contributors and coding agents must read these before work.
 - Cross-cutting technology and ERP-owned agent architecture: [Enterprise Technology and Agent Platform Standard](docs/architecture/enterprise-technology-and-agent-platform-standard.md).
 
@@ -46,6 +47,15 @@ Exact supported patch versions are recorded in the platform standard and must be
 14. Payroll and differentiated variable-compensation schemes: docs/hr/payroll-and-variable-compensation.md
 15. Approved reference repository review: docs/references/reference-repositories.md
 
+## Current delivery checkpoint — 3 December 2026
+
+**Canonical integration branch:** `delivery/autonomous-wp-01-16`  
+**Current delivery SHA:** `41848d3d81ab997c725fe4a581eee7cea1ebdf36`  
+**Latest integrated increments:** WP-02 CAP-037 / PR #60; WP-01 CAP-038/CAP-039 trace decomposition / PR #61.  
+**Current corrective work branch:** `work/wp01-cap039-trace-validator-corrections-2026-12-03` (validator hardening under existing `PROD-WP01-004/006`).
+
+PR #61 is merged at the current delivery SHA. It provides requirement decomposition, task/source-path trace and internal NFR qualification assets. It does **not** mean the 128 requirements are implemented: all 128 canonical implementation statuses remain `not_started` until actual capability code is delivered. Their requirement scenarios are mapped as engineering tests; there is no additional acceptance-status gate or separate engineering sign-off. The 126-task plan remains the execution authority. Apply the [standing workflow](docs/governance/standing-engineering-execution-workflow-2026-12-03.md). This delivery SHA supersedes the dated 30 November snapshot below.
+
 ## Current canonical delivery and WP-00–WP-16 baseline — 30 November 2026
 
 **Canonical integration branch:** `delivery/autonomous-wp-01-16`  
@@ -58,7 +68,7 @@ The approved scope, package order, requirements and product ambition are unchang
 
 PR #47 merged the WP-01 128-row CAP-004 method-trace register and validator into delivery at the current SHA. Its exact source head passed ERP CI [#46478346980](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478346980), combined WP verification [#46478347064](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347064), WP-01 source verification [#46478347066](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347066), and migration static integrity [#46478347021](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46478347021). Destination push ERP CI [#46479052332](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46479052332) and migration static integrity [#46479052348](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/actions/runs/46479052348) also passed on the merge SHA.
 
-The trace register preserves all 128 R3 requirements and their disposition data. Its trace depth is 55 identifier-level candidates, 68 domain-summary-only entries and five no-runtime-source findings; all 128 implementation states remain `not_started` and all 128 acceptance states `NOT_VERIFIED`. It is not WP-01 package completion.
+The trace register preserves all 128 R3 requirements and their disposition data. Its trace depth is 55 identifier-level candidates, 68 domain-summary-only entries and five no-runtime-source findings; all 128 implementation states remain `not_started` until implementation is built. The mapped scenarios are executable test specifications, not a second acceptance approval state. This trace register is not WP-01 package completion; the standing workflow governs execution.
 
 Merged PRs #39–#43 and #47 are part of canonical delivery. PR #44 remains a draft WP-02 candidate and must not be promoted ahead of the WP-01 predecessor. PR #46 remains an unmerged documentation-only certification/product-quality roadmap. The current per-WP maps and integrated reconciliation supersede older PR/branch snapshots further below; those earlier records are retained as historical evidence.
 

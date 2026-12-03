@@ -1,4 +1,4 @@
-# WP-03 — Requirement-level implementation and acceptance ledger
+# WP-03 — Requirement-level implementation and test-evidence ledger
 
 **Active integration candidate:** `work/wp03-enterprise-org-migration-train-2026-11-29`  
 **Integrated base:** `delivery/autonomous-wp-01-16` at `f948bb85de4194ae18dc8ee8c974c3ad0986623c`  
@@ -7,11 +7,13 @@
 **Governed scope:** WP-03 only, within the fixed WP-00–WP-16 sequence  
 **Status:** PARTIAL FOUNDATION — exact-SHA CI evidence exists; WP-03 handover is open.
 
-This ledger reconciles the requirements assigned to WP-03 in docs/requirements/requirements-traceability.md with source and tests that exist today. It prevents a code file, migration, or shared CI pass from being mistaken for complete requirement acceptance.
+> **Standing workflow:** [Engineering Execution Workflow — effective 3 December 2026](../governance/standing-engineering-execution-workflow-2026-12-03.md). The AT-ENT and related acceptance-scenario labels in this historical matrix are requirement test specifications. Their execution and evidence are part of engineering; they are not a separate acceptance ceremony or second approval gate.
+
+This ledger reconciles the requirements assigned to WP-03 in docs/requirements/requirements-traceability.md with source and tests that exist today. It prevents a code file, migration, or shared CI pass from being mistaken for full requirement implementation or test coverage.
 
 ## Evidence rules
 
-- **PARTIAL** means some executable source or tests exist but the named acceptance scenario is not fully proved.
+- **PARTIAL** means some executable source or tests exist but the named requirement test scenario is not fully proved.
 - **NOT RUN** means no test result was found for the required scenario.
 - **BLOCKED** means the feature intentionally fails closed until an approved scope/identity/legal dependency exists.
 - **PASS** is reserved for an executed test on an exact source SHA that proves the stated scenario; it does not automatically close all of a requirement's sub-scenarios.
