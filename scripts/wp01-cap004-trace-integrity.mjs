@@ -10,7 +10,6 @@ const TRACE_SOURCE_FIELDS = [
 ];
 
 const SOURCE_PATH_PATTERN = /(?:backend|frontend|docs|scripts|\.github)\/[A-Za-z0-9_./{}-]+\.[A-Za-z0-9_-]+/g;
-const SOURCE_BASENAME_PATTERN = /^([A-Za-z0-9_.-]+\.[A-Za-z0-9_-]+)$/;
 
 function isExplicitMissingSourceDisposition(value) {
   const text = String(value ?? '').trim();
