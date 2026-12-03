@@ -22,3 +22,11 @@ export const platformAdminGuard: CanActivateFn = () => {
   if (session.accessToken() && session.canManagePlatform()) return true;
   return router.parseUrl(session.isPlatformOperator() ? '/platform/tenants' : '/');
 };
+
+export const platformLandingGuard: CanActivateFn = () => {
+  const session = inject(AuthSessionService);
+  const router = inject(Router);
+  return session.accessToken() && !session.activeTenant() && session.isPlatformOperator()
+    ? router.parseUrl('/platform/tenants')
+    : true;
+};
