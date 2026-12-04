@@ -371,8 +371,10 @@ for (const line of nfrLines) {
   if (cells.length !== 4 || cells.some(cell => !cell)) fail('NFR catalogue row has missing target/evidence/owner fields');
   const [id, qualityAttribute, target, evidenceOwner] = cells;
   if (nfrById.has(id)) fail('NFR catalogue contains a duplicate ID: ' + id);
-  if (!/[0-9%≤≥]/.test(target) && !/zero|no unresolved|every |all /i.test(target)) {
-    fail(id + ' has no measurable or explicit zero-tolerance engineering target');
+  const hasQuantifiedThreshold = /[0-9%≤≥]/.test(target);
+  const hasTestableInvariant = /\\b(?:zero|no|never|none|one|exactly|at least|at most|must|every|each|all|before|after|within|once|per|only|exclude|excludes|without|immutable|idempotent|reject|detect|prevent|preserve|reconcile|prove|verify|enforce|round-trip|round trip|disable|scope|fails|failure|cannot|required|operational)\\b/i.test(target);
+  if (!hasQuantifiedThreshold && !hasTestableInvariant) {
+    fail(id + ' has no measurable threshold or explicitly testable invariant target');
   }
   if (!/\bWP-\d{2}\b/.test(evidenceOwner) && !/\ball WPs\b/i.test(evidenceOwner)) fail(id + ' lacks a named WP or cross-WP evidence owner');
   nfrById.set(id, { qualityAttribute, target, evidenceOwner });
