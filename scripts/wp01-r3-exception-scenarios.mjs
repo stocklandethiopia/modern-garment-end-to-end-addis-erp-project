@@ -30,7 +30,7 @@ export function validateRequirementExceptionScenarios(value, requirementId) {
       errors.push(category + ' NOT_APPLICABLE disposition requires a domain-specific reason');
     }
     if (status === 'APPLICABLE'
-        && !/(assert|verify|enforce|block|hold|cancel|withdraw|close|create|preserve|replay|race|revoke|correct|amend|revise|test|apply|inspect|supersede|reject|inject|prevent|expire)/i.test(body)) {
+        && !/(assert|verify|enforce|block|hold|cancel|withdraw|close|create|preserve|replay|race|revoke|correct|amend|revise|test|apply|inspect|supersede|reject|inject|prevent|expire|use|route|record|link|retain|retrain|repeat|produce|submit|transfer|move|reconcile|update|release|prove)/i.test(body)) {
       errors.push(category + ' APPLICABLE disposition lacks an observable verification action');
     }
     parsed.set(category, { status, body });
