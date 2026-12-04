@@ -7,6 +7,7 @@ on:
       - work/wp03-tenant-application-boundary-2026-12-03
     paths:
       - 'backend/composer.json'
+      - '.github/workflows/composer-security-update.yml'
   workflow_dispatch:
     inputs:
       confirm_branch:
