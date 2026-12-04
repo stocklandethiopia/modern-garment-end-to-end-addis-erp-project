@@ -83,11 +83,11 @@ test('exception scenario validator requires all nine categories with one R3-spec
   const valid = [
     'Rejection[APPLICABLE]: For R3-001, reject invalid actor and prove no partial update while preserving the prior state.',
     'Retry[APPLICABLE]: For R3-001, retry identical key and payload and assert one durable effect and one returned result.',
-    'Cancellation[APPLICABLE]: For R3-001, cancel the draft before commitment and preserve the original audit history.',
+    'Cancellation[APPLICABLE]: For R3-001, cancel the draft before commitment, preserve the original audit history, and assert that no downstream event is emitted.',
     'Reversal[NOT_APPLICABLE]: For R3-001, not applicable to this requirement because it defines a versioned master record and has no posted stock, finance or production ledger effect.',
     'Hold[APPLICABLE]: For R3-001, block the transition until required evidence and accountable authority are present and current.',
     'Rework[APPLICABLE]: For R3-001, correct the failed record through a linked controlled revision and repeat the review.',
-    'Expiry[APPLICABLE]: For R3-001, enforce effective dates and reject expired or superseded evidence before use.',
+    'Expiry[APPLICABLE]: For R3-001, enforce effective dates and reject expired or superseded evidence before use, then assert the workflow stays blocked.',
     'Concurrency[APPLICABLE]: For R3-001, race two updates and prove one valid version transition with stale conflict evidence.',
     'Recovery[APPLICABLE]: For R3-001, inject a worker/database failure and prove rollback, durable replay and reconciliation.',
   ].join(' || ');
@@ -98,15 +98,15 @@ test('exception scenario validator requires all nine categories with one R3-spec
 
 test('not-applicable reversal requires an explicit domain reason and every scenario is tied to its R3 ID', () => {
   const valid = [
-    'Rejection[APPLICABLE]: For R3-002, reject missing evidence and preserve the prior record with no partial commit.',
-    'Retry[APPLICABLE]: For R3-002, replay the same idempotent command and assert exactly one durable effect.',
-    'Cancellation[APPLICABLE]: For R3-002, cancel a draft before approval and preserve the prior audit history.',
+    'Rejection[APPLICABLE]: For R3-002, reject missing evidence, preserve the prior record and assert no partial business commit is visible.',
+    'Retry[APPLICABLE]: For R3-002, replay the same idempotent command, return the same result and assert exactly one durable effect is persisted.',
+    'Cancellation[APPLICABLE]: For R3-002, cancel a draft before approval, preserve the prior audit history and assert no release event is emitted.',
     'Reversal[NOT_APPLICABLE]: For R3-002, not applicable to this requirement because it changes a versioned master record and does not post a ledger or inventory movement.',
-    'Hold[APPLICABLE]: For R3-002, hold the workflow when a mandatory source or required authority is missing.',
-    'Rework[APPLICABLE]: For R3-002, correct the failed version and submit the controlled replacement for review.',
-    'Expiry[APPLICABLE]: For R3-002, reject expired or superseded effective-dated evidence before transition.',
-    'Concurrency[APPLICABLE]: For R3-002, reject stale concurrent updates and preserve the winning version.',
-    'Recovery[APPLICABLE]: For R3-002, recover from a worker interruption without committing partial business state.',
+    'Hold[APPLICABLE]: For R3-002, hold the workflow when a mandatory source or required authority is missing and assert no downstream transition occurs.',
+    'Rework[APPLICABLE]: For R3-002, correct the failed version, submit the controlled replacement for review and preserve the prior revision evidence.',
+    'Expiry[APPLICABLE]: For R3-002, reject expired or superseded effective-dated evidence before transition and assert the source remains blocked.',
+    'Concurrency[APPLICABLE]: For R3-002, reject stale concurrent updates, preserve the winning version and record the losing actor and correlation evidence.',
+    'Recovery[APPLICABLE]: For R3-002, recover from a worker interruption, replay durable work and prove no partial business state was committed.',
   ].join(' || ');
   assert.equal(validateRequirementExceptionScenarios(valid,'R3-002').valid,true);
   assert.equal(validateRequirementExceptionScenarios(valid.replace('not applicable to this requirement because it changes a versioned master record and does not post a ledger or inventory movement','nothing'),'R3-002').valid,false);
