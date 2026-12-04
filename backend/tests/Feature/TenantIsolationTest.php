@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Inventory\InventoryLedgerService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class TenantIsolationTest extends TestCase
@@ -706,7 +708,7 @@ class TenantIsolationTest extends TestCase
     public function test_inventory_movement_replays_only_when_the_canonical_payload_matches(): void
     {
         $fixture = $this->createInventoryReceiptFixture();
-        $service = app(\App\Services\Inventory\InventoryLedgerService::class);
+        $service = app(InventoryLedgerService::class);
         $payload = [
             'material_lot_id' => $fixture['material_lot_id'],
             'fabric_roll_id' => null,
@@ -747,7 +749,7 @@ class TenantIsolationTest extends TestCase
     public function test_inventory_movement_key_conflict_rolls_back_the_first_movement(): void
     {
         $fixture = $this->createInventoryReceiptFixture();
-        $service = app(\App\Services\Inventory\InventoryLedgerService::class);
+        $service = app(InventoryLedgerService::class);
         $payload = [
             'material_lot_id' => $fixture['material_lot_id'],
             'fabric_roll_id' => null,
@@ -771,7 +773,7 @@ class TenantIsolationTest extends TestCase
                 $service->postMovement($this->tenantA, $this->userId, array_replace($payload, ['quantity' => '25.500001']));
             });
             self::fail('A changed movement payload must not reuse an existing idempotency key.');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+        } catch (HttpException $exception) {
             self::assertSame(409, $exception->getStatusCode());
         }
 
@@ -803,7 +805,7 @@ class TenantIsolationTest extends TestCase
             'created_at' => $now,
         ]);
 
-        $service = app(\App\Services\Inventory\InventoryLedgerService::class);
+        $service = app(InventoryLedgerService::class);
         $payload = [
             'material_lot_id' => $fixture['material_lot_id'],
             'fabric_roll_id' => null,
@@ -826,7 +828,7 @@ class TenantIsolationTest extends TestCase
                 $service->postMovement($this->tenantA, $this->userId, $payload);
             });
             self::fail('A legacy key without a canonical fingerprint must not be treated as an exact replay.');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+        } catch (HttpException $exception) {
             self::assertSame(409, $exception->getStatusCode());
         }
 
@@ -889,5 +891,4 @@ class TenantIsolationTest extends TestCase
 
         return ['location_id' => $locationId, 'receipt_id' => $receiptId, 'receipt_line_id' => $receiptLineId, 'material_lot_id' => $materialLotId];
     }
-
 }
