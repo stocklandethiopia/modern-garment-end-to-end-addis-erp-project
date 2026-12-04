@@ -702,4 +702,192 @@ class TenantIsolationTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('parent_id');
     }
+
+    public function test_inventory_movement_replays_only_when_the_canonical_payload_matches(): void
+    {
+        $fixture = $this->createInventoryReceiptFixture();
+        $service = app(\App\Services\Inventory\InventoryLedgerService::class);
+        $payload = [
+            'material_lot_id' => $fixture['material_lot_id'],
+            'fabric_roll_id' => null,
+            'trim_lot_id' => null,
+            'from_location_id' => null,
+            'to_location_id' => $fixture['location_id'],
+            'movement_type' => 'RECEIPT',
+            'quantity' => '25.5',
+            'unit_code' => 'm',
+            'idempotency_key' => 'inventory-replay-'.Str::lower(Str::random(16)),
+            'source_document_type' => 'GOODS_RECEIPT',
+            'source_document_id' => $fixture['receipt_id'],
+            'source_line_id' => $fixture['receipt_line_id'],
+            'reason' => 'Accepted test receipt.',
+        ];
+
+        DB::connection('pgsql')->transaction(function () use ($service, $payload): void {
+            DB::connection('pgsql')->selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantA]);
+            $first = $service->postMovement($this->tenantA, $this->userId, $payload);
+            $retry = $service->postMovement($this->tenantA, $this->userId, array_replace($payload, [
+                'quantity' => '25.500000',
+                'unit_code' => 'M',
+            ]));
+
+            self::assertSame($first->id, $retry->id);
+            self::assertSame(1, (int) DB::table('inventory_transactions')
+                ->where('tenant_id', $this->tenantA)
+                ->where('idempotency_key', $payload['idempotency_key'])
+                ->count());
+            $stored = DB::table('inventory_transactions')->where('tenant_id', $this->tenantA)->where('id', $first->id)->first();
+            self::assertSame(1, (int) $stored->idempotency_payload_version);
+            self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', (string) $stored->idempotency_payload_sha256);
+            self::assertSame('25.500000', (string) $stored->quantity);
+            self::assertSame('M', $stored->unit_code);
+        });
+    }
+
+    public function test_inventory_movement_key_conflict_rolls_back_the_first_movement(): void
+    {
+        $fixture = $this->createInventoryReceiptFixture();
+        $service = app(\App\Services\Inventory\InventoryLedgerService::class);
+        $payload = [
+            'material_lot_id' => $fixture['material_lot_id'],
+            'fabric_roll_id' => null,
+            'trim_lot_id' => null,
+            'from_location_id' => null,
+            'to_location_id' => $fixture['location_id'],
+            'movement_type' => 'RECEIPT',
+            'quantity' => '25.5',
+            'unit_code' => 'M',
+            'idempotency_key' => 'inventory-conflict-'.Str::lower(Str::random(16)),
+            'source_document_type' => 'GOODS_RECEIPT',
+            'source_document_id' => $fixture['receipt_id'],
+            'source_line_id' => $fixture['receipt_line_id'],
+            'reason' => 'Accepted test receipt.',
+        ];
+
+        try {
+            DB::connection('pgsql')->transaction(function () use ($service, $payload): void {
+                DB::connection('pgsql')->selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantA]);
+                $service->postMovement($this->tenantA, $this->userId, $payload);
+                $service->postMovement($this->tenantA, $this->userId, array_replace($payload, ['quantity' => '25.500001']));
+            });
+            self::fail('A changed movement payload must not reuse an existing idempotency key.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            self::assertSame(409, $exception->getStatusCode());
+        }
+
+        self::assertSame(0, (int) DB::connection('pgsql_test_admin')->table('inventory_transactions')
+            ->where('tenant_id', $this->tenantA)->where('idempotency_key', $payload['idempotency_key'])->count());
+    }
+
+    public function test_legacy_inventory_movement_key_without_a_fingerprint_fails_closed(): void
+    {
+        $fixture = $this->createInventoryReceiptFixture();
+        $legacyKey = 'legacy-inventory-'.Str::lower(Str::random(16));
+        $now = now();
+        DB::connection('pgsql_test_admin')->table('inventory_transactions')->insert([
+            'id' => (string) Str::uuid(),
+            'tenant_id' => $this->tenantA,
+            'material_lot_id' => $fixture['material_lot_id'],
+            'from_location_id' => null,
+            'to_location_id' => $fixture['location_id'],
+            'movement_type' => 'RECEIPT',
+            'quantity' => '25.500000',
+            'unit_code' => 'M',
+            'idempotency_key' => $legacyKey,
+            'source_document_type' => 'GOODS_RECEIPT',
+            'source_document_id' => $fixture['receipt_id'],
+            'source_line_id' => $fixture['receipt_line_id'],
+            'reason' => 'Legacy movement without a command fingerprint.',
+            'occurred_at' => $now,
+            'recorded_by' => $this->userId,
+            'created_at' => $now,
+        ]);
+
+        $service = app(\App\Services\Inventory\InventoryLedgerService::class);
+        $payload = [
+            'material_lot_id' => $fixture['material_lot_id'],
+            'fabric_roll_id' => null,
+            'trim_lot_id' => null,
+            'from_location_id' => null,
+            'to_location_id' => $fixture['location_id'],
+            'movement_type' => 'RECEIPT',
+            'quantity' => '25.500000',
+            'unit_code' => 'M',
+            'idempotency_key' => $legacyKey,
+            'source_document_type' => 'GOODS_RECEIPT',
+            'source_document_id' => $fixture['receipt_id'],
+            'source_line_id' => $fixture['receipt_line_id'],
+            'reason' => 'Legacy movement without a command fingerprint.',
+        ];
+
+        try {
+            DB::connection('pgsql')->transaction(function () use ($service, $payload): void {
+                DB::connection('pgsql')->selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantA]);
+                $service->postMovement($this->tenantA, $this->userId, $payload);
+            });
+            self::fail('A legacy key without a canonical fingerprint must not be treated as an exact replay.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            self::assertSame(409, $exception->getStatusCode());
+        }
+
+        self::assertSame(1, (int) DB::connection('pgsql_test_admin')->table('inventory_transactions')
+            ->where('tenant_id', $this->tenantA)->where('idempotency_key', $legacyKey)->count());
+    }
+
+    private function createInventoryReceiptFixture(): array
+    {
+        $admin = DB::connection('pgsql_test_admin');
+        $now = now();
+        $locationId = (string) Str::uuid();
+        $supplierId = (string) Str::uuid();
+        $purchaseOrderId = (string) Str::uuid();
+        $purchaseOrderLineId = (string) Str::uuid();
+        $receiptId = (string) Str::uuid();
+        $receiptLineId = (string) Str::uuid();
+        $materialLotId = (string) Str::uuid();
+
+        $admin->table('inventory_locations')->insert([
+            'id' => $locationId, 'tenant_id' => $this->tenantA, 'operational_node_id' => $this->warehouseNodeA,
+            'code' => 'QTN-'.Str::upper(Str::random(8)), 'location_type' => 'QUARANTINE', 'allow_stock' => true,
+            'status' => 'ACTIVE', 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('supplier_accounts')->insert([
+            'id' => $supplierId, 'tenant_id' => $this->tenantA, 'supplier_code' => 'SUP-'.Str::upper(Str::random(8)),
+            'legal_name' => 'Inventory test fabric supplier', 'supplier_type' => 'FABRIC_MILL', 'country_code' => 'ET',
+            'created_by' => $this->userId, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('purchase_orders')->insert([
+            'id' => $purchaseOrderId, 'tenant_id' => $this->tenantA, 'legal_entity_id' => $this->legalEntityA,
+            'supplier_id' => $supplierId, 'order_code' => 'PO-'.Str::upper(Str::random(8)), 'currency' => 'ETB',
+            'order_date' => $now->toDateString(), 'status' => 'DRAFT', 'created_by' => $this->userId,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('purchase_order_lines')->insert([
+            'id' => $purchaseOrderLineId, 'tenant_id' => $this->tenantA, 'purchase_order_id' => $purchaseOrderId,
+            'line_no' => 1, 'item_code' => 'FABRIC-TEST-001', 'material_type' => 'FABRIC',
+            'description' => 'Inventory idempotency test fabric', 'unit_code' => 'M',
+            'ordered_quantity' => '100.000000', 'accepted_quantity' => '0.000000', 'unit_price' => '1.000000',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('goods_receipts')->insert([
+            'id' => $receiptId, 'tenant_id' => $this->tenantA, 'purchase_order_id' => $purchaseOrderId,
+            'destination_location_id' => $locationId, 'receipt_code' => 'GR-'.Str::upper(Str::random(8)),
+            'received_at' => $now, 'received_by' => $this->userId, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('goods_receipt_lines')->insert([
+            'id' => $receiptLineId, 'tenant_id' => $this->tenantA, 'goods_receipt_id' => $receiptId,
+            'purchase_order_line_id' => $purchaseOrderLineId, 'line_no' => 1, 'quantity_received' => '100.000000',
+            'quantity_accepted' => '0.000000', 'quantity_rejected' => '0.000000', 'unit_code' => 'M',
+            'inspection_required' => true, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $admin->table('material_lots')->insert([
+            'id' => $materialLotId, 'tenant_id' => $this->tenantA, 'goods_receipt_line_id' => $receiptLineId,
+            'supplier_id' => $supplierId, 'material_code' => 'FABRIC-TEST-001', 'material_type' => 'FABRIC',
+            'supplier_lot_reference' => 'SUP-LOT-'.Str::upper(Str::random(8)), 'country_of_origin' => 'ET',
+            'status' => 'QUARANTINE', 'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        return ['location_id' => $locationId, 'receipt_id' => $receiptId, 'receipt_line_id' => $receiptLineId, 'material_lot_id' => $materialLotId];
+    }
+
 }
