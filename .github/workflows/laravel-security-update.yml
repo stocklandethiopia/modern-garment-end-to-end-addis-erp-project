@@ -1,0 +1,97 @@
+name: Controlled Laravel framework security update
+
+on:
+  push:
+    branches:
+      - work/security-laravel-13-44-2026-12-05
+    paths:
+      - '.github/workflows/laravel-security-update.yml'
+      - 'backend/composer.json'
+  workflow_dispatch:
+    inputs:
+      confirm_branch:
+        description: Type the exact security branch name to confirm the update target
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: laravel-framework-security-update-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-and-verify:
+    name: Update Laravel 13 security patch and lock dependencies
+    if: ${{ github.ref == 'refs/heads/work/security-laravel-13-44-2026-12-05' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout exact security branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/security-laravel-13-44-2026-12-05
+          persist-credentials: true
+
+      - name: Verify requested branch
+        shell: bash
+        working-directory: .
+        env:
+          CONFIRM_BRANCH: ${{ inputs.confirm_branch }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            test "$CONFIRM_BRANCH" = "work/security-laravel-13-44-2026-12-05"
+          fi
+          test "$GITHUB_REF" = "refs/heads/work/security-laravel-13-44-2026-12-05"
+
+      - name: Set up PHP 8.5 and Composer 2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: ctype, curl, dom, fileinfo, filter, hash, mbstring, openssl, pdo, pdo_pgsql, session, tokenizer, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate dependency manifest
+        run: composer validate --strict --no-check-publish
+
+      - name: Update Laravel framework to the patched 13.x release
+        run: composer update laravel/framework --with-all-dependencies --no-interaction --prefer-dist --no-progress
+
+      - name: Audit all resolved Composer dependencies
+        run: composer audit --no-interaction
+
+      - name: Verify framework patch version and application boot
+        run: |
+          set -euo pipefail
+          php -r '
+          require "vendor/autoload.php";
+          $version = Composer\\InstalledVersions::getPrettyVersion("laravel/framework");
+          if (!is_string($version) || version_compare(ltrim($version, "v"), "13.44.1", "<")) {
+              fwrite(STDERR, "laravel/framework must be at least 13.44.1; found ".$version.PHP_EOL);
+              exit(1);
+          }
+          echo "laravel/framework ".$version.PHP_EOL;
+          '
+          php artisan package:discover --ansi
+
+      - name: Commit the Composer lockfile to this branch
+        shell: bash
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/composer.lock
+          if git diff --cached --quiet; then
+            echo "The patched framework and dependency lock are already current."
+            exit 0
+          fi
+          git commit -m "security(deps): lock patched Laravel framework 13.44.1"
+          git fetch origin work/security-laravel-13-44-2026-12-05
+          git rebase origin/work/security-laravel-13-44-2026-12-05
+          git push origin HEAD:refs/heads/work/security-laravel-13-44-2026-12-05
