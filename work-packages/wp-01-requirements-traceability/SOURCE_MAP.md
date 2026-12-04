@@ -12,6 +12,15 @@
 ## Verified package facts
 R3 declares 128 requirements across 24 bounded contexts, 45 candidate-source map rows, 20 Node tests and strict audit A01–A10/F01–F07. Archive SHA-256: `44f69b36d6ed389633d4e305dacfa825fbdffb99d78cc903e3f050761811a6e7`. These are requirements-package results only; they do not prove downstream Laravel/Angular/PostgreSQL code is implemented.
 
+## CAP-004 requirement scenario and engineering qualification controls — 5 December 2026
+
+- `docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv` retains all 128 immutable R3 identities and now provides nine explicit exception/recovery scenarios per requirement: rejection, retry, cancellation, reversal, hold, rework, expiry, concurrency and recovery. Where ledger reversal is not part of the domain's transaction model, the row records a reasoned NOT_APPLICABLE disposition rather than inventing a reversal.
+- `scripts/wp01-r3-exception-scenarios.mjs` validates unique category coverage, an R3-specific statement and a domain reason for each NOT_APPLICABLE result. It is called by `scripts/verify-wp01-r3-cap004-method-trace-register.mjs` and covered by `tests/wp01-r3-cap004-method-trace-register.test.mjs`.
+- The same verifier requires all 128 decompositions to include actors, accountable role and basis, trigger, preconditions, workflow, data, outputs, controls, downstream consumers and mapping rationale. It also validates 33 unique NFR rows with target, evidence and owner.
+- Evidence-backed execution-plan updates: PROD-WP01-002, PROD-WP01-003 and PROD-WP01-005 are checked complete for the 128-row decomposition, 33-row NFR qualification and 128-row exception catalogue. PROD-WP01-004 remains open because source-to-test paths still include candidate, NOT_FOUND and non-method-specific traces. PROD-WP01-006 remains open because every requirement's own positive/negative acceptance scenario has not yet been run and verified on exact SHAs.
+- All 128 R3 implementation statuses remain `not_started`; all 128 acceptance states remain `NOT_VERIFIED`. No downstream workflow is marked implemented by this WP-01 trace work.
+
+
 ## Canonical target paths
 - `docs/requirements/requirements-traceability.md`
 - `docs/product/domain-map.md`

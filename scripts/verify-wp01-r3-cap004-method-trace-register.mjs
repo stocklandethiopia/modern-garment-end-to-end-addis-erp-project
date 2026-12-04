@@ -2,6 +2,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { validateRequirementExceptionScenarios } from './wp01-r3-exception-scenarios.mjs';
 import {
   findMissingTraceSourcePaths,
   hasRequiredSupportingTasks,
@@ -16,6 +17,7 @@ const registerPath = path.join(root, 'docs/requirements/wp01-r3-cap004-method-tr
 const executionPlanPath = path.join(root, 'docs/work-packages/production-execution-plan-wp00-wp16.md');
 const decompositionPath = path.join(root, 'docs/requirements/wp01-r3-requirement-decomposition-2026-12-02.csv');
 const runtimeMatrixPath = path.join(root, 'docs/requirements/wp01-r3-cap004-source-to-runtime-matrix-2026-12-02.csv');
+const nfrCataloguePath = path.join(root, 'docs/requirements/wp01-nfr-engineering-qualification-2026-12-02.md');
 
 function fail(message) {
   console.error('FAIL WP-01 CAP-004 method trace register: ' + message);
@@ -62,7 +64,7 @@ function parseCsv(source) {
   return rows;
 }
 
-for (const file of [sourcePath, dispositionsPath, registerPath, executionPlanPath, decompositionPath, runtimeMatrixPath]) {
+for (const file of [sourcePath, dispositionsPath, registerPath, executionPlanPath, decompositionPath, runtimeMatrixPath, nfrCataloguePath]) {
   if (!fs.existsSync(file)) fail('missing evidence file: ' + file);
 }
 
@@ -274,9 +276,17 @@ for (const values of decompositionRows) {
   ]) {
     if (!item[traceField] || !item[traceField].trim()) fail(id + ' lacks explicit source-to-runtime trace disposition: ' + traceField);
   }
-  if (!item.accountable_domain_role || !item.accountability_basis || !item.mapping_rationale) {
-    fail(id + ' lacks an accountable role or task-mapping rationale');
+  const requiredDecompositionFields = [
+    'primary_roles','accountable_domain_role','accountability_basis','trigger','preconditions',
+    'workflow_and_state_transitions','data_entities','outputs_and_evidence',
+    'exception_and_recovery_paths','authorization_and_controls','downstream_consumers',
+    'mapping_rationale','acceptance_test_id','acceptance_test','evidence_required',
+  ];
+  for (const field of requiredDecompositionFields) {
+    if (!item[field] || !item[field].trim()) fail(id + ' lacks requirement-level decomposition evidence: ' + field);
   }
+  const exceptionScenarios = validateRequirementExceptionScenarios(item.exception_and_recovery_paths, id);
+  if (!exceptionScenarios.valid) fail(id + ' exception scenario catalogue is incomplete: ' + exceptionScenarios.errors.join('; '));
   const supporting = item.supporting_execution_task_ids
     ? item.supporting_execution_task_ids.split(';').filter(Boolean)
     : [];
@@ -353,12 +363,31 @@ for (const values of matrixRows) {
 for (const id of decompositionById.keys()) {
   if (!matrixById.has(id)) fail('source-to-runtime matrix is missing R3 requirement: ' + id);
 }
+const nfrSource = fs.readFileSync(nfrCataloguePath, 'utf8');
+const nfrLines = nfrSource.split(/\r?\n/).filter(line => /^\|\s*NFR-[A-Z0-9-]+\s*\|/.test(line));
+const nfrById = new Map();
+for (const line of nfrLines) {
+  const cells = line.split('|').slice(1, -1).map(cell => cell.trim());
+  if (cells.length !== 4 || cells.some(cell => !cell)) fail('NFR catalogue row has missing target/evidence/owner fields');
+  const [id, qualityAttribute, target, evidenceOwner] = cells;
+  if (nfrById.has(id)) fail('NFR catalogue contains a duplicate ID: ' + id);
+  if (!/[0-9%≤≥]/.test(target) && !/zero|no unresolved|every |all /i.test(target)) {
+    fail(id + ' has no measurable or explicit zero-tolerance engineering target');
+  }
+  if (!evidenceOwner.includes('WP-')) fail(id + ' lacks a named evidence owner');
+  nfrById.set(id, { qualityAttribute, target, evidenceOwner });
+}
+if (nfrById.size !== 33) fail('expected 33 unique measurable WP-01 NFR targets; found ' + nfrById.size);
+
 console.log('PASS WP-01 CAP-004 method trace register');
 console.log('128/128 immutable R3 IDs, 21 copied source fields, WPs, bounded contexts and AT identifiers preserved.');
 console.log('Trace depth: 55 identifier-level candidates; 68 domain-summary-only; 5 no-runtime-source findings (MNT-001–005).');
 console.log('All GAR dispositions, rationales, follow-ups, reviewers and mapped task evidence match the source disposition file.');
 console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the owning WP; 18 explicit cross-WP mappings; every support task ID and task title resolves in the 126-task plan.');
 console.log('Source-to-runtime projection: 128/128 unique requirement rows; 18 columns isolate task ownership, implementation paths, verification evidence, and explicit runtime gaps.');
+console.log('Requirement decomposition: 128/128 rows include accountable roles, preconditions, workflows, data, outputs, controls, downstream consumers and mapping rationale.');
+console.log('Business scenario catalogue: 128/128 requirements define rejection, retry, cancellation, reversal, hold, rework, expiry, concurrency and recovery with justified N/A dispositions.');
+console.log('NFR qualification: 33/33 unique targets include verification evidence and an owning WP.');
 console.log('Trace integrity: related foundations are distinguished from dedicated implementations; missing paths are explicit and no requirement is accepted by the trace.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
