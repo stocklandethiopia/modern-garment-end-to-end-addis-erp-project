@@ -70,7 +70,7 @@ jobs:
           set -euo pipefail
           php -r '
           require "vendor/autoload.php";
-          $version = Composer\\InstalledVersions::getPrettyVersion("laravel/framework");
+          $version = Composer\InstalledVersions::getPrettyVersion("laravel/framework");
           if (!is_string($version) || version_compare(ltrim($version, "v"), "13.44.1", "<")) {
               fwrite(STDERR, "laravel/framework must be at least 13.44.1; found ".$version.PHP_EOL);
               exit(1);
