@@ -2,11 +2,11 @@
 
 ## Current engineering checkpoint — 5 December 2026 (WP-07 P0 inventory ledger correction)
 
-**Canonical delivery base:** \`delivery/autonomous-wp-01-16\` at \`41848d3d81ab997c725fe4a581eee7cea1ebdf36\`.  
-**Active work branch:** \`work/wp07-cap017-inventory-payload-idempotency-2026-12-05\`.  
+**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `41848d3d81ab997c725fe4a581eee7cea1ebdf36`.  
+**Active work branch:** `work/wp07-cap017-inventory-payload-idempotency-2026-12-05`.  
 **Scope:** FND-INV-001 / CAP-017 — bind inventory movement idempotency keys to their canonical payload.
 
-- Rechecked the live \`InventoryLedgerService::postMovement()\` and its caller \`SourcingService::materializeInspectedReceiptLine()\` at the exact delivery base. The caller already wraps materialized lot, receipt-line and movement writes in one transaction. The P0 defect is the ledger replay path: key-only lookup returned an existing transaction without verifying the command payload.
+- Rechecked the live `InventoryLedgerService::postMovement()` and its caller `SourcingService::materializeInspectedReceiptLine()` at the exact delivery base. The caller already wraps materialized lot, receipt-line and movement writes in one transaction. The P0 defect is the ledger replay path: key-only lookup returned an existing transaction without verifying the command payload.
 - The work branch adds versioned SHA-256 payload binding, tenant/key advisory serialization, identical-retry replay, conflicting-payload HTTP 409 and fail-closed treatment for legacy rows without a verifiable fingerprint. The append-only movement and forced-RLS/runtime-grant controls are preserved.
 - Adds PostgreSQL feature tests for normalized same-payload retry, changed quantity under the same key and legacy version-0 key handling.
 - This is a targeted correction to an existing WP-07 source builder, not WP-07 package completion. Supplier, PO/receipt, distinct material custody, genealogy, expiry/SDS and downstream reconciliation requirements remain in scope.
@@ -15,6 +15,21 @@
 Exact-head validation is pending until GitHub Actions completes on the final PR SHA. No candidate PASS may be copied to a later commit or delivery merge SHA.
 
 ---
+## Current engineering checkpoint — 5 December 2026 (WP-12 P0 customer-order atomicity)
+
+**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `072cabc0e5bbc6354c219963ceeb95c55d46e4d1`.  
+**Active work branch:** `work/wp12-cap018-customer-order-atomicity-2026-12-05`.  
+**Scope:** FND-ORD-001 / CAP-018 — make customer-order header and line creation atomic.
+
+- Rechecked `FinishedGoodsService::createCustomerOrder()`: the order header and each line were inserted sequentially without a transaction. A database failure on a later line could leave an incomplete DRAFT order.
+- This branch wraps the full header-plus-lines command in a retriable Laravel transaction and adds PostgreSQL tests for a valid multi-line order and a forced second-line database failure with all-or-nothing rollback.
+- Existing API validation, tenant/entity/channel authorization, schema, order status model and downstream credit/confirmation/reservation workflow remain unchanged.
+- This is a targeted transaction correction, not WP-12 completion; full warehouse, fulfilment, channel-commerce, returns and reverse-logistics capabilities remain in scope.
+
+Exact-head ERP CI, PostgreSQL tests and combined WP verification are pending. No PASS may be carried from another SHA.
+
+---
+
 
 ## Current engineering checkpoint — 2 December 2026 (WP-01 CAP-038 and WP-02 source work)
 
