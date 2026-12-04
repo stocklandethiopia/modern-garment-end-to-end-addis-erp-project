@@ -215,23 +215,19 @@ SELECT child.relname AS child_table,
   JOIN tenant_relations child ON child.oid = constraint_row.conrelid
   JOIN tenant_relations parent ON parent.oid = constraint_row.confrelid
  WHERE constraint_row.contype = 'f'
-   AND (
-       NOT EXISTS (
-           SELECT 1
-             FROM unnest(constraint_row.conkey) AS child_key(attnum)
-             JOIN pg_attribute child_attribute
-               ON child_attribute.attrelid = child.oid
-              AND child_attribute.attnum = child_key.attnum
-            WHERE child_attribute.attname = 'tenant_id'
-       )
-       OR NOT EXISTS (
-           SELECT 1
-             FROM unnest(constraint_row.confkey) AS parent_key(attnum)
-             JOIN pg_attribute parent_attribute
-               ON parent_attribute.attrelid = parent.oid
-              AND parent_attribute.attnum = parent_key.attnum
-            WHERE parent_attribute.attname = 'tenant_id'
-       )
+   AND NOT EXISTS (
+       SELECT 1
+         FROM unnest(constraint_row.conkey) WITH ORDINALITY AS child_key(attnum, ordinal)
+         JOIN pg_attribute child_attribute
+           ON child_attribute.attrelid = child.oid
+          AND child_attribute.attnum = child_key.attnum
+         JOIN unnest(constraint_row.confkey) WITH ORDINALITY AS parent_key(attnum, ordinal)
+           ON parent_key.ordinal = child_key.ordinal
+         JOIN pg_attribute parent_attribute
+           ON parent_attribute.attrelid = parent.oid
+          AND parent_attribute.attnum = parent_key.attnum
+        WHERE child_attribute.attname = 'tenant_id'
+          AND parent_attribute.attname = 'tenant_id'
    )
  ORDER BY child.relname, constraint_row.conname
 SQL);
