@@ -230,7 +230,10 @@ frontend/src/app/
 │   │   └── connection-state.spec.ts
 │   └── auth/
 │       ├── auth-session.service.ts
-│       └── auth.interceptor.ts
+│       ├── auth.interceptor.ts
+│       ├── auth.interceptor.spec.ts
+│       ├── auth.guards.ts
+│       └── auth.guards.spec.ts
 ├── features/
 │   ├── auth/
 │   │   ├── login.component.ts

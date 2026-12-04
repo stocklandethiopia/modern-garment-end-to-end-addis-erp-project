@@ -238,6 +238,18 @@ class TenantIsolationTest extends TestCase
         $this->getJson('/api/v1/enterprise/legal-entities')->assertStatus(400);
     }
 
+    public function test_inactive_global_identity_cannot_continue_using_an_existing_tenant_membership(): void
+    {
+        DB::connection('pgsql_test_admin')
+            ->table('users')
+            ->where('id', $this->userId)
+            ->update(['status' => 'INACTIVE']);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantA)
+            ->getJson('/api/v1/enterprise/legal-entities')
+            ->assertForbidden();
+    }
+
     public function test_runtime_database_role_sees_no_tenant_rows_without_context(): void
     {
         $runtime = DB::connection('pgsql');
