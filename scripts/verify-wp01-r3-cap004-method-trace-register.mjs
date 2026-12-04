@@ -374,7 +374,7 @@ for (const line of nfrLines) {
   if (!/[0-9%≤≥]/.test(target) && !/zero|no unresolved|every |all /i.test(target)) {
     fail(id + ' has no measurable or explicit zero-tolerance engineering target');
   }
-  if (!evidenceOwner.includes('WP-')) fail(id + ' lacks a named evidence owner');
+  if (!/\bWP-\d{2}\b/.test(evidenceOwner) && !/\ball WPs\b/i.test(evidenceOwner)) fail(id + ' lacks a named WP or cross-WP evidence owner');
   nfrById.set(id, { qualityAttribute, target, evidenceOwner });
 }
 if (nfrById.size !== 33) fail('expected 33 unique measurable WP-01 NFR targets; found ' + nfrById.size);
