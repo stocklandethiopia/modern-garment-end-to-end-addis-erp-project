@@ -372,7 +372,7 @@ for (const line of nfrLines) {
   const [id, qualityAttribute, target, evidenceOwner] = cells;
   if (nfrById.has(id)) fail('NFR catalogue contains a duplicate ID: ' + id);
   const hasQuantifiedThreshold = /[0-9%≤≥]/.test(target);
-  const hasTestableInvariant = /\\b(?:zero|no|never|none|one|exactly|at least|at most|must|every|each|all|before|after|within|once|per|only|exclude|excludes|without|immutable|idempotent|reject|detect|prevent|preserve|reconcile|prove|verify|enforce|round-trip|round trip|disable|scope|fails|failure|cannot|required|operational)\\b/i.test(target);
+  const hasTestableInvariant = /\b(?:zero|no|never|none|one|exactly|at least|at most|must|every|each|all|before|after|within|once|per|only|exclude|excludes|without|immutable|idempotent|reject|detect|prevent|preserve|reconcile|prove|verify|enforce|round-trip|round trip|disable|scope|fails|failure|cannot|required|operational)\b/i.test(target);
   if (!hasQuantifiedThreshold && !hasTestableInvariant) {
     fail(id + ' has no measurable threshold or explicitly testable invariant target');
   }
