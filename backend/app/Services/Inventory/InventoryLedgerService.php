@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -14,12 +15,47 @@ class InventoryLedgerService
      */
     public function postMovement(string $tenantId, string $actorId, array $data): object
     {
-        return DB::transaction(function () use ($tenantId, $actorId, $data): object {
-            $existing = DB::table('inventory_transactions')
-                ->where('tenant_id', $tenantId)
-                ->where('idempotency_key', $data['idempotency_key'])
-                ->first();
+        $tenantId = strtolower(trim($tenantId));
+        $actorId = strtolower(trim($actorId));
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if ($idempotencyKey === '' || mb_strlen($idempotencyKey) > 160) {
+            throw ValidationException::withMessages(['idempotency_key' => 'An inventory movement requires a non-empty idempotency key of at most 160 characters.']);
+        }
 
+        $data['idempotency_key'] = $idempotencyKey;
+        $data['material_lot_id'] = strtolower(trim((string) $data['material_lot_id']));
+        $data['fabric_roll_id'] = isset($data['fabric_roll_id']) ? strtolower(trim((string) $data['fabric_roll_id'])) : null;
+        $data['trim_lot_id'] = isset($data['trim_lot_id']) ? strtolower(trim((string) $data['trim_lot_id'])) : null;
+        $data['from_location_id'] = isset($data['from_location_id']) ? strtolower(trim((string) $data['from_location_id'])) : null;
+        $data['to_location_id'] = isset($data['to_location_id']) ? strtolower(trim((string) $data['to_location_id'])) : null;
+        $data['movement_type'] = strtoupper(trim((string) $data['movement_type']));
+        $data['quantity'] = $this->unitsDecimal($this->decimalUnits((string) $data['quantity']));
+        $data['unit_code'] = strtoupper(trim((string) $data['unit_code']));
+        $data['source_document_type'] = strtoupper(trim((string) $data['source_document_type']));
+        $data['source_document_id'] = strtolower(trim((string) $data['source_document_id']));
+        $data['source_line_id'] = isset($data['source_line_id']) ? strtolower(trim((string) $data['source_line_id'])) : null;
+        $data['reason'] = isset($data['reason']) ? trim((string) $data['reason']) : null;
+
+        // Exclude an omitted server timestamp from the hash so a later retry
+        // still resolves to the original movement despite wall-clock advancement.
+        $occurredAtWasSupplied = array_key_exists('occurred_at', $data) && $data['occurred_at'] !== null;
+        try {
+            $occurredAt = $occurredAtWasSupplied ? Carbon::parse($data['occurred_at'])->utc() : now()->utc();
+        } catch (\Throwable) {
+            throw ValidationException::withMessages(['occurred_at' => 'The movement occurrence time is invalid.']);
+        }
+        $data['occurred_at'] = $occurredAt;
+        $payloadHash = $this->movementPayloadHash($tenantId, $actorId, $data, $occurredAtWasSupplied);
+
+        return DB::transaction(function () use ($tenantId, $actorId, $data, $payloadHash): object {
+            // Serialize tenant/key commands even when competing requests reference
+            // different material lots and therefore different row-level locks.
+            DB::selectOne(
+                'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
+                ['inventory-movement:'.$tenantId.':'.$data['idempotency_key']],
+            );
+
+            $existing = $this->findMatchingReplay($tenantId, $data['idempotency_key'], $payloadHash);
             if ($existing !== null) {
                 return $existing;
             }
@@ -34,18 +70,15 @@ class InventoryLedgerService
                 throw ValidationException::withMessages(['material_lot_id' => 'The material lot is not available in this tenant.']);
             }
 
-            // Recheck after the material-lot lock so concurrent requests with the same
-            // idempotency key return the original movement instead of racing the unique index.
-            $existing = DB::table('inventory_transactions')
-                ->where('tenant_id', $tenantId)
-                ->where('idempotency_key', $data['idempotency_key'])
-                ->first();
+            // Retain a post-lot-lock replay check for callers not yet using the
+            // advisory-lock convention.
+            $existing = $this->findMatchingReplay($tenantId, $data['idempotency_key'], $payloadHash);
             if ($existing !== null) {
                 return $existing;
             }
 
-            $rollId = $data['fabric_roll_id'] ?? null;
-            $trimId = $data['trim_lot_id'] ?? null;
+            $rollId = $data['fabric_roll_id'];
+            $trimId = $data['trim_lot_id'];
             if ($rollId !== null && $trimId !== null) {
                 throw ValidationException::withMessages(['traceability' => 'A movement must reference a fabric roll or trim lot, never both.']);
             }
@@ -65,8 +98,8 @@ class InventoryLedgerService
             }
 
             $type = $data['movement_type'];
-            $from = $data['from_location_id'] ?? null;
-            $to = $data['to_location_id'] ?? null;
+            $from = $data['from_location_id'];
+            $to = $data['to_location_id'];
             $this->validateMovementShape($type, $from, $to);
 
             if ($type === 'RECEIPT') {
@@ -163,17 +196,66 @@ class InventoryLedgerService
                 'quantity' => $data['quantity'],
                 'unit_code' => $data['unit_code'],
                 'idempotency_key' => $data['idempotency_key'],
+                'idempotency_payload_sha256' => $payloadHash,
+                'idempotency_payload_version' => 1,
                 'source_document_type' => $data['source_document_type'],
                 'source_document_id' => $data['source_document_id'],
-                'source_line_id' => $data['source_line_id'] ?? null,
-                'reason' => $data['reason'] ?? null,
-                'occurred_at' => $data['occurred_at'] ?? now(),
+                'source_line_id' => $data['source_line_id'],
+                'reason' => $data['reason'],
+                'occurred_at' => $data['occurred_at'],
                 'recorded_by' => $actorId,
                 'created_at' => now(),
             ]);
 
             return DB::table('inventory_transactions')->where('tenant_id', $tenantId)->where('id', $id)->first();
         }, 3);
+    }
+
+    private function findMatchingReplay(string $tenantId, string $idempotencyKey, string $payloadHash): ?object
+    {
+        $existing = DB::table('inventory_transactions')
+            ->where('tenant_id', $tenantId)
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
+
+        if ($existing === null) {
+            return null;
+        }
+
+        $storedVersion = (int) ($existing->idempotency_payload_version ?? 0);
+        $storedHash = (string) ($existing->idempotency_payload_sha256 ?? '');
+
+        if ($storedVersion !== 1 || ! hash_equals($storedHash, $payloadHash)) {
+            abort(409, 'The idempotency key is already bound to a different or legacy inventory payload. Use a new key for a new movement.');
+        }
+
+        return $existing;
+    }
+
+    private function movementPayloadHash(string $tenantId, string $actorId, array $data, bool $occurredAtWasSupplied): string
+    {
+        $payload = [
+            'version' => 1,
+            'tenant_id' => $tenantId,
+            'actor_id' => $actorId,
+            'material_lot_id' => $data['material_lot_id'],
+            'fabric_roll_id' => $data['fabric_roll_id'],
+            'trim_lot_id' => $data['trim_lot_id'],
+            'from_location_id' => $data['from_location_id'],
+            'to_location_id' => $data['to_location_id'],
+            'movement_type' => $data['movement_type'],
+            'quantity' => $data['quantity'],
+            'unit_code' => $data['unit_code'],
+            'source_document_type' => $data['source_document_type'],
+            'source_document_id' => $data['source_document_id'],
+            'source_line_id' => $data['source_line_id'],
+            'reason' => $data['reason'],
+            'occurred_at' => $occurredAtWasSupplied
+                ? Carbon::parse($data['occurred_at'])->utc()->format('Y-m-d\\TH:i:s.u\\Z')
+                : null,
+        ];
+
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
     }
 
     public function balanceAt(string $tenantId, string $lotId, ?string $rollId, ?string $trimId, string $locationId): string
@@ -211,7 +293,7 @@ class InventoryLedgerService
     {
         $value = trim($value);
         if (! preg_match('/^(\d+)(?:\.(\d{1,6}))?$/', $value, $matches)) {
-            throw new RuntimeException('Quantity must be a non-negative decimal with at most six fractional digits.');
+            throw ValidationException::withMessages(['quantity' => 'Quantity must be a non-negative decimal with at most six fractional digits.']);
         }
 
         $whole = (int) $matches[1];

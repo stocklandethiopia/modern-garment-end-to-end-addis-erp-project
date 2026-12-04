@@ -112,7 +112,7 @@ process_route_steps,WP-08,navigation mapping only; not requirement acceptance
 process_route_versions,WP-08,navigation mapping only; not requirement acceptance
 bundle_operation_events,WP-09,navigation mapping only; not requirement acceptance
 cutting_bundles,WP-09,navigation mapping only; not requirement acceptance
-inventory_transactions,WP-09,navigation mapping only; not requirement acceptance
+inventory_transactions,WP-07,append-only material custody ledger with WP-09 manufacturing consumers; not requirement acceptance
 production_execution_events,WP-09,navigation mapping only; not requirement acceptance
 production_order_operations,WP-09,navigation mapping only; not requirement acceptance
 production_orders,WP-09,navigation mapping only; not requirement acceptance

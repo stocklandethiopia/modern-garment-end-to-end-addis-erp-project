@@ -1,5 +1,21 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+## Current engineering checkpoint — 5 December 2026 (WP-07 P0 inventory ledger correction)
+
+**Canonical delivery base:** \`delivery/autonomous-wp-01-16\` at \`41848d3d81ab997c725fe4a581eee7cea1ebdf36\`.  
+**Active work branch:** \`work/wp07-cap017-inventory-payload-idempotency-2026-12-05\`.  
+**Scope:** FND-INV-001 / CAP-017 — bind inventory movement idempotency keys to their canonical payload.
+
+- Rechecked the live \`InventoryLedgerService::postMovement()\` and its caller \`SourcingService::materializeInspectedReceiptLine()\` at the exact delivery base. The caller already wraps materialized lot, receipt-line and movement writes in one transaction. The P0 defect is the ledger replay path: key-only lookup returned an existing transaction without verifying the command payload.
+- The work branch adds versioned SHA-256 payload binding, tenant/key advisory serialization, identical-retry replay, conflicting-payload HTTP 409 and fail-closed treatment for legacy rows without a verifiable fingerprint. The append-only movement and forced-RLS/runtime-grant controls are preserved.
+- Adds PostgreSQL feature tests for normalized same-payload retry, changed quantity under the same key and legacy version-0 key handling.
+- This is a targeted correction to an existing WP-07 source builder, not WP-07 package completion. Supplier, PO/receipt, distinct material custody, genealogy, expiry/SDS and downstream reconciliation requirements remain in scope.
+- The fixed WP-00→WP-16 order and all existing PROD-WP task IDs remain unchanged. No task/package completion is inferred from this one P0 correction.
+
+Exact-head validation is pending until GitHub Actions completes on the final PR SHA. No candidate PASS may be copied to a later commit or delivery merge SHA.
+
+---
+
 ## Current engineering checkpoint — 2 December 2026 (WP-01 CAP-038 and WP-02 source work)
 
 **Canonical delivery:** `delivery/autonomous-wp-01-16` at `ab3955db0957a183b28f9f25975812c5608ea391`.
