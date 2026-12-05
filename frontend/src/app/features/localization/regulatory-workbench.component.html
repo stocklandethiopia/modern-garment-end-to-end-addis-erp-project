@@ -330,6 +330,68 @@
             }
             @if (selectedVersion(); as version) {
               <div class="version-detail">
+                <section class="source-monitor-panel" aria-labelledby="source-monitor-heading">
+                  <div class="source-monitor-heading">
+                    <div>
+                      <span class="panel-kicker">OFFICIAL SOURCE CHANGE DETECTION</span>
+                      <h4 id="source-monitor-heading">Monitor this immutable source version</h4>
+                    </div>
+                    @if (sourceMonitor()?.monitor; as monitor) {
+                      <span class="status-pill" [class.status-attention]="monitor.monitor_status === 'REVIEW_REQUIRED'">
+                        {{ formatCode(monitor.monitor_status) }}
+                      </span>
+                    } @else {
+                      <span class="status-pill">Not configured</span>
+                    }
+                  </div>
+                  <p>Polling is restricted to this authority's registered HTTPS domains. A changed response creates a review hold only; it never replaces the stored source or activates a statutory rule.</p>
+                  @if (sourceMonitorLoading()) {
+                    <p class="source-monitor-status" role="status">Loading or saving source-monitor state…</p>
+                  }
+                  @if (sourceMonitor()?.monitor; as monitor) {
+                    <div class="source-monitor-facts">
+                      <div><strong>Check interval</strong><span>{{ monitor.interval_hours }} hours</span></div>
+                      <div><strong>Last checked</strong><span>{{ displayTimestamp(monitor.last_checked_at) }}</span></div>
+                      <div><strong>Last result</strong><span>{{ formatCode(monitor.last_observation_outcome) }}</span></div>
+                      <div><strong>Consecutive failures</strong><span>{{ monitor.consecutive_failures }}</span></div>
+                      @if (monitor.next_check_at) { <div><strong>Next check</strong><span>{{ displayTimestamp(monitor.next_check_at) }}</span></div> }
+                      @if (monitor.change_detected_at) { <div><strong>Change detected</strong><span>{{ displayTimestamp(monitor.change_detected_at) }}</span></div> }
+                    </div>
+                    @if (monitor.monitor_status === 'REVIEW_REQUIRED') {
+                      <p class="source-monitor-warning" role="alert">The official-source response changed. This monitor is held for review. Capture the publication as a new immutable source version and complete source verification; this watch cannot be resumed on the old version.</p>
+                    }
+                  } @else {
+                    <p class="form-hint">Monitoring is opt-in and starts with a baseline fingerprint on the next scheduled pass.</p>
+                  }
+                  <div class="source-monitor-controls">
+                    <label>Check interval (hours)
+                      <input type="number" min="1" max="720" [value]="sourceMonitorIntervalHours()" (input)="setSourceMonitorInterval($event)">
+                    </label>
+                    <label>Reason for monitoring change
+                      <textarea rows="2" minlength="10" maxlength="1000" [value]="sourceMonitorReason()" (input)="setSourceMonitorReason($event)" placeholder="Record the operational reason for monitoring this official source."></textarea>
+                    </label>
+                  </div>
+                  <div class="form-actions">
+                    @if (sourceMonitor()?.monitor?.monitor_status === 'ACTIVE') {
+                      <button type="button" class="secondary-button" [disabled]="sourceMonitorLoading()" (click)="configureSourceMonitoring(false)">Pause monitoring</button>
+                    } @else if (sourceMonitor()?.monitor?.monitor_status !== 'REVIEW_REQUIRED') {
+                      <button type="button" class="primary-button" [disabled]="sourceMonitorLoading() || sourceMonitorReason().trim().length < 10" (click)="configureSourceMonitoring(true)">Enable monitoring</button>
+                    }
+                  </div>
+                  @if (sourceMonitor()?.observations?.length) {
+                    <div class="source-monitor-history">
+                      <h5>Immutable observation history</h5>
+                      @for (observation of sourceMonitor()?.observations ?? []; track observation.id) {
+                        <article class="source-monitor-observation">
+                          <div><strong>{{ formatCode(observation.outcome) }}</strong><time>{{ displayTimestamp(observation.checked_at) }}</time></div>
+                          @if (observation.response_sha256) { <code>{{ observation.response_sha256 }}</code> }
+                          @if (observation.error_summary) { <small>{{ observation.error_summary }}</small> }
+                          <small>{{ observation.response_bytes }} bytes · HTTP {{ observation.http_status ?? 'not received' }}</small>
+                        </article>
+                      }
+                    </div>
+                  }
+                </section>
                 <div class="hash-block"><span>Stored source SHA-256</span><code>{{ version.source_sha256 }}</code><small>Observed {{ displayTimestamp(version.source_observed_at) }}</small></div>
                 <div class="subsection">
                   <h4>Append a new source version</h4>
