@@ -129,8 +129,6 @@ SQL);
         }
     }
 
-
-
     public function test_every_tenant_owned_table_has_a_policy_bound_to_the_active_tenant_context(): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
