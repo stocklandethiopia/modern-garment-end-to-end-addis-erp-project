@@ -2,6 +2,7 @@
 
 namespace App\Services\Planning;
 
+use App\Services\ScopedAccessService;
 use App\Services\Support\DecimalQuantity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -9,8 +10,12 @@ use Illuminate\Validation\ValidationException;
 
 class IndustrialEngineeringService
 {
+    public function __construct(private readonly ScopedAccessService $scopes) {}
+
     public function createWorkCentre(string $tenantId, string $actorId, array $data): object
     {
+        $this->scopes->assertSite($tenantId, $actorId, (string) $data['site_id'], 'CREATE');
+        $this->scopes->assertDepartmentCode($tenantId, $actorId, (string) $data['department_code'], 'CREATE');
         $id = (string) Str::uuid();
         DB::table('work_centres')->insert([
             'id' => $id, 'tenant_id' => $tenantId, 'site_id' => $data['site_id'],
@@ -30,6 +35,7 @@ class IndustrialEngineeringService
 
     public function createShift(string $tenantId, string $actorId, array $data): object
     {
+        $this->scopes->assertSite($tenantId, $actorId, (string) $data['site_id'], 'CREATE');
         $id = (string) Str::uuid();
         DB::table('work_shift_definitions')->insert([
             'id' => $id, 'tenant_id' => $tenantId, 'site_id' => $data['site_id'],
@@ -46,9 +52,11 @@ class IndustrialEngineeringService
     {
         $centre = DB::table('work_centres')->where('tenant_id', $tenantId)->where('id', $data['work_centre_id'])->where('status', 'ACTIVE')->first();
         $shift = DB::table('work_shift_definitions')->where('tenant_id', $tenantId)->where('id', $data['shift_id'])->where('active', true)->first();
-        if ($centre === null || $shift === null) {
-            throw ValidationException::withMessages(['capacity' => 'An active tenant work centre and shift are required.']);
+        if ($centre === null || $shift === null || $centre->site_id !== $shift->site_id) {
+            throw ValidationException::withMessages(['capacity' => 'An active work centre and shift at the same tenant site are required.']);
         }
+        $this->assertWorkCentreScope($tenantId, $actorId, $centre, 'CREATE');
+        $this->scopes->assertSite($tenantId, $actorId, (string) $shift->site_id, 'CREATE');
 
         $id = (string) Str::uuid();
         DB::table('capacity_calendar_slots')->insert([
@@ -74,6 +82,8 @@ class IndustrialEngineeringService
             (int) $route->style_revision_no !== (int) $data['style_revision_no']) {
             throw ValidationException::withMessages(['route_step_id' => 'The industrial engineering standard must reference a step on the selected style revision route.']);
         }
+        $this->assertStyleScope($tenantId, $actorId, (string) $data['style_id'], 'CREATE');
+        $this->scopes->assertDepartmentCode($tenantId, $actorId, (string) $routeStep->department_code, 'CREATE');
 
         $id = (string) Str::uuid();
         DB::table('operation_standard_versions')->insert([
@@ -100,6 +110,11 @@ class IndustrialEngineeringService
             if ($standard === null || $standard->status !== 'DRAFT' || $standard->created_by === $approverId) {
                 throw ValidationException::withMessages(['standard' => 'A draft standard requires independent IE approval.']);
             }
+            $routeStep = DB::table('process_route_steps')->where('tenant_id', $tenantId)
+                ->where('route_version_id', $standard->route_version_id)->where('id', $standard->route_step_id)->first();
+            abort_if($routeStep === null, 404, 'The operation standard route step no longer exists.');
+            $this->assertStyleScope($tenantId, $approverId, (string) $standard->style_id, 'APPROVE');
+            $this->scopes->assertDepartmentCode($tenantId, $approverId, (string) $routeStep->department_code, 'APPROVE');
             if ($standard->ergonomic_risk_review !== 'ACCEPTED' || trim($reason) === '') {
                 throw ValidationException::withMessages(['standard' => 'Accepted ergonomic review and an approval reason are required.']);
             }
@@ -115,6 +130,7 @@ class IndustrialEngineeringService
 
     public function createPlanVersion(string $tenantId, string $actorId, array $data): object
     {
+        $this->scopes->assertTenantWideMode($tenantId, $actorId, 'unbound production plan master creation');
         $id = (string) Str::uuid();
         DB::table('production_plan_versions')->insert([
             'id' => $id, 'tenant_id' => $tenantId,
@@ -159,6 +175,17 @@ class IndustrialEngineeringService
             if ($routeStep === null) {
                 throw ValidationException::withMessages(['operation_id' => 'The route step for this production operation is missing.']);
             }
+
+            $this->assertProductionOrderScope($tenantId, $actorId, $productionOrder, 'CREATE');
+            $centre = DB::table('work_centres')->where('tenant_id', $tenantId)
+                ->where('id', $data['work_centre_id'])->where('status', 'ACTIVE')->first();
+            abort_if($centre === null || $centre->site_id !== $productionOrder->site_id, 422, 'The work centre must belong to the production order site.');
+            $this->assertWorkCentreScope($tenantId, $actorId, $centre, 'CREATE');
+            abort_unless(
+                strtoupper((string) $centre->department_code) === strtoupper((string) $routeStep->department_code),
+                422,
+                'The selected work centre department must match the manufacturing route step.',
+            );
 
             $standard = DB::table('operation_standard_versions')->where('tenant_id', $tenantId)
                 ->where('style_id', $productionOrder->style_id)
@@ -233,8 +260,32 @@ class IndustrialEngineeringService
             if ($plan === null || ! in_array($plan->status, ['DRAFT', 'SIMULATED'], true) || $plan->created_by === $approverId) {
                 throw ValidationException::withMessages(['plan' => 'A draft or simulated plan requires independent approval.']);
             }
-            if (! DB::table('production_plan_lines')->where('tenant_id', $tenantId)->where('plan_version_id', $planId)->exists()) {
+            $lines = DB::table('production_plan_lines as line')
+                ->join('production_orders as orders', function ($join): void {
+                    $join->on('orders.tenant_id', '=', 'line.tenant_id')
+                        ->on('orders.id', '=', 'line.production_order_id');
+                })
+                ->join('work_centres as centres', function ($join): void {
+                    $join->on('centres.tenant_id', '=', 'line.tenant_id')
+                        ->on('centres.id', '=', 'line.work_centre_id');
+                })
+                ->where('line.tenant_id', $tenantId)
+                ->where('line.plan_version_id', $planId)
+                ->get([
+                    'orders.id as production_order_id',
+                    'orders.legal_entity_id',
+                    'orders.site_id',
+                    'orders.style_id',
+                    'centres.site_id as work_centre_site_id',
+                    'centres.department_code',
+                ]);
+            if ($lines->isEmpty()) {
                 throw ValidationException::withMessages(['plan_lines' => 'A production plan requires at least one scheduled operation.']);
+            }
+            foreach ($lines as $line) {
+                $this->assertProductionOrderScope($tenantId, $approverId, $line, 'APPROVE');
+                abort_unless($line->site_id === $line->work_centre_site_id, 422, 'A production plan work centre must be at the production order site.');
+                $this->scopes->assertDepartmentCode($tenantId, $approverId, (string) $line->department_code, 'APPROVE');
             }
 
             DB::table('production_plan_versions')->where('tenant_id', $tenantId)->where('id', $planId)->update([
@@ -247,6 +298,7 @@ class IndustrialEngineeringService
 
     public function recordWorkerSkill(string $tenantId, string $assessorId, array $data): object
     {
+        $this->scopes->assertTenantWideMode($tenantId, $assessorId, 'unbound workforce skill master creation');
         $id = (string) Str::uuid();
         DB::table('workforce_skill_records')->insert([
             'id' => $id, 'tenant_id' => $tenantId,
@@ -279,6 +331,10 @@ class IndustrialEngineeringService
             if ($operation === null) {
                 throw ValidationException::withMessages(['operation_id' => 'The production operation is not available in this tenant.']);
             }
+            $productionOrder = DB::table('production_orders')->where('tenant_id', $tenantId)
+                ->where('id', $operation->production_order_id)->first();
+            abort_if($productionOrder === null, 404, 'The production order for this operation is not available.');
+            $this->assertProductionOrderScope($tenantId, $actorId, $productionOrder, 'CREATE');
             $routeStep = DB::table('process_route_steps')->where('tenant_id', $tenantId)
                 ->where('route_version_id', $operation->route_version_id)->where('id', $operation->route_step_id)->first();
             if ($routeStep?->required_skill_code !== null && $routeStep->required_skill_code !== $skill->skill_code) {
@@ -292,9 +348,16 @@ class IndustrialEngineeringService
                 ->where('id', $data['work_centre_id'])->where('status', 'ACTIVE')->first();
             $shift = DB::table('work_shift_definitions')->where('tenant_id', $tenantId)
                 ->where('id', $data['shift_id'])->where('active', true)->first();
-            if ($centre === null || $shift === null || $centre->site_id !== $shift->site_id) {
-                throw ValidationException::withMessages(['work_centre_id' => 'An active work centre and a shift at the same site are required.']);
+            if ($centre === null || $shift === null || $centre->site_id !== $shift->site_id ||
+                $centre->site_id !== $productionOrder->site_id) {
+                throw ValidationException::withMessages(['work_centre_id' => 'An active work centre and shift at the production order site are required.']);
             }
+            $this->assertWorkCentreScope($tenantId, $actorId, $centre, 'CREATE');
+            abort_unless(
+                strtoupper((string) $centre->department_code) === strtoupper((string) $routeStep->department_code),
+                422,
+                'The work centre department must match the manufacturing route step.',
+            );
             $shiftStartClock = new \DateTimeImmutable('1970-01-01 '.$shift->starts_at);
             $shiftEndClock = new \DateTimeImmutable('1970-01-01 '.$shift->ends_at);
             if ($shiftEndClock <= $shiftStartClock) {
@@ -339,6 +402,17 @@ class IndustrialEngineeringService
             if ($assignment === null || $assignment->assignment_status !== 'PLANNED' || $assignment->created_by === $actorId) {
                 throw ValidationException::withMessages(['assignment' => 'A planned workforce assignment requires independent supervisor confirmation.']);
             }
+            $operation = DB::table('production_order_operations')->where('tenant_id', $tenantId)
+                ->where('id', $assignment->operation_id)->first();
+            abort_if($operation === null, 404, 'The assigned production operation no longer exists.');
+            $productionOrder = DB::table('production_orders')->where('tenant_id', $tenantId)
+                ->where('id', $operation->production_order_id)->first();
+            abort_if($productionOrder === null, 404, 'The assigned production order no longer exists.');
+            $this->assertProductionOrderScope($tenantId, $actorId, $productionOrder, 'APPROVE');
+            $centre = DB::table('work_centres')->where('tenant_id', $tenantId)
+                ->where('id', $assignment->work_centre_id)->first();
+            abort_if($centre === null || $centre->site_id !== $productionOrder->site_id, 422, 'The assigned work centre must remain at the production order site.');
+            $this->assertWorkCentreScope($tenantId, $actorId, $centre, 'APPROVE');
             DB::table('workforce_assignments')->where('tenant_id', $tenantId)->where('id', $assignmentId)->update([
                 'assignment_status' => 'CONFIRMED', 'approved_by' => $actorId, 'updated_at' => now(),
             ]);
@@ -346,4 +420,46 @@ class IndustrialEngineeringService
             return DB::table('workforce_assignments')->where('tenant_id', $tenantId)->where('id', $assignmentId)->first();
         }, 3);
     }
+
+
+    private function assertStyleScope(string $tenantId, string $actorId, string $styleId, string $permission): void
+    {
+        $scope = DB::table('styles as styles')
+            ->join('product_briefs as briefs', function ($join): void {
+                $join->on('briefs.tenant_id', '=', 'styles.tenant_id')
+                    ->on('briefs.id', '=', 'styles.product_brief_id');
+            })
+            ->join('collections as collections', function ($join): void {
+                $join->on('collections.tenant_id', '=', 'briefs.tenant_id')
+                    ->on('collections.id', '=', 'briefs.collection_id');
+            })
+            ->leftJoin('brands as brands', function ($join): void {
+                $join->on('brands.tenant_id', '=', 'collections.tenant_id')
+                    ->on('brands.id', '=', 'collections.brand_id');
+            })
+            ->where('styles.tenant_id', $tenantId)
+            ->where('styles.id', $styleId)
+            ->first(['collections.brand_id', 'collections.target_market', 'brands.owner_entity_id']);
+
+        abort_if($scope === null, 404, 'The style does not resolve to its tenant-owned brand and collection.');
+        $this->scopes->assertBrand($tenantId, $actorId, (string) $scope->brand_id, $permission);
+        $this->scopes->assertMarket($tenantId, $actorId, (string) $scope->target_market, $permission);
+        if ($scope->owner_entity_id !== null) {
+            $this->scopes->assertEntity($tenantId, $actorId, (string) $scope->owner_entity_id, $permission);
+        }
+    }
+
+    private function assertProductionOrderScope(string $tenantId, string $actorId, object $order, string $permission): void
+    {
+        $this->scopes->assertEntity($tenantId, $actorId, (string) $order->legal_entity_id, $permission);
+        $this->scopes->assertSite($tenantId, $actorId, (string) $order->site_id, $permission);
+        $this->assertStyleScope($tenantId, $actorId, (string) $order->style_id, $permission);
+    }
+
+    private function assertWorkCentreScope(string $tenantId, string $actorId, object $centre, string $permission): void
+    {
+        $this->scopes->assertSite($tenantId, $actorId, (string) $centre->site_id, $permission);
+        $this->scopes->assertDepartmentCode($tenantId, $actorId, (string) $centre->department_code, $permission);
+    }
+
 }
