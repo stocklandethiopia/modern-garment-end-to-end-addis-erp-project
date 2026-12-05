@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 class LegalEntityController extends Controller
 {
-    public function index(TenantContext $tenantContext): JsonResponse
+    public function index(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $entities = LegalEntity::query()
             ->where('tenant_id', $tenantContext->tenantId())
@@ -23,7 +23,7 @@ class LegalEntityController extends Controller
         return response()->json($entities);
     }
 
-    public function store(Request $request, TenantContext $tenantContext): JsonResponse
+    public function store(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
