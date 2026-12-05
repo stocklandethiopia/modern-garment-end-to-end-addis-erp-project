@@ -1,6 +1,6 @@
 const MAX_WORK_PACKAGE = 16;
 const OWNER_TOKEN = /WP-(\d{2})(?:\s*[–—-]\s*WP-(\d{2}))?/gi;
-const EVIDENCE_PATTERN = /\b(?:test|tests|report|trace|artifact|catalogue|catalog|result|output|metrics|rehearsal|checklist|check|verification|drill|profile|measurement|reconciliation|schema|dashboard|probe|suite|scan|inspection|audit|log|contract|journey|review|run|curve|plan|design|restore|assertion|percentile|query|document|index|grant|policy|workload|diff|validation|classification|round-trip|round trip|alert|redaction|monitoring|failure|response|retry|latency|recovery|benchmark|statement|proof)\b/i;
+const EVIDENCE_PATTERN = /\b(?:test|tests|report|trace|artifact|catalogue|catalog|result|output|metrics|rehearsal|checklist|drill|profile|measurement|reconciliation|schema|dashboard|probe|suite|scan|inspection|audit|log|contract|journey|run|curve|plan|design|restore|assertion|percentile|query|document|index|grant|policy|workload|diff|validation|classification|round-trip|round trip|alert|redaction|monitoring|failure|response|retry|latency|recovery|benchmark|statement|proof)\b/i;
 const PLACEHOLDER_EVIDENCE_PATTERN = /\b(?:no|none|not|tbd|todo|pending|unknown|unavailable)\s+(?:verified\s+)?(?:verification\s+)?(?:evidence|test|tests|report|artifact|result|measurement|check|run|owner)\b|\b(?:to be defined|to be supplied|not yet (?:defined|available|provided|run|executed)|pending verification|not run|not executed|placeholder)\b/i;
 
 function validateWorkPackageOwner(owner) {
