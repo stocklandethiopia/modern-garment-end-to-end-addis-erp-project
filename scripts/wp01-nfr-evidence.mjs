@@ -1,5 +1,5 @@
 const OWNER_PATTERN = /^(?:all WPs|WP-\d{2}(?:(?:\s*[,/]\s*WP-\d{2})|(?:\s*[–—-]\s*WP-\d{2}))*)$/i;
-const EVIDENCE_PATTERN = /\b(?:test|tests|report|trace|artifact|catalogue|catalog|result|output|metrics|rehearsal|check|verification|drill|profile|measurement|evidence|reconciliation|schema|dashboard|probe|suite|scan|inspection|audit|log|contract|journey|review|run|curve|plan|design|restore|assertion|percentile|query|document|index|grant|policy|workload|diff|validation|classification|round-trip|round trip|alert|redaction|monitoring|failure|response|retry|latency|recovery|benchmark|statement|proof)\b/i;
+const EVIDENCE_PATTERN = /\b(?:test|tests|report|trace|artifact|catalogue|catalog|result|output|metrics|rehearsal|checklist|check|verification|drill|profile|measurement|evidence|reconciliation|schema|dashboard|probe|suite|scan|inspection|audit|log|contract|journey|review|run|curve|plan|design|restore|assertion|percentile|query|document|index|grant|policy|workload|diff|validation|classification|round-trip|round trip|alert|redaction|monitoring|failure|response|retry|latency|recovery|benchmark|statement|proof)\b/i;
 
 export function validateNfrEvidenceOwnerCell(value) {
   const source = String(value ?? '').trim();
