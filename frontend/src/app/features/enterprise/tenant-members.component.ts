@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
-import { TenantAccessScopeInput, TenantInvitation, TenantMember, TenantMemberAccessProfile, TenantMemberService, TenantResourceScopeGrant, TenantResourceScopePermission, TenantResourceScopeType } from './tenant-member.service';
+import { TenantAccessScopeInput, TenantInvitation, TenantMember, TenantMemberAccessProfile, TenantMemberService, TenantResourceScopeGrant, TenantResourcePermission, TenantResourceScopeType } from './tenant-member.service';
 
 @Component({
   selector: 'app-tenant-members',
@@ -43,7 +43,7 @@ export class TenantMembersComponent implements OnInit {
     scope_type: ['CUSTOMER' as TenantResourceScopeType, Validators.required],
     scope_id: ['', Validators.pattern(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)],
     scope_code: ['', Validators.maxLength(160)],
-    permission_code: ['READ' as TenantResourceScopePermission, Validators.required],
+    permission_code: ['READ' as TenantResourcePermission, Validators.required],
     valid_from: [''],
     valid_to: [''],
     grant_reason: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
