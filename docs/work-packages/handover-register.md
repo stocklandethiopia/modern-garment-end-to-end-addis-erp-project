@@ -525,3 +525,29 @@ The 128-row requirement matrix, decomposition and method-trace registers now car
 This is requirement-to-source mapping, not full operation-level implementation acceptance. Adjacent foundations and absent layers are named as such. The current matrix highlights absent CRM, cost, MRP, HR, learning, maintenance, logistics, performance/HSE and other domain slices; partial API foundations do not prove full workflow coverage. All 128 implementation states remain `not_started` and acceptance remains `NOT_VERIFIED`.
 
 Run the complete WP-01 source verification, ERP CI, combined WP-00–WP-16 and migration-static workflows against the latest branch head. Continue actual application build in the fixed WP sequence only after exact-SHA results are recorded.
+
+
+## 6 December 2026 — WP-02 statutory source capture and Ethiopia authority catalogue code increment
+
+**Existing PR:** [#63](https://github.com/stocklandethiopia/modern-garment-end-to-end-addis-erp-project/pull/63).  
+**Existing work branch:** `work/wp02-regulatory-source-private-upload-2026-12-02`.  
+**Existing delivery target:** `delivery/autonomous-wp-01-16`.  
+**Canonical delivery SHA used to refresh the work branch:** `5b325a12e36d14f01915ae37f78204a3dbb37806`. The refresh preserved the newer canonical handover-register content and retained the WP-02 changes on the existing work branch; no force-push or delivery merge was performed.
+
+### Code layers committed under existing task/CAP ownership
+
+- Existing PROD-WP02-001 / PROD-WP02-002 / PROD-WP02-008 and CAP-006 / CAP-007 remain the controlling identifiers.
+- Private source upload checksum verification no longer calls `fseek()` on potentially forward-only storage streams. A pipe-backed regression test checks the stream path.
+- Angular source uploads now invalidate pending completions on tenant switches and instrument changes; tests exercise both stale-response cases.
+- `backend/resources/regulatory/ethiopia-authority-catalogue.v1.json` defines a source-pinned 1.0.0 discovery catalogue: 11 named authority records and 14 sector mappings from the two approved Ethiopia localization documents.
+- Backend tenant-scoped GET and selected-import endpoints are protected by the existing `regulatory.view-registry` and `regulatory.manage-authorities` capabilities. Import is explicit, rate-limited, locked and replay-safe using the existing tenant-unique outbox event key; every first import carries the two source pins/catalogue hash into audit/outbox evidence.
+- Existing conflicting authority codes are rejected unless their tenant record matches the catalogue details. Regional/municipal establishment-specific authorities and the unnamed personal-data authority are kept non-importable rather than invented.
+- The Angular regulatory workbench displays source pins, official links, sector coverage and unresolved scope; an import requires selected entries and a reason. It does not create legal instruments or activate statutory rules.
+- `scripts/verify-ethiopia-authority-catalogue.mjs` checks source Git blob SHA-1 values, catalogue shape and no-auto-seed/no-activation policy; the ERP CI workflow invokes this verifier.
+- Updated `work-packages/wp-02-ethiopia-legal-localization/SOURCE_MAP.md` and `docs/architecture/application-folder-code-map.md` identify each source/UI/API/service/database/audit/test layer.
+
+### Exact-head verification and remaining WP-02 scope
+
+At the handover point, the latest PR head was `1e9eb29ea8c89a66bfa2a11ae5478bbe9aa6dae8`; the canonical branch comparison showed the work branch ahead by 37 commits and **zero commits behind** the then-current delivery SHA. PR #63 remained open and GitHub reported it mergeable. Exact-head checks had started; the migration-static workflow check was still `in_progress`, while the full CI and frontend results were not yet available in the observed check set. Re-check all workflows against the final PR head before merge; do not infer a pass from queued/running checks.
+
+This is an implementation increment, not completion of PROD-WP02-001/-002/-008 or the entire WP-02 package. Official instrument verification, complete legal-document/source coverage, clause-level evidence, regional/city establishment applicability, independent qualified review, compliance approval and statutory activation remain separate workflow steps. Do not activate payroll/tax/pension values from catalogue discovery. Preserve the 128 R3 implementation-state workflow and the fixed WP-00–WP-16 execution order; do not advance the package sequence by relabelling unfinished WP-02 work.
