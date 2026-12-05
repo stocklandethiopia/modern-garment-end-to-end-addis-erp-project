@@ -224,6 +224,7 @@ class CustomerAccountService
             ->first();
 
         abort_if($account === null, 404, 'Customer account not found.');
+
         return $account;
     }
 
@@ -257,6 +258,7 @@ class CustomerAccountService
             ->first();
 
         abort_if($account === null, 404, 'Customer account not found.');
+
         return $account;
     }
 
