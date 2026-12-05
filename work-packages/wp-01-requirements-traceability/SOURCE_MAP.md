@@ -197,3 +197,10 @@ No duplicated runtime has been added under `work-packages/`; canonical executabl
 - Added regression cases for the CRM scenario misclassification and NFR owner-only bypass. The full 128-row verifier preserves canonical R3 IDs, task mappings, implementation states and acceptance states.
 - Existing task disposition remains: PROD-WP01-005 scenario catalogue; PROD-WP01-006 exact-SHA requirement verification. PROD-WP01-004 source-to-test trace remains open. No new WP, CAP, R3, GAR or PROD-WP identifiers are created.
 - Verification is pending on the exact commit produced by this branch; prior workflow results are not carried forward.
+
+
+### CAP-004 NFR verification integrity follow-up — 6 December 2026
+
+- Reject explicit placeholder/absence/pending evidence descriptions even when they contain evidence-related keywords.
+- Parse evidence owners against the approved WP-00–WP-16 set, supporting valid single packages, explicit lists, ascending ranges and `all WPs`; reject nonexistent endpoints, descending or overlapping ranges and malformed tokens.
+- Add focused regression coverage. All 33 current catalogue rows remain valid after the stricter rules; the evidence fields themselves are unchanged.
