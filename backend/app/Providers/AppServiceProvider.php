@@ -46,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
             'planning.manage-ie-standard',
             'planning.approve-ie-standard',
             'planning.create-production-plan',
+            'planning.schedule-production-line',
             'planning.approve-production-plan',
             'workforce.assess-skills',
             'workforce.assign-operations',
