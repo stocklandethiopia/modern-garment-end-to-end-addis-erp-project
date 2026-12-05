@@ -169,7 +169,7 @@ class TenantDomainRoleAssignmentTest extends TestCase
             'valid_from' => now()->toDateString(),
             'valid_to' => null,
             'grant_reason' => 'Approved customer-master approver role for the scoped account activation test.',
-            'granted_by' => $this->ownerId,
+            'granted_by' => $this->adminId,
             'approved_by' => $this->ownerId,
             'approved_at' => $now,
             'revoked_by' => null,
