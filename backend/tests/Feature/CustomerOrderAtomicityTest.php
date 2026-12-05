@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Distribution\FinishedGoodsService;
+use App\Services\TenantProvisioningService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -161,7 +162,7 @@ class CustomerOrderAtomicityTest extends TestCase
                     'legal_entity_id' => $this->legalEntityId,
                     'order_number' => $orderNumber,
                     'channel_code' => 'WHOLESALE',
-                    'customer_name_snapshot' => 'Test wholesale account',
+                    'customer_account_id' => $this->customerAccountId,
                     'currency' => 'ETB',
                     'lines' => [
                         [
@@ -203,23 +204,18 @@ class CustomerOrderAtomicityTest extends TestCase
 
     public function test_customer_order_rejects_an_account_owned_by_another_tenant(): void
     {
-        $otherTenantId = (string) Str::uuid();
         $otherCustomerId = (string) Str::uuid();
-        $otherTenantCode = 'OTHER-CUSTOMER-'.Str::upper(Str::random(6));
+        $otherTenant = app(TenantProvisioningService::class)->provision(
+            tenantCode: 'OTHER-CUSTOMER-'.Str::upper(Str::random(6)),
+            tenantName: 'Other customer tenant',
+            ownerEmail: 'other-customer-owner-'.Str::lower(Str::random(8)).'@example.test',
+            ownerName: 'Other Customer Tenant Owner',
+            ownerPassword: 'other-customer-owner-password-2026',
+        );
+        $otherTenantId = $otherTenant['tenant_id'];
         $now = now();
 
-        DB::connection('pgsql_test_admin')->transaction(function () use ($otherTenantId, $otherCustomerId, $otherTenantCode, $now): void {
-            DB::connection('pgsql_test_admin')->table('tenants')->insert([
-                'id' => $otherTenantId,
-                'code' => $otherTenantCode,
-                'name' => 'Other customer tenant',
-                'status' => 'ACTIVE',
-                'locale' => 'en',
-                'timezone' => 'Africa/Addis_Ababa',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
+        DB::connection('pgsql_test_admin')->transaction(function () use ($otherTenantId, $otherCustomerId, $now): void {
             DB::connection('pgsql_test_admin')->table('customer_accounts')->insert([
                 'id' => $otherCustomerId,
                 'tenant_id' => $otherTenantId,
