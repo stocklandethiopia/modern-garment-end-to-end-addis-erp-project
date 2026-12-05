@@ -1,0 +1,303 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Localization;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
+
+class RegulatorySourceMonitorService
+{
+    private const MAX_RESPONSE_BYTES = 10_485_760;
+
+    public function runDue(?string $onlyTenantId = null): array
+    {
+        $tenantIds = $onlyTenantId === null
+            ? DB::connection('pgsql_migrator')->table('regulatory_source_monitors')
+                ->where('monitor_status', 'ACTIVE')
+                ->distinct()
+                ->pluck('tenant_id')
+                ->map(static fn ($id): string => (string) $id)
+                ->all()
+            : [$onlyTenantId];
+
+        $summary = [
+            'tenants' => 0, 'checked' => 0, 'baselined' => 0, 'unchanged' => 0,
+            'changed' => 0, 'not_modified' => 0, 'unavailable' => 0, 'errors' => 0,
+        ];
+
+        foreach (array_values(array_unique($tenantIds)) as $tenantId) {
+            if (! Str::isUuid($tenantId)) {
+                continue;
+            }
+
+            $summary['tenants']++;
+            $due = $this->withinTenant($tenantId, function ($connection): array {
+                return $connection->table('regulatory_source_monitors as monitor')
+                    ->join('regulatory_instrument_versions as version', function ($join): void {
+                        $join->on('version.tenant_id', '=', 'monitor.tenant_id')
+                            ->on('version.id', '=', 'monitor.instrument_version_id');
+                    })
+                    ->join('regulatory_instruments as instrument', function ($join): void {
+                        $join->on('instrument.tenant_id', '=', 'version.tenant_id')
+                            ->on('instrument.id', '=', 'version.instrument_id');
+                    })
+                    ->join('regulatory_authorities as authority', function ($join): void {
+                        $join->on('authority.tenant_id', '=', 'instrument.tenant_id')
+                            ->on('authority.id', '=', 'instrument.authority_id');
+                    })
+                    ->where('monitor.monitor_status', 'ACTIVE')
+                    ->whereNotNull('monitor.next_check_at')
+                    ->where('monitor.next_check_at', '<=', now())
+                    ->orderBy('monitor.next_check_at')
+                    ->limit(100)
+                    ->get([
+                        'monitor.id as monitor_id',
+                        'monitor.tenant_id',
+                        'monitor.interval_hours',
+                        'monitor.last_response_etag',
+                        'monitor.last_response_last_modified',
+                        'monitor.last_response_sha256',
+                        'version.source_url',
+                        'authority.official_domains',
+                        'authority.official_website_url',
+                    ])->all();
+            });
+
+            foreach ($due as $monitor) {
+                $observation = $this->probe($monitor);
+                if (! $this->persistObservation($tenantId, $monitor, $observation)) {
+                    continue;
+                }
+                $summary['checked']++;
+                $key = strtolower((string) $observation['outcome']);
+                if (array_key_exists($key, $summary)) {
+                    $summary[$key]++;
+                }
+            }
+        }
+
+        return $summary;
+    }
+
+    private function probe(object $monitor): array
+    {
+        try {
+            $url = (string) ($monitor->source_url ?? '');
+            $this->assertAllowedOfficialUrl($url, $monitor->official_domains, $monitor->official_website_url);
+
+            $headers = ['Accept' => 'application/pdf, application/octet-stream, text/html;q=0.9, */*;q=0.5'];
+            if (is_string($monitor->last_response_etag) && $monitor->last_response_etag !== '') {
+                $headers['If-None-Match'] = $monitor->last_response_etag;
+            }
+            if (is_string($monitor->last_response_last_modified) && $monitor->last_response_last_modified !== '') {
+                $headers['If-Modified-Since'] = $monitor->last_response_last_modified;
+            }
+
+            $response = Http::connectTimeout(5)
+                ->timeout(25)
+                ->withoutRedirecting()
+                ->withOptions(['stream' => true, 'verify' => true])
+                ->withHeaders($headers)
+                ->get($url);
+
+            if ($response->status() === 304) {
+                return [
+                    'outcome' => 'NOT_MODIFIED',
+                    'http_status' => 304,
+                    'etag' => $this->boundedHeader($response->header('ETag') ?: $monitor->last_response_etag, 1000),
+                    'last_modified' => $this->boundedHeader($response->header('Last-Modified') ?: $monitor->last_response_last_modified, 240),
+                    'sha256' => $monitor->last_response_sha256,
+                    'bytes' => 0,
+                    'error_code' => null,
+                    'error_summary' => null,
+                ];
+            }
+
+            if ($response->status() >= 300 && $response->status() < 400) {
+                return $this->errorObservation('REDIRECT_BLOCKED', 'The official source returned a redirect; the monitor does not follow redirects.', $response->status());
+            }
+
+            if ($response->status() !== 200) {
+                return [
+                    'outcome' => 'UNAVAILABLE',
+                    'http_status' => $response->status(),
+                    'etag' => null,
+                    'last_modified' => null,
+                    'sha256' => null,
+                    'bytes' => 0,
+                    'error_code' => 'HTTP_'.$response->status(),
+                    'error_summary' => 'The allowlisted official source did not return HTTP 200.',
+                ];
+            }
+
+            $contentLength = $response->header('Content-Length');
+            if (is_string($contentLength) && ctype_digit($contentLength) && (int) $contentLength > self::MAX_RESPONSE_BYTES) {
+                return $this->errorObservation('RESPONSE_TOO_LARGE', 'The source response exceeded the 10 MiB monitoring limit.', 200);
+            }
+
+            $stream = $response->toPsrResponse()->getBody();
+            $hash = hash_init('sha256');
+            $bytes = 0;
+            while (! $stream->eof()) {
+                $chunk = $stream->read(65_536);
+                if ($chunk === '') {
+                    break;
+                }
+                $bytes += strlen($chunk);
+                if ($bytes > self::MAX_RESPONSE_BYTES) {
+                    return $this->errorObservation('RESPONSE_TOO_LARGE', 'The source response exceeded the 10 MiB monitoring limit.', 200);
+                }
+                hash_update($hash, $chunk);
+            }
+
+            $sha256 = hash_final($hash);
+            $outcome = $monitor->last_response_sha256 === null
+                ? 'BASELINED'
+                : (hash_equals(strtolower((string) $monitor->last_response_sha256), $sha256) ? 'UNCHANGED' : 'CHANGED');
+
+            return [
+                'outcome' => $outcome,
+                'http_status' => 200,
+                'etag' => $this->boundedHeader($response->header('ETag'), 1000),
+                'last_modified' => $this->boundedHeader($response->header('Last-Modified'), 240),
+                'sha256' => $sha256,
+                'bytes' => $bytes,
+                'error_code' => null,
+                'error_summary' => null,
+            ];
+        } catch (Throwable) {
+            return $this->errorObservation(
+                'FETCH_FAILED',
+                'The official source could not be checked. Review the source URL, allowlist and network availability.',
+                null,
+            );
+        }
+    }
+
+    private function persistObservation(string $tenantId, object $monitor, array $observation): bool
+    {
+        return $this->withinTenant($tenantId, function ($connection) use ($tenantId, $monitor, $observation): bool {
+            $current = $connection->table('regulatory_source_monitors')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $monitor->monitor_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($current === null || $current->monitor_status !== 'ACTIVE') {
+                return false;
+            }
+
+            $now = now();
+            $connection->table('regulatory_source_monitor_observations')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $tenantId,
+                'monitor_id' => $current->id,
+                'checked_at' => $now,
+                'outcome' => $observation['outcome'],
+                'http_status' => $observation['http_status'],
+                'response_etag' => $observation['etag'],
+                'response_last_modified' => $observation['last_modified'],
+                'response_sha256' => $observation['sha256'],
+                'response_bytes' => $observation['bytes'],
+                'error_code' => $observation['error_code'],
+                'error_summary' => $observation['error_summary'],
+                'created_at' => $now,
+            ]);
+
+            $changed = $observation['outcome'] === 'CHANGED';
+            $failed = in_array($observation['outcome'], ['UNAVAILABLE', 'ERROR'], true);
+            $connection->table('regulatory_source_monitors')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $current->id)
+                ->update([
+                    'monitor_status' => $changed ? 'REVIEW_REQUIRED' : 'ACTIVE',
+                    'next_check_at' => $changed ? null : $now->copy()->addHours((int) $current->interval_hours),
+                    'last_checked_at' => $now,
+                    'last_response_etag' => $observation['etag'] ?? $current->last_response_etag,
+                    'last_response_last_modified' => $observation['last_modified'] ?? $current->last_response_last_modified,
+                    'last_response_sha256' => in_array($observation['outcome'], ['BASELINED', 'UNCHANGED', 'CHANGED'], true)
+                        ? $observation['sha256']
+                        : $current->last_response_sha256,
+                    'last_observation_outcome' => $observation['outcome'],
+                    'change_detected_at' => $changed ? $now : null,
+                    'consecutive_failures' => $failed ? ((int) $current->consecutive_failures + 1) : 0,
+                    'updated_at' => $now,
+                ]);
+
+            return true;
+        });
+    }
+
+    private function assertAllowedOfficialUrl(string $url, mixed $officialDomains, ?string $officialWebsite): void
+    {
+        $parts = parse_url($url);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if (($parts['scheme'] ?? null) !== 'https'
+            || $host === ''
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || (isset($parts['port']) && (int) $parts['port'] !== 443)
+            || filter_var($host, FILTER_VALIDATE_IP) !== false
+            || $host === 'localhost'
+            || str_ends_with($host, '.localhost')
+            || str_ends_with($host, '.local')) {
+            throw new RuntimeException('Source URL is not an allowed HTTPS hostname.');
+        }
+
+        $domains = is_array($officialDomains)
+            ? $officialDomains
+            : (json_decode((string) $officialDomains, true) ?: []);
+        $websiteHost = strtolower((string) (parse_url((string) $officialWebsite, PHP_URL_HOST) ?: ''));
+        if ($websiteHost !== '') {
+            $domains[] = $websiteHost;
+        }
+
+        foreach (array_unique(array_map(static fn ($domain): string => strtolower(trim((string) $domain)), $domains)) as $domain) {
+            $domain = ltrim($domain, '.');
+            if ($domain !== '' && ($host === $domain || str_ends_with($host, '.'.$domain))) {
+                return;
+            }
+        }
+
+        throw new RuntimeException('Source URL host is not in the issuing authority official-domain allowlist.');
+    }
+
+    private function errorObservation(string $code, string $summary, ?int $httpStatus): array
+    {
+        return [
+            'outcome' => 'ERROR',
+            'http_status' => $httpStatus,
+            'etag' => null,
+            'last_modified' => null,
+            'sha256' => null,
+            'bytes' => 0,
+            'error_code' => $code,
+            'error_summary' => $summary,
+        ];
+    }
+
+    private function boundedHeader(?string $header, int $max): ?string
+    {
+        if (! is_string($header) || trim($header) === '') {
+            return null;
+        }
+
+        return mb_substr(trim($header), 0, $max);
+    }
+
+    private function withinTenant(string $tenantId, callable $callback): mixed
+    {
+        $connection = DB::connection('pgsql');
+
+        return $connection->transaction(function () use ($connection, $tenantId, $callback): mixed {
+            $connection->select("SELECT set_config('app.current_tenant_id', ?, true)", [$tenantId]);
+
+            return $callback($connection);
+        });
+    }
+}
