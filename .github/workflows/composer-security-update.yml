@@ -113,8 +113,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Dispatch exact-branch verification after lockfile update
-        if: steps.lockfile.outputs.changed == 'true'
+      - name: Dispatch exact-branch verification
         shell: bash
         working-directory: .
         env:
