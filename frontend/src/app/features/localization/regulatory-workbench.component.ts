@@ -5,7 +5,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { AuthSessionService } from '../../core/auth/auth-session.service';
 import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { EthiopiaLocaleService } from '../../core/localization/ethiopia-locale.service';
-import { RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
+import { AuthorityCatalogue, RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
 
 type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obligations';
 
@@ -23,6 +23,10 @@ export class RegulatoryWorkbenchComponent {
   private readonly locale = inject(EthiopiaLocaleService);
   readonly tab = signal<Tab>('authorities');
   readonly authorities = signal<RegulatoryAuthority[]>([]);
+  readonly authorityCatalogue = signal<AuthorityCatalogue | null>(null);
+  readonly selectedAuthorityCodes = signal<string[]>([]);
+  readonly authorityCatalogueReason = signal('');
+  readonly authorityCatalogueImporting = signal(false);
   readonly instruments = signal<RegulatoryInstrument[]>([]);
   readonly versions = signal<RegulatoryInstrumentVersion[]>([]);
   readonly clauses = signal<RegulatoryClause[]>([]);
@@ -43,6 +47,7 @@ export class RegulatoryWorkbenchComponent {
   private sequence = 0;
   private instrumentSourceUploadSequence = 0;
   private versionSourceUploadSequence = 0;
+  private authorityCatalogueImportSequence = 0;
 
   readonly authorityLevels = ['FEDERAL','REGIONAL','CITY','MUNICIPAL','PROFESSIONAL','STANDARD_BODY','OTHER'];
   readonly instrumentTypes = ['PROCLAMATION','REGULATION','DIRECTIVE','CIRCULAR','NOTICE','GAZETTE','RULING','FORM','GUIDANCE','STANDARD','PERMIT','OTHER'];
@@ -127,6 +132,10 @@ export class RegulatoryWorkbenchComponent {
       const seq = ++this.sequence;
       this.instrumentSourceUploadSequence += 1;
       this.versionSourceUploadSequence += 1;
+      this.authorityCatalogueImportSequence += 1;
+      this.authorityCatalogueImporting.set(false);
+      this.selectedAuthorityCodes.set([]);
+      this.authorityCatalogueReason.set('');
       if (!tenantId) { this.clearState(); return; }
       this.instrumentSourceUpload.set(null);
       this.versionSourceUpload.set(null);
@@ -142,12 +151,14 @@ export class RegulatoryWorkbenchComponent {
     this.loading.set(true);
     forkJoin({
       authorities:this.api.listAuthorities(), instruments:this.api.listInstruments(),
+      authorityCatalogue:this.api.listAuthorityCatalogue(),
       applicability:this.api.listApplicabilityProfiles(), proposals:this.api.listChangeProposals(),
       obligations:this.api.listObligations(),
     }).subscribe({
       next: r => {
         if (seq !== this.sequence) return;
         this.authorities.set(r.authorities.data); this.instruments.set(r.instruments.data);
+        this.authorityCatalogue.set(r.authorityCatalogue.data);
         this.applicability.set(r.applicability.data); this.proposals.set(r.proposals.data);
         this.obligations.set(r.obligations.data); this.loading.set(false);
       },
@@ -167,7 +178,11 @@ export class RegulatoryWorkbenchComponent {
   private clearState(): void {
     this.instrumentSourceUploadSequence += 1;
     this.versionSourceUploadSequence += 1;
-    this.authorities.set([]); this.instruments.set([]); this.versions.set([]); this.clauses.set([]);
+    this.authorityCatalogueImportSequence += 1;
+    this.authorities.set([]); this.authorityCatalogue.set(null);
+    this.selectedAuthorityCodes.set([]); this.authorityCatalogueReason.set('');
+    this.authorityCatalogueImporting.set(false);
+    this.instruments.set([]); this.versions.set([]); this.clauses.set([]);
     this.applicability.set([]); this.proposals.set([]); this.obligations.set([]);
     this.selectedInstrument.set(null); this.selectedVersion.set(null); this.selectedProposal.set(null);
     this.loading.set(false);
@@ -290,6 +305,68 @@ export class RegulatoryWorkbenchComponent {
   }
 
   displayDomains(value:string[]|string):string{return Array.isArray(value)?value.join(', '):value;}
+  setAuthorityCatalogueReason(event: Event): void {
+    this.authorityCatalogueReason.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  toggleAuthorityCatalogueSelection(authorityCode: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedAuthorityCodes.update((selected) => checked
+      ? [...new Set([...selected, authorityCode])]
+      : selected.filter((code) => code !== authorityCode));
+  }
+
+  importSelectedAuthorityEntries(): void {
+    const catalogue = this.authorityCatalogue();
+    const tenantId = this.session.activeTenant()?.id;
+    const authorityCodes = this.selectedAuthorityCodes();
+    const reason = this.authorityCatalogueReason().trim();
+
+    if (!tenantId || !catalogue) {
+      this.errorMessage.set('Select an active tenant and load the authority catalogue before importing.');
+      return;
+    }
+    if (authorityCodes.length === 0) {
+      this.errorMessage.set('Select at least one authority entry to import.');
+      return;
+    }
+    if (reason.length < 10 || reason.length > 1000) {
+      this.errorMessage.set('Enter an import reason between 10 and 1000 characters.');
+      return;
+    }
+
+    const requestSequence = ++this.authorityCatalogueImportSequence;
+    this.authorityCatalogueImporting.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.api.importAuthorityCatalogue({
+      catalogue_version: catalogue.catalogue_version,
+      authority_codes: authorityCodes,
+      reason,
+    }).subscribe({
+      next: (response) => {
+        if (requestSequence !== this.authorityCatalogueImportSequence
+          || this.session.activeTenant()?.id !== tenantId) return;
+        this.authorityCatalogueImporting.set(false);
+        this.selectedAuthorityCodes.set([]);
+        this.authorityCatalogueReason.set('');
+        this.successMessage.set(
+          response.data.imported_count+' authority entr'+(response.data.imported_count === 1 ? 'y' : 'ies')
+          +' imported; '+response.data.already_imported_count+' already present. No legal instrument or statutory rule was activated.',
+        );
+        this.reload();
+      },
+      error: (error) => {
+        if (requestSequence !== this.authorityCatalogueImportSequence
+          || this.session.activeTenant()?.id !== tenantId) return;
+        this.authorityCatalogueImporting.set(false);
+        this.errorMessage.set(error.status === 403
+          ? 'The server denied catalogue import because the actor lacks the tenant authority-management capability.'
+          : error.error?.message ?? 'The selected authority entries were not imported.');
+      },
+    });
+  }
+
 
   createAuthority():void{
     if(!this.valid(this.authorityForm))return;const v=this.authorityForm.getRawValue();
