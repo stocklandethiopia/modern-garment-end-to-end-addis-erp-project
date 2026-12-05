@@ -172,15 +172,29 @@ class FinishedGoodsService
     public function createCustomerOrder(string $tenantId, string $actorId, array $data): object
     {
         return DB::transaction(function () use ($tenantId, $actorId, $data): object {
+            $customer = DB::table('customer_accounts')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $data['customer_account_id'])
+                ->where('status', 'ACTIVE')
+                ->sharedLock()
+                ->first();
+
+            if ($customer === null) {
+                throw ValidationException::withMessages([
+                    'customer_account_id' => 'A customer account must be active and owned by the current tenant before an order can be created.',
+                ]);
+            }
+
             $id = (string) Str::uuid();
             DB::table('customer_orders')->insert([
                 'id' => $id,
                 'tenant_id' => $tenantId,
                 'legal_entity_id' => $data['legal_entity_id'],
+                'customer_account_id' => $customer->id,
                 'order_number' => $data['order_number'],
                 'channel_code' => $data['channel_code'],
                 'customer_reference' => $data['customer_reference'] ?? null,
-                'customer_name_snapshot' => $data['customer_name_snapshot'],
+                'customer_name_snapshot' => $customer->display_name,
                 'currency' => strtoupper($data['currency']),
                 'ordered_at' => $data['ordered_at'] ?? now(),
                 'requested_delivery_date' => $data['requested_delivery_date'] ?? null,
