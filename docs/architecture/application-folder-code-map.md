@@ -533,3 +533,21 @@ This map records canonical source ownership, not complete WP-02 acceptance. Modu
 | Source provenance control | `RegulatorySourceGovernanceService`; `RegulatorySourceGovernanceWorkflowTest.php` | Byte upload is distinct from official-source verification, clause capture, applicability, independent professional review, compliance approval and activation. |
 
 The source-capture increment maps to existing PROD-WP02-001/-002 and CAP-006/CAP-007. It does not create a new task/CAP record, activate statutory values, or complete the full WP-02 package.
+
+
+## WP-02 Ethiopia source catalogue and tenant import layer — existing CAP-006 / CAP-007
+
+| Layer | Code path | Responsibility / boundary |
+|---|---|---|
+| Source resource | `backend/resources/regulatory/ethiopia-authority-catalogue.v1.json` | Versioned 1.0.0, 11 named authority records, 14 sector mappings, pinned to the two approved Ethiopia localization source files. Discovery-only; no statutory instruments or executable rule values. |
+| Read/import API | `backend/routes/domain-api.php`; `backend/app/Http/Controllers/Localization/RegulatorySourceGovernanceController.php` | Tenant API endpoints `GET /api/v1/regulatory/authority-catalogue` (`regulatory.view-registry`) and `POST /api/v1/regulatory/authority-catalogue/import` (`regulatory.manage-authorities`, rate-limited). |
+| Catalogue/import service | `backend/app/Services/Localization/RegulatorySourceGovernanceService.php` | Validates catalogue version and selection; loads source resource; derives active-tenant import state; serializes tenant/catalogue/code imports; uses existing unique outbox event key for idempotency; rejects conflicting pre-existing authority records. |
+| Tenant persistence / evidence | Existing `regulatory_authorities`, `audit_events`, `integration_outbox_events` tables | No new registry table is introduced. Authority records remain tenant-scoped under existing forced RLS; each first catalogue import writes source-pin/hash-bearing audit and outbox evidence, with `rule_seeded=false` and `statutory_activation=false`. |
+| Angular client | `frontend/src/app/features/localization/regulatory-workbench.service.ts` | Typed tenant catalogue read and selected import client. |
+| Angular UI | `frontend/src/app/features/localization/regulatory-workbench.component.ts`; `.html`; `.css` | Displays catalogue/source pins, official links, sector coverage and unresolved scope; requires explicit checkboxes plus an import reason; ignores delayed responses after tenant change. |
+| Source integrity | `scripts/verify-ethiopia-authority-catalogue.mjs`; `.github/workflows/ci.yml` | Computes Git blob SHA-1 from both pinned source files and checks the 11/14 catalogue structure and no-auto-seed/no-activation constraints on CI. |
+| Backend regression | `backend/tests/Feature/RegulatorySourceGovernanceWorkflowTest.php` | Source pin/scope checks, stale version and unknown-code rejection, one-time selected import, replay receipt, audit and outbox cardinality. |
+| Upload stream integrity | `backend/app/Services/Integration/DocumentIntegrationService.php`; `backend/tests/Feature/DocumentIntegrationStorageTest.php` | Hashes a newly opened private storage stream without requiring seeking; regression includes a forward-only pipe stream. |
+| Frontend regression | `frontend/src/app/features/localization/regulatory-workbench.component.spec.ts` | Delayed upload/instrument-change, tenant-change, catalogue selection/import, and stale tenant-import response behavior. |
+
+Authority discovery does not assert that any named authority's current legal instrument is verified or applicable to a particular tenant. Local/regional establishment authorities and the unnamed personal-data-designated authority remain non-importable until source evidence exists. This implementation increment does not complete PROD-WP02-001/-002/-008 or the full WP-02 package; qualified legal review, source completeness, applicability and activation gates remain separate.
