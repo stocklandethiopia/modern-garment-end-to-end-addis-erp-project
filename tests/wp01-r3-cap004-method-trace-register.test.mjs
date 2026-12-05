@@ -159,7 +159,7 @@ test('NFR evidence and owner are independently required and parsed', () => {
 test('NFR placeholder evidence and nonexistent work-package owners are rejected', () => {
   const invalid = [
     'No verification evidence is defined for this item yet; WP-16',
-    'A sufficiently long explanation of verification evidence without naming any test, report, artifact or measurement; WP-16',
+    'A sufficiently long narrative that describes what should happen and why, but does not identify any concrete record or tangible work product; WP-16',
     'No test report is available for this target; WP-03',
     'Verification evidence is pending and not yet provided; WP-12',
     'Measurement report, load checks and artifact reference; WP-99',
