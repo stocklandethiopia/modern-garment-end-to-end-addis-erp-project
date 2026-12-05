@@ -147,7 +147,6 @@ class InitiativeController extends Controller
 
         $initiativeId = (string) Str::uuid();
         $versionId = (string) Str::uuid();
-        $actorId = (string) $request->user()->getAuthIdentifier();
         $now = now();
 
         DB::transaction(function () use ($data, $tenantId, $initiativeId, $versionId, $actorId, $now): void {
