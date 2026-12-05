@@ -154,6 +154,54 @@ class DocumentIntegrationStorageTest extends TestCase
         }
     }
 
+    public function test_checksum_verification_reads_forward_only_storage_stream_without_seeking(): void
+    {
+        $service = app(DocumentIntegrationService::class);
+        $sourceBytes = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'forward-only-source-');
+        self::assertIsString($temporaryPath);
+        self::assertSame(strlen($sourceBytes), file_put_contents($temporaryPath, $sourceBytes));
+        $file = new UploadedFile($temporaryPath, 'forward-only-source.pdf', 'application/pdf', UPLOAD_ERR_OK, true);
+
+        try {
+            $document = DB::transaction(function () use ($service, $file): object {
+                DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+
+                return $service->storeUploadedFile(
+                    $this->tenantId,
+                    $this->actorId,
+                    $file,
+                    [
+                        'document_code' => 'ET-STAT-SOURCE-'.Str::upper(Str::random(12)),
+                        'document_type' => 'STATUTORY_SOURCE',
+                        'access_classification' => 'RESTRICTED',
+                    ],
+                );
+            });
+
+            $objectPath = substr((string) $document->object_storage_reference, strlen('local:'));
+            // A process pipe is forward-only: fseek() fails with ESPIPE, while
+            // hash_update_stream() can consume the bytes from the initial position.
+            $stream = popen('printf %s '.escapeshellarg($sourceBytes), 'r');
+            self::assertIsResource($stream);
+
+            $disk = \Mockery::mock();
+            $disk->shouldReceive('readStream')->once()->with($objectPath)->andReturn($stream);
+            Storage::shouldReceive('disk')->once()->with('local')->andReturn($disk);
+
+            $verified = DB::transaction(function () use ($service, $document): object {
+                DB::selectOne("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+
+                return $service->verifyStoredDocumentChecksum($this->tenantId, (string) $document->id);
+            });
+
+            self::assertNotNull($verified->checksum_verified_at);
+            self::assertSame(hash('sha256', $sourceBytes), $verified->sha256);
+        } finally {
+            @unlink($temporaryPath);
+        }
+    }
+
     public function test_private_document_storage_does_not_use_client_filename_extension(): void
     {
         $service = app(DocumentIntegrationService::class);
