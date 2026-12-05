@@ -244,7 +244,6 @@ SQL);
         );
     }
 
-
     public function test_platform_audit_events_are_forced_rls_and_inaccessible_to_customer_runtime(): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
