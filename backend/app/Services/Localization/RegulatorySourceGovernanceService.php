@@ -334,6 +334,7 @@ class RegulatorySourceGovernanceService
                         'status' => 'ALREADY_IMPORTED',
                         'event_key' => $eventKey,
                     ];
+
                     continue;
                 }
 
