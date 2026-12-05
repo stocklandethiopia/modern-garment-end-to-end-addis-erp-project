@@ -202,7 +202,8 @@
 
         @if (loadingAccessProfile()) {
           <div class="empty-state" role="status">Loading member resource scopes…</div>
-        } @else if (accessProfile(); as profile) {
+        } @else {
+          @if (accessProfile(); as profile) {
           <div class="scope-mode-row">
             <div>
               <strong>Access mode</strong>
@@ -390,7 +391,10 @@
                 </table>
               </div>
             }
+          } @else {
+            <div class="empty-state">The member access profile is unavailable. Close and reopen member scopes to reload it.</div>
           }
+        }
       </section>
     }
   }
