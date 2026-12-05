@@ -109,6 +109,100 @@
         }
       </section>
     </div>
+
+    @if (authorityCatalogue(); as catalogue) {
+      <section class="panel authority-catalogue" aria-labelledby="authority-catalogue-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="panel-kicker">VERSIONED SOURCE REGISTER · DISCOVERY ONLY</span>
+            <h2 id="authority-catalogue-heading">Ethiopia authority catalogue</h2>
+            <p>Eleven named source-directory authorities mapped across the fourteen sectors in the approved localization register. Nothing is imported until entries are selected and a reason is supplied.</p>
+          </div>
+          <span class="status-pill">{{ catalogue.status }}</span>
+        </div>
+
+        <div class="catalogue-integrity">
+          <div><strong>Catalogue version</strong><span>{{ catalogue.catalogue_version }}</span></div>
+          <div><strong>Catalogue SHA-256</strong><code>{{ catalogue.catalogue_sha256 }}</code></div>
+          @for (source of catalogue.source_files; track source.path) {
+            <div class="catalogue-source-pin">
+              <strong>{{ source.path }}</strong>
+              <code>Git blob SHA-1 · {{ source.git_blob_sha1 }}</code>
+            </div>
+          }
+        </div>
+
+        <div class="catalogue-entry-list" aria-label="Select authority entries to import">
+          @for (entry of catalogue.authorities; track entry.authority_code) {
+            <label class="catalogue-entry" [class.imported]="entry.tenant_import_status === 'IMPORTED'">
+              <input
+                type="checkbox"
+                [checked]="selectedAuthorityCodes().includes(entry.authority_code)"
+                [disabled]="entry.tenant_import_status === 'IMPORTED' || authorityCatalogueImporting()"
+                (change)="toggleAuthorityCatalogueSelection(entry.authority_code, $event)">
+              <span class="catalogue-entry-content">
+                <span class="catalogue-entry-title">
+                  <strong>{{ entry.authority_name }}</strong>
+                  <span class="status-pill">{{ entry.tenant_import_status === 'IMPORTED' ? 'Already in tenant' : 'Available to import' }}</span>
+                </span>
+                <code>{{ entry.authority_code }}</code>
+                <small>Runtime classification: {{ formatCode(entry.authority_level) }} · Jurisdiction: {{ entry.jurisdiction_code }}</small>
+                <small>Domains: {{ displayDomains(entry.official_domains) }}</small>
+                <span class="catalogue-links">
+                  @for (url of entry.official_starting_points; track url) {
+                    <a [href]="url" target="_blank" rel="noopener noreferrer">{{ url }}</a>
+                  }
+                </span>
+                <small>{{ entry.authority_level_mapping_note }}</small>
+              </span>
+            </label>
+          }
+        </div>
+
+        <div class="catalogue-import-form">
+          <label for="authority-catalogue-import-reason">Reason for this tenant import</label>
+          <textarea
+            id="authority-catalogue-import-reason"
+            rows="3"
+            minlength="10"
+            maxlength="1000"
+            [value]="authorityCatalogueReason()"
+            (input)="setAuthorityCatalogueReason($event)"
+            placeholder="Explain why the selected official authority directory entries are being added to this tenant registry."></textarea>
+          <div class="form-actions">
+            <span class="form-hint">{{ selectedAuthorityCodes().length }} selected · tenant-scoped · replay-safe · no legal rule activation</span>
+            <button
+              class="primary-button"
+              type="button"
+              [disabled]="authorityCatalogueImporting() || selectedAuthorityCodes().length === 0 || authorityCatalogueReason().trim().length < 10"
+              (click)="importSelectedAuthorityEntries()">
+              {{ authorityCatalogueImporting() ? 'Importing…' : 'Import selected authorities' }}
+            </button>
+          </div>
+        </div>
+
+        <details class="catalogue-sector-details">
+          <summary>Source sector coverage and ERP mapping ({{ catalogue.sectors.length }} sectors)</summary>
+          <div class="catalogue-sector-list">
+            @for (sector of catalogue.sectors; track sector.sector_code) {
+              <article>
+                <strong>{{ sector.sector_label }}</strong>
+                <small>{{ sector.sector_code }} · Authorities: {{ sector.authority_codes.join(', ') }}</small>
+                <small>ERP domains: {{ sector.erp_domains.join(', ') }}</small>
+                @if (sector.notes) { <small>{{ sector.notes }}</small> }
+              </article>
+            }
+          </div>
+        </details>
+
+        <div class="catalogue-unresolved">
+          <strong>Unresolved source scope — intentionally not imported</strong>
+          @for (scope of catalogue.unresolved_scope; track scope.scope_code) {
+            <p>{{ scope.description }}</p>
+          }
+        </div>
+      </section>
+    }
   }
 
   @if (tab() === 'instruments') {
