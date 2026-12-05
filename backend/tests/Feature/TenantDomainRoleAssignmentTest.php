@@ -264,5 +264,4 @@ class TenantDomainRoleAssignmentTest extends TestCase
 
         self::assertSame(['ACTIVE', 'DRAFT'], $statuses);
     }
-
 }
