@@ -421,7 +421,6 @@ class IndustrialEngineeringService
         }, 3);
     }
 
-
     private function assertStyleScope(string $tenantId, string $actorId, string $styleId, string $permission): void
     {
         $scope = DB::table('styles as styles')
@@ -461,5 +460,4 @@ class IndustrialEngineeringService
         $this->scopes->assertSite($tenantId, $actorId, (string) $centre->site_id, $permission);
         $this->scopes->assertDepartmentCode($tenantId, $actorId, (string) $centre->department_code, $permission);
     }
-
 }
