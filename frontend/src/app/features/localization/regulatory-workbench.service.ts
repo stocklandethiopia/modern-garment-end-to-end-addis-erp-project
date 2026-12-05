@@ -152,6 +152,36 @@ export interface RegulatoryChangeProposal {
   effective_to: string | null;
 }
 
+
+
+export interface RegulatorySourceMonitor {
+  id: string;
+  monitor_status: 'ACTIVE' | 'PAUSED' | 'REVIEW_REQUIRED';
+  interval_hours: number;
+  next_check_at: string | null;
+  last_checked_at: string | null;
+  last_observation_outcome: 'BASELINED' | 'UNCHANGED' | 'CHANGED' | 'NOT_MODIFIED' | 'UNAVAILABLE' | 'ERROR' | null;
+  last_response_sha256: string | null;
+  change_detected_at: string | null;
+  consecutive_failures: number;
+}
+
+export interface RegulatorySourceMonitorObservation {
+  id: string;
+  checked_at: string;
+  outcome: 'BASELINED' | 'UNCHANGED' | 'CHANGED' | 'NOT_MODIFIED' | 'UNAVAILABLE' | 'ERROR';
+  http_status: number | null;
+  response_sha256: string | null;
+  response_bytes: number;
+  error_code: string | null;
+  error_summary: string | null;
+}
+
+export interface RegulatorySourceMonitorSnapshot {
+  monitor: RegulatorySourceMonitor | null;
+  observations: RegulatorySourceMonitorObservation[];
+}
+
 export interface RegulatoryObligation {
   id: string;
   obligation_code: string;
@@ -236,6 +266,26 @@ export class RegulatoryWorkbenchService {
 
   verifySource(versionId: string, input: Record<string, unknown>): Observable<unknown> {
     return this.http.post(this.root + '/instruments/' + encodeURIComponent(versionId) + '/verify-source', input);
+  }
+
+
+  getSourceMonitor(instrumentId: string, versionId: string): Observable<{ data: RegulatorySourceMonitorSnapshot }> {
+    return this.http.get<{ data: RegulatorySourceMonitorSnapshot }>(
+      this.root + '/instruments/' + encodeURIComponent(instrumentId)
+        + '/versions/' + encodeURIComponent(versionId) + '/monitor',
+    );
+  }
+
+  configureSourceMonitor(
+    instrumentId: string,
+    versionId: string,
+    input: { enabled: boolean; interval_hours: number; reason: string },
+  ): Observable<{ data: RegulatorySourceMonitorSnapshot }> {
+    return this.http.put<{ data: RegulatorySourceMonitorSnapshot }>(
+      this.root + '/instruments/' + encodeURIComponent(instrumentId)
+        + '/versions/' + encodeURIComponent(versionId) + '/monitor',
+      input,
+    );
   }
 
   listClauses(versionId: string): Observable<RegulatoryPage<RegulatoryClause>> {
