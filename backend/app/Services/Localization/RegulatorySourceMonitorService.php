@@ -74,8 +74,16 @@ class RegulatorySourceMonitorService
                     continue;
                 }
                 $summary['checked']++;
-                $key = strtolower((string) $observation['outcome']);
-                if (array_key_exists($key, $summary)) {
+                $key = match ($observation['outcome']) {
+                    'ERROR' => 'errors',
+                    'UNAVAILABLE' => 'unavailable',
+                    'BASELINED' => 'baselined',
+                    'UNCHANGED' => 'unchanged',
+                    'CHANGED' => 'changed',
+                    'NOT_MODIFIED' => 'not_modified',
+                    default => null,
+                };
+                if ($key !== null) {
                     $summary[$key]++;
                 }
             }
