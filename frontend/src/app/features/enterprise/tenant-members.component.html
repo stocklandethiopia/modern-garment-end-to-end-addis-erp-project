@@ -203,11 +203,12 @@
         @if (loadingAccessProfile()) {
           <div class="empty-state" role="status">Loading member resource scopes…</div>
         }
-        @if (!loadingAccessProfile() && accessProfile()) {
+        @let profile = accessProfile();
+        @if (profile) {
           <div class="scope-mode-row">
             <div>
               <strong>Access mode</strong>
-              <span>{{ accessProfile()!.scope_mode === 'SCOPED' ? 'Only explicit resource grants are effective.' : 'The member has tenant-wide resource access, subject to domain roles.' }}</span>
+              <span>{{ profile.scope_mode === 'SCOPED' ? 'Only explicit resource grants are effective.' : 'The member has tenant-wide resource access, subject to domain roles.' }}</span>
             </div>
             <form [formGroup]="scopeModeForm" class="scope-mode-form" (ngSubmit)="saveScopeMode()">
               <label>
@@ -228,7 +229,7 @@
           <div class="scope-grants-heading">
             <div>
               <h3>Resource grants</h3>
-              <p>{{ accessProfile()!.grants.length }} grant records · effective permissions depend on validity dates and active status</p>
+              <p>{{ profile.grants.length }} grant records · effective permissions depend on validity dates and active status</p>
             </div>
             <button type="button" class="secondary-button" (click)="showScopeGrantForm.set(!showScopeGrantForm())">
               {{ showScopeGrantForm() ? 'Close grant form' : 'Add resource grant' }}
@@ -286,7 +287,7 @@
             </form>
           }
 
-          @if (accessProfile()!.grants.length === 0) {
+          @if (profile.grants.length === 0) {
             <div class="empty-state">No resource grants recorded for this member.</div>
           } @else {
             <div class="table-wrap">
@@ -295,7 +296,7 @@
                   <tr><th>Resource</th><th>Target</th><th>Permission</th><th>Validity</th><th>Status</th><th>Actions</th></tr>
                 </thead>
                 <tbody>
-                  @for (grant of accessProfile()!.grants; track grant.id) {
+                  @for (grant of profile.grants; track grant.id) {
                     <tr>
                       <td><strong>{{ grant.scope_type }}</strong><small>{{ grant.grant_reason }}</small></td>
                       <td>{{ scopeTarget(grant) }}</td>
