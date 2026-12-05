@@ -266,6 +266,7 @@ class SampleFitController extends Controller
             $sampleRequest = DB::table('sample_requests')->where('tenant_id', $tenantId)->where('id', $sampleRequestId)->lockForUpdate()->first();
             abort_if($sampleRequest === null, 404);
             $this->assertSampleRequestEditor($sampleRequest, $actorId, $tenantContext);
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
 
             $round = DB::table('sample_rounds')
                 ->where('tenant_id', $tenantId)
@@ -309,6 +310,7 @@ class SampleFitController extends Controller
             $sampleRequest = DB::table('sample_requests')->where('tenant_id', $tenantId)->where('id', $sampleRequestId)->lockForUpdate()->first();
             abort_if($sampleRequest === null, 404);
             $this->assertSampleRequestEditor($sampleRequest, $actorId, $tenantContext);
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
 
             $round = DB::table('sample_rounds')
                 ->where('tenant_id', $tenantId)
@@ -434,6 +436,7 @@ class SampleFitController extends Controller
             abort_if($session === null, 404);
             $sampleRequest = $this->findSampleRequest($session->sample_request_id, $tenantId);
             $this->assertSampleRequestEditor($sampleRequest, $actorId, $tenantContext);
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
             abort_unless($session->status === 'DRAFT', 422, 'Fit observations cannot be changed after the session is submitted.');
 
             $seenPointCodes = [];
@@ -508,6 +511,7 @@ class SampleFitController extends Controller
             abort_if($session === null, 404);
             $sampleRequest = $this->findSampleRequest($session->sample_request_id, $tenantId);
             $this->assertSampleRequestEditor($sampleRequest, $actorId, $tenantContext);
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
             abort_unless($session->status === 'DRAFT', 422, 'Only a draft fit session can be submitted for review.');
 
             $requiredPoints = DB::table('measurement_spec_points')
@@ -642,7 +646,6 @@ class SampleFitController extends Controller
 
         return response()->json($result);
     }
-
 
     private function assertSampleRequestScope(
         object $sampleRequest,
