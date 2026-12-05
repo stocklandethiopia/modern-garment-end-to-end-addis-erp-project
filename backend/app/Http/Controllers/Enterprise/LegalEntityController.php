@@ -19,7 +19,7 @@ class LegalEntityController extends Controller
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
         $entities = $scopes->filterEntityReadScope(
-            LegalEntity::query()->where('tenant_id', $tenantId),
+            DB::table('legal_entities')->where('tenant_id', $tenantId),
             $tenantId,
             $actorId,
             'legal_entities.id',
