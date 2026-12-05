@@ -55,7 +55,7 @@ class BusinessSiteController extends Controller
         'SAMPLE_ROOM',
     ];
 
-    public function index(TenantContext $tenantContext): JsonResponse
+    public function index(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $sites = DB::table('business_sites')
             ->where('tenant_id', $tenantContext->tenantId())
@@ -65,7 +65,7 @@ class BusinessSiteController extends Controller
         return response()->json($sites);
     }
 
-    public function store(Request $request, TenantContext $tenantContext): JsonResponse
+    public function store(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
@@ -131,7 +131,7 @@ class BusinessSiteController extends Controller
         return response()->json(['data' => $site], 201);
     }
 
-    public function nodes(string $siteId, TenantContext $tenantContext): JsonResponse
+    public function nodes(Request $request, string $siteId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $site = DB::table('business_sites')
@@ -156,7 +156,7 @@ class BusinessSiteController extends Controller
         return response()->json($nodes);
     }
 
-    public function storeNode(Request $request, string $siteId, TenantContext $tenantContext): JsonResponse
+    public function storeNode(Request $request, string $siteId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
