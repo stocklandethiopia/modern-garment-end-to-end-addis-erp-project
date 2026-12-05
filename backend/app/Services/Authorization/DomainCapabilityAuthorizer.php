@@ -43,6 +43,9 @@ class DomainCapabilityAuthorizer
         'workforce.assign-operations' => ['PRODUCTION_SUPERVISOR', 'LINE_SUPERVISOR', 'PRODUCTION_MANAGER'],
         'workforce.confirm-assignments' => ['PRODUCTION_MANAGER', 'FACTORY_MANAGER', 'HR_MANAGER'],
         'inventory.receive-finished-goods' => ['WAREHOUSE_MANAGER', 'WAREHOUSE_RECEIVER', 'PRODUCTION_MANAGER'],
+        'commerce.manage-customer-accounts' => ['CUSTOMER_MASTER_DATA_MANAGER', 'SALES_MANAGER'],
+        'commerce.approve-customer-accounts' => ['CUSTOMER_MASTER_DATA_APPROVER', 'SALES_DIRECTOR', 'FINANCE_DIRECTOR'],
+        'commerce.manage-customer-account-details' => ['CUSTOMER_MASTER_DATA_MANAGER', 'SALES_MANAGER', 'WHOLESALE_MANAGER', 'RETAIL_MANAGER'],
         'commerce.create-customer-order' => ['SALES_MANAGER', 'WHOLESALE_MANAGER', 'RETAIL_MANAGER', 'STORE_MANAGER'],
         'commerce.confirm-customer-order' => ['SALES_MANAGER', 'CREDIT_CONTROLLER', 'FINANCE_MANAGER'],
         'commerce.review-credit' => ['CREDIT_CONTROLLER', 'FINANCE_MANAGER'],
@@ -86,6 +89,11 @@ class DomainCapabilityAuthorizer
         'planning.approve-production-plan',
         'workforce.assign-operations',
         'workforce.confirm-assignments',
+        'commerce.manage-customer-account-details',
+        'commerce.create-customer-order',
+        'commerce.review-credit',
+        'commerce.approve-credit-exception',
+        'commerce.confirm-customer-order',
     ];
 
     private const TENANT_ADMIN_ABILITIES = [
