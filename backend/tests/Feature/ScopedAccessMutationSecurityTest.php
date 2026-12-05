@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\ScopedAccessService;
+use App\Services\Authorization\DomainCapabilityAuthorizer;
 use App\Services\TenantProvisioningService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -456,4 +457,65 @@ class ScopedAccessMutationSecurityTest extends TestCase
             'permission_code' => 'READ', 'grant_reason' => 'Attempt unsupported channel scope.',
         ])->assertUnprocessable();
     }
+
+    public function test_scoped_members_can_pass_only_resource_guarded_ie_and_workforce_role_gates(): void
+    {
+        $this->actAs($this->ownerId);
+        $this->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
+            'scope_mode' => 'SCOPED',
+            'reason' => 'Use only explicitly granted IE and workforce resources.',
+        ])->assertOk();
+
+        $admin = DB::connection('pgsql_test_admin');
+        $now = now();
+        foreach (['IE_MANAGER', 'PRODUCTION_PLANNER', 'PRODUCTION_SUPERVISOR'] as $roleCode) {
+            $admin->table('tenant_domain_role_assignments')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $this->tenantId,
+                'user_id' => $this->memberId,
+                'role_code' => $roleCode,
+                'scope_type' => 'TENANT',
+                'scope_id' => null,
+                'status' => 'ACTIVE',
+                'valid_from' => now()->toDateString(),
+                'valid_to' => null,
+                'grant_reason' => 'Approved role for resource-scoped IE and workforce execution.',
+                'granted_by' => $this->ownerId,
+                'approved_by' => $this->adminId,
+                'approved_at' => $now,
+                'revoked_by' => null,
+                'revoked_at' => null,
+                'revocation_reason' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $member = User::query()->findOrFail($this->memberId);
+        $runtime = DB::connection('pgsql');
+        $runtime->beginTransaction();
+
+        try {
+            $runtime->select("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+            $runtime->select("SELECT set_config('app.current_user_id', ?, true)", [$this->memberId]);
+
+            $authorizer = app(DomainCapabilityAuthorizer::class);
+            self::assertTrue($authorizer->allows($member, 'planning.manage-capacity'));
+            self::assertTrue($authorizer->allows($member, 'planning.manage-ie-standard'));
+            self::assertTrue($authorizer->allows($member, 'planning.approve-ie-standard'));
+            self::assertTrue($authorizer->allows($member, 'planning.schedule-production-line'));
+            self::assertTrue($authorizer->allows($member, 'planning.approve-production-plan'));
+            self::assertTrue($authorizer->allows($member, 'workforce.assign-operations'));
+            self::assertTrue($authorizer->allows($member, 'workforce.confirm-assignments'));
+
+            self::assertFalse($authorizer->allows($member, 'planning.create-production-plan'));
+            self::assertFalse($authorizer->allows($member, 'workforce.assess-skills'));
+            self::assertFalse($authorizer->allows($member, 'sourcing.manage'));
+        } finally {
+            if ($runtime->transactionLevel() > 0) {
+                $runtime->rollBack();
+            }
+        }
+    }
+
 }
