@@ -128,3 +128,29 @@ The submitted project legal evidence package is an accepted project input. Do no
 - Document-number patterns support Gregorian/Ethiopian date tokens and a sequence placeholder; sequence allocation remains server-side and transactional.
 
 This is a locale/calendar engineering increment, not whole-task acceptance. Full module-wide adoption, complete resource catalogs, other country packs, all local number/document/address rules and the remaining WP-02 statutory source/rule/domain consumers continue as existing task work.
+
+
+## 2 December 2026 — tenant-private statutory source byte intake (existing PROD-WP02-001 / PROD-WP02-002)
+
+**Canonical base:** `delivery/autonomous-wp-01-16` at `ab3955db0957a183b28f9f25975812c5608ea391`.  
+**Working branch:** `work/wp02-regulatory-source-private-upload-2026-12-02`.  
+**Task mapping:** existing `PROD-WP02-001`, `PROD-WP02-002`, `PROD-WP02-008`; retains CAP-006/CAP-007 ownership. No new task, CAP or acceptance ID is created.
+
+### Implemented source ownership
+
+- `backend/app/Http/Controllers/Localization/RegulatorySourceGovernanceController.php` — registry-capability protected multipart statutory-source upload endpoint; it fixes document type to `STATUTORY_SOURCE` and access classification to `RESTRICTED`.
+- `backend/routes/domain-api.php` — rate-limited `POST /api/v1/regulatory/source-documents/upload`.
+- `backend/app/Services/Integration/DocumentIntegrationService.php` — existing private tenant document store; computes SHA-256 from bytes, records tenant-scoped metadata, performs compensating object deletion on metadata failure and chooses object extensions from detected MIME rather than a client-supplied suffix.
+- `backend/tests/Feature/DocumentIntegrationStorageTest.php` — private tenant path, server hash, exact-byte checksum verification, statutory source metadata and non-trusted file-extension regression tests.
+- `frontend/src/app/features/localization/regulatory-workbench.service.ts` — typed multipart upload client; no public storage URL or object path is returned.
+- `frontend/src/app/features/localization/regulatory-workbench.component.*` — upload controls for initial instrument capture and later immutable versions; returned document UUID/SHA are filled as read-only form values. The form refuses registry submission without a successful private upload during the current form session.
+- `frontend/src/app/features/localization/regulatory-workbench.*.spec.ts` — HTTP multipart and component workflow tests.
+
+### Storage, authorization and acceptance boundary
+
+- Upload requires the existing `regulatory.register-instrument` tenant capability; this does not broaden the generic `documents.register` role matrix.
+- Maximum upload is 100 MiB; MIME types are checked server-side against the existing ERP document allow-list; object keys are random and tenant-namespaced.
+- The server selects the fixed `STATUTORY_SOURCE` / `RESTRICTED` metadata; it calculates SHA-256 and returns only document UUID, document code, original filename, media type, byte size, checksum, classification status, access classification and uploaded timestamp.
+- No client-supplied object path, disk name, document type, checksum or public URL is accepted as authority for storage.
+- The upload's checksum is a captured-byte integrity value, not an official-source truth decision. `verifySource` continues to require a distinct verifier, qualification reference, explicit official-source confirmation, checksum confirmation and complete legal metadata. Clause, applicability, proposal, independent review, approval and activation remain separate actions.
+- No legal values, employment/pension rates, payroll calculations or activation flags change. The payroll employee-master/statutory release flags remain false.

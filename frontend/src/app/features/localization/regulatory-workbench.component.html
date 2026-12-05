@@ -118,7 +118,7 @@
           <div>
             <span class="panel-kicker">IMMUTABLE SOURCE VERSION</span>
             <h2 id="instrument-form-heading">Capture a legal instrument</h2>
-            <p>Register a source document already stored in the tenant's private document service.</p>
+            <p>Upload authoritative source bytes into tenant-private storage. The server returns the document UUID and SHA-256; source verification is a separate review action.</p>
           </div>
         </div>
         <form [formGroup]="instrumentForm" (ngSubmit)="createInstrument()">
@@ -155,11 +155,20 @@
             </div>
             <div class="form-date-field"><label for="ethiopia-date-02">Published on</label><app-ethiopian-date-input inputId="ethiopia-date-02" formControlName="published_on"></app-ethiopian-date-input>
             </div>
+            <div class="source-upload-block full-span">
+              <label for="instrument-source-file">Official source document (PDF, Office, text, CSV or image; maximum 100 MB)</label>
+              <input id="instrument-source-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp,application/pdf" [disabled]="instrumentSourceUploading()" (change)="uploadInstrumentSource($event)">
+              <small>Files are stored privately under this tenant. The server calculates SHA-256 from the stored source bytes.</small>
+              @if (instrumentSourceUploading()) { <span class="source-upload-status" role="status">Uploading and hashing source bytes…</span> }
+              @if (instrumentSourceUpload(); as source) {
+                <span class="source-upload-status" role="status">Stored privately: {{ source.original_filename }} · {{ source.byte_size }} bytes</span>
+              }
+            </div>
             <label class="full-span">Private document UUID
-              <input formControlName="source_document_reference" placeholder="UUID from the tenant document store">
+              <input formControlName="source_document_reference" readonly placeholder="Filled after successful private upload">
             </label>
-            <label class="full-span">SHA-256 of stored source bytes
-              <input formControlName="source_sha256" minlength="64" maxlength="64" spellcheck="false" placeholder="64-character SHA-256">
+            <label class="full-span">Server-generated SHA-256
+              <input formControlName="source_sha256" readonly minlength="64" maxlength="64" spellcheck="false" placeholder="Filled after successful private upload">
             </label>
             <label class="full-span">Official source URL (HTTPS, optional)
               <input type="url" formControlName="source_url" placeholder="https://official-source.example/document">
@@ -229,8 +238,15 @@
                   <h4>Append a new source version</h4>
                   <form [formGroup]="versionForm" (ngSubmit)="addVersion()">
                     <div class="form-grid">
-                      <label>Private document UUID<input formControlName="source_document_reference"></label>
-                      <label>SHA-256<input formControlName="source_sha256" maxlength="64" minlength="64"></label>
+                      <div class="source-upload-block full-span">
+                        <label for="version-source-file">Upload new official source version (maximum 100 MB)</label>
+                        <input id="version-source-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp,application/pdf" [disabled]="versionSourceUploading()" (change)="uploadVersionSource($event)">
+                        <small>New bytes are stored as a separate private, immutable document object.</small>
+                        @if (versionSourceUploading()) { <span class="source-upload-status" role="status">Uploading and hashing source bytes…</span> }
+                        @if (versionSourceUpload(); as source) { <span class="source-upload-status" role="status">Stored privately: {{ source.original_filename }} · {{ source.byte_size }} bytes</span> }
+                      </div>
+                      <label>Private document UUID<input formControlName="source_document_reference" readonly></label>
+                      <label>Server SHA-256<input formControlName="source_sha256" maxlength="64" minlength="64" readonly></label>
                       <label>Source URL<input type="url" formControlName="source_url"></label>
                       <label>Observed at · {{ displayTimeZone() }}<input type="datetime-local" formControlName="source_observed_at"></label>
                       <div class="form-date-field"><label for="ethiopia-date-05">Publication date</label><app-ethiopian-date-input inputId="ethiopia-date-05" formControlName="publication_date"></app-ethiopian-date-input></div>

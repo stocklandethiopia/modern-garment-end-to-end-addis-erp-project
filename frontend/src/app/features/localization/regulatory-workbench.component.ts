@@ -5,7 +5,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { AuthSessionService } from '../../core/auth/auth-session.service';
 import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { EthiopiaLocaleService } from '../../core/localization/ethiopia-locale.service';
-import { RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService } from './regulatory-workbench.service';
+import { RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
 
 type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obligations';
 
@@ -36,6 +36,10 @@ export class RegulatoryWorkbenchComponent {
   readonly saving = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
+  readonly instrumentSourceUploading = signal(false);
+  readonly versionSourceUploading = signal(false);
+  readonly instrumentSourceUpload = signal<UploadedStatutorySource | null>(null);
+  readonly versionSourceUpload = signal<UploadedStatutorySource | null>(null);
   private sequence = 0;
 
   readonly authorityLevels = ['FEDERAL','REGIONAL','CITY','MUNICIPAL','PROFESSIONAL','STANDARD_BODY','OTHER'];
@@ -120,6 +124,12 @@ export class RegulatoryWorkbenchComponent {
       const tenantId = this.session.activeTenant()?.id;
       const seq = ++this.sequence;
       if (!tenantId) { this.clearState(); return; }
+      this.instrumentSourceUpload.set(null);
+      this.versionSourceUpload.set(null);
+      this.instrumentSourceUploading.set(false);
+      this.versionSourceUploading.set(false);
+      this.instrumentForm.patchValue({source_document_reference: '', source_sha256: ''});
+      this.versionForm.patchValue({source_document_reference: '', source_sha256: ''});
       this.loadAll(seq);
     });
   }
@@ -155,6 +165,8 @@ export class RegulatoryWorkbenchComponent {
     this.applicability.set([]); this.proposals.set([]); this.obligations.set([]);
     this.selectedInstrument.set(null); this.selectedVersion.set(null); this.selectedProposal.set(null);
     this.loading.set(false);
+    this.instrumentSourceUploading.set(false); this.versionSourceUploading.set(false);
+    this.instrumentSourceUpload.set(null); this.versionSourceUpload.set(null);
   }
 
   private valid(form: {invalid:boolean;markAllAsTouched:()=>void}): boolean {
@@ -200,6 +212,61 @@ export class RegulatoryWorkbenchComponent {
     try{return this.locale.tenantLocalDateTimeToUtc(value);}
     catch(error){this.errorMessage.set(error instanceof Error?error.message:'The tenant-local time could not be converted to UTC.');return null;}
   }
+  uploadInstrumentSource(event: Event): void { this.uploadSourceFile(event, 'instrument'); }
+  uploadVersionSource(event: Event): void { this.uploadSourceFile(event, 'version'); }
+
+  private uploadSourceFile(event: Event, target: 'instrument' | 'version'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (file.size > 100 * 1024 * 1024) {
+      this.errorMessage.set('Source files must not exceed 100 MB.');
+      input.value = '';
+      return;
+    }
+
+    const tenantId = this.session.activeTenant()?.id;
+    if (!tenantId) { input.value = ''; return; }
+
+    const isInstrument = target === 'instrument';
+    const progress = isInstrument ? this.instrumentSourceUploading : this.versionSourceUploading;
+    const sourceState = isInstrument ? this.instrumentSourceUpload : this.versionSourceUpload;
+    const form = isInstrument ? this.instrumentForm : this.versionForm;
+
+    sourceState.set(null);
+    form.patchValue({ source_document_reference: '', source_sha256: '' });
+    progress.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+
+    this.api.uploadStatutorySource(file).subscribe({
+      next: (response) => {
+        if (this.session.activeTenant()?.id !== tenantId) {
+          progress.set(false);
+          sourceState.set(null);
+          return;
+        }
+        form.patchValue({
+          source_document_reference: response.data.id,
+          source_sha256: response.data.sha256,
+        });
+        sourceState.set(response.data);
+        progress.set(false);
+        this.successMessage.set('Source bytes are stored in tenant-private storage. The server generated this SHA-256; source verification is still a separate review step.');
+        input.value = '';
+      },
+      error: (error) => {
+        progress.set(false);
+        if (this.session.activeTenant()?.id !== tenantId) return;
+        this.errorMessage.set(error.status === 403
+          ? 'The server denied source upload because the actor lacks the regulatory registration capability.'
+          : error.error?.message ?? 'The private source upload failed. No source version has been registered.');
+        input.value = '';
+      },
+    });
+  }
+
   displayDomains(value:string[]|string):string{return Array.isArray(value)?value.join(', '):value;}
 
   createAuthority():void{
@@ -213,7 +280,15 @@ export class RegulatoryWorkbenchComponent {
   }
 
   createInstrument():void{
-    if(!this.valid(this.instrumentForm))return;const v=this.instrumentForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
+    if(!this.valid(this.instrumentForm))return;
+    const v=this.instrumentForm.getRawValue();
+    const uploaded=this.instrumentSourceUpload();
+    if(!uploaded||uploaded.id!==v.source_document_reference||uploaded.sha256!==v.source_sha256){
+      this.errorMessage.set('Upload the authoritative source file here before registering the instrument.');
+      return;
+    }
+    const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);
+    if(!sourceObservedAt)return;
     this.command(()=>this.api.createInstrument({
       authority_id:v.authority_id,instrument_code:v.instrument_code.trim(),instrument_type:v.instrument_type,
       instrument_number:v.instrument_number.trim(),title:v.title.trim(),native_language_code:v.native_language_code.trim()||null,
@@ -225,17 +300,29 @@ export class RegulatoryWorkbenchComponent {
   }
 
   selectInstrument(i:RegulatoryInstrument):void{
+    this.versionSourceUpload.set(null);
+    this.versionSourceUploading.set(false);
+    this.versionForm.patchValue({source_document_reference:'',source_sha256:''});
     this.selectedInstrument.set(i);this.selectedVersion.set(null);this.clauses.set([]);
     this.api.listInstrumentVersions(i.id).subscribe({next:r=>this.versions.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Versions could not be loaded.')});
   }
-  closeInstrument():void{this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
+  closeInstrument():void{this.versionSourceUpload.set(null);this.versionSourceUploading.set(false);this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
   selectVersion(v:RegulatoryInstrumentVersion):void{
     this.selectedVersion.set(v);this.api.listClauses(v.id).subscribe({next:r=>this.clauses.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Clauses could not be loaded.')});
     this.applicabilityForm.patchValue({instrument_version_id:v.id});this.proposalForm.patchValue({instrument_version_id:v.id});
   }
 
   addVersion():void{
-    const i=this.selectedInstrument();if(!i||!this.valid(this.versionForm))return;const v=this.versionForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
+    const i=this.selectedInstrument();
+    if(!i||!this.valid(this.versionForm))return;
+    const v=this.versionForm.getRawValue();
+    const uploaded=this.versionSourceUpload();
+    if(!uploaded||uploaded.id!==v.source_document_reference||uploaded.sha256!==v.source_sha256){
+      this.errorMessage.set('Upload the new source-version bytes before appending this version.');
+      return;
+    }
+    const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);
+    if(!sourceObservedAt)return;
     this.command(()=>this.api.addInstrumentVersion(i.id,{
       source_document_reference:v.source_document_reference.trim(),source_sha256:v.source_sha256.trim().toLowerCase(),
       source_url:v.source_url.trim()||null,source_observed_at:sourceObservedAt,publication_date:v.publication_date||null,

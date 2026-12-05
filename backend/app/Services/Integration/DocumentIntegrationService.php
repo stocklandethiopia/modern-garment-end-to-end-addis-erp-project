@@ -75,6 +75,12 @@ class DocumentIntegrationService
             throw ValidationException::withMessages(['file' => 'This file type is not allowed for ERP document intake.']);
         }
 
+        // Capture size before putFileAs moves the temporary upload into private storage.
+        $byteSize = $file->getSize();
+        if (! is_int($byteSize) || $byteSize < 1) {
+            throw ValidationException::withMessages(['file' => 'The uploaded file size could not be verified.']);
+        }
+
         $sha256 = hash_file('sha256', $file->getRealPath());
         if (! is_string($sha256) || strlen($sha256) !== 64) {
             throw ValidationException::withMessages(['file' => 'The uploaded file could not be hashed.']);
@@ -82,7 +88,19 @@ class DocumentIntegrationService
 
         $disk = (string) config('filesystems.private_documents_disk', 'local');
         $folder = 'tenants/'.$tenantId.'/documents/'.now()->format('Y/m');
-        $safeName = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $extensionByMimeType = [
+            'application/pdf' => 'pdf',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+            'application/msword' => 'doc',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+            'application/vnd.ms-excel' => 'xls',
+            'text/csv' => 'csv',
+            'text/plain' => 'txt',
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        ];
+        $safeName = Str::uuid().'.'.$extensionByMimeType[$mimeType];
         $objectReference = Storage::disk($disk)->putFileAs($folder, $file, $safeName, [
             'visibility' => 'private',
             'metadata' => ['sha256' => $sha256, 'tenant_id' => $tenantId],
@@ -98,7 +116,7 @@ class DocumentIntegrationService
                 'document_type' => $data['document_type'],
                 'original_filename' => $file->getClientOriginalName(),
                 'media_type' => $mimeType,
-                'byte_size' => $file->getSize(),
+                'byte_size' => $byteSize,
                 'sha256' => $sha256,
                 'object_storage_reference' => $disk.':'.$objectReference,
                 'source_channel' => $data['source_channel'] ?? 'UPLOAD',
@@ -138,7 +156,7 @@ class DocumentIntegrationService
         $diskName = $parts[0] ?? '';
         $objectPath = $parts[1] ?? '';
         $configuredDisks = config('filesystems.disks', []);
-        $privateDisk = (string) config('filesystems.private_documents_disk', 's3');
+        $privateDisk = (string) config('filesystems.private_documents_disk', 'local');
         $tenantDocumentPrefix = 'tenants/'.$tenantId.'/documents/';
 
         if ($diskName === ''
@@ -159,10 +177,25 @@ class DocumentIntegrationService
         }
 
         try {
+            $position = fseek($stream, 0, SEEK_SET);
+            if ($position !== 0) {
+                throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be positioned at the first byte for checksum verification.']);
+            }
+
             $context = hash_init('sha256');
             $hashedBytes = hash_update_stream($context, $stream);
-            if ($hashedBytes === false || (int) $hashedBytes !== (int) $document->byte_size) {
-                throw ValidationException::withMessages(['document_id' => 'The stored legal source byte count does not match its registered size.']);
+            if ($hashedBytes === false) {
+                throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be read completely.']);
+            }
+
+            if ((int) $hashedBytes !== (int) $document->byte_size) {
+                $streamStat = fstat($stream);
+                $actualStreamSize = is_array($streamStat) && isset($streamStat['size']) ? (int) $streamStat['size'] : null;
+                throw ValidationException::withMessages([
+                    'document_id' => 'The stored legal source stream read '.$hashedBytes
+                        .' bytes (stream size '.($actualStreamSize === null ? 'unknown' : $actualStreamSize)
+                        .') but its registered size is '.(int) $document->byte_size.'.',
+                ]);
             }
             $actualSha256 = hash_final($context);
         } finally {
