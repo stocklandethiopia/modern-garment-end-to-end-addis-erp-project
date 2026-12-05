@@ -551,3 +551,19 @@ Run the complete WP-01 source verification, ERP CI, combined WP-00–WP-16 and m
 At the handover point, the latest PR head was `1e9eb29ea8c89a66bfa2a11ae5478bbe9aa6dae8`; the canonical branch comparison showed the work branch ahead by 37 commits and **zero commits behind** the then-current delivery SHA. PR #63 remained open and GitHub reported it mergeable. Exact-head checks had started; the migration-static workflow check was still `in_progress`, while the full CI and frontend results were not yet available in the observed check set. Re-check all workflows against the final PR head before merge; do not infer a pass from queued/running checks.
 
 This is an implementation increment, not completion of PROD-WP02-001/-002/-008 or the entire WP-02 package. Official instrument verification, complete legal-document/source coverage, clause-level evidence, regional/city establishment applicability, independent qualified review, compliance approval and statutory activation remain separate workflow steps. Do not activate payroll/tax/pension values from catalogue discovery. Preserve the 128 R3 implementation-state workflow and the fixed WP-00–WP-16 execution order; do not advance the package sequence by relabelling unfinished WP-02 work.
+
+
+
+### 6 December 2026 — regulatory role persistence correction and verification
+
+A further schema dependency was found while adding tenant HTTP authorization coverage: the authorization capability matrix recognized seven Ethiopia regulatory domain roles, but the `tenant_domain_role_assignments.role_code` CHECK constraint did not permit them. Added `backend/database/migrations/2026_12_06_000047_add_regulatory_compliance_roles_to_tenant_domain_role_assignments.php` to extend the existing constraint for those seven codes while preserving forced RLS, owner-only approval and audited membership revocation. Rollback is guarded so role codes already present in assignment history cannot be silently removed. The API authorization test now represents the actual grant lifecycle (ADMIN requester, OWNER approver, MEMBER role recipient).
+
+**Verification evidence at the preceding code head `2df27e2dcc58c64c02952eb343dee8ad26b0890f`:**
+- Migration static integrity: PASS, including the role-code extension migration.
+- Dedicated WP-02 catalogue verifier: PASS; both source Git blob pins, 11 authorities, 14 sectors, and discovery-only/no-auto-seed/no-activation controls verified.
+- Angular unit tests: PASS.
+- Angular production build: PASS.
+- PHP formatting: FAILED at that head for two formatting-only findings in `RegulatorySourceGovernanceService.php` (missing blank line before `continue`; expected Laravel `! $matchesCatalogue` spacing). Both were corrected in the subsequent style commit. Backend migration rehearsal and Laravel feature/RLS suite were skipped by the workflow because Pint failed first. They are not marked passed.
+- The earlier WP-00 / WP-01 work-package sub-jobs passed in the preceding run, but the combined WP-00–WP-16 workflow was superseded/cancelled when newer PR commits arrived. No whole-WP acceptance or release is claimed.
+
+The final PR head after this handover update must be rechecked. Keep PR #63 open until the exact current head has clean PHP style/syntax, the canonical migration rehearsal, restricted-role migrations, Laravel feature/RLS integration tests, Angular tests/build, migration-static validation, catalogue verifier, and the combined WP checks required by the release plan.
