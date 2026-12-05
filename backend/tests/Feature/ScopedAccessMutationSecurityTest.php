@@ -595,18 +595,15 @@ class ScopedAccessMutationSecurityTest extends TestCase
                 ->assertCreated();
         }
 
-        $otherTenantId = (string) Str::uuid();
         $otherCustomerId = (string) Str::uuid();
-        $admin->table('tenants')->insert([
-            'id' => $otherTenantId,
-            'code' => 'FOREIGN-CUSTOMER-'.Str::upper(Str::random(6)),
-            'name' => 'Foreign customer tenant',
-            'status' => 'ACTIVE',
-            'locale' => 'en',
-            'timezone' => 'Africa/Addis_Ababa',
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
+        $otherTenant = app(TenantProvisioningService::class)->provision(
+            tenantCode: 'FOREIGN-CUSTOMER-'.Str::upper(Str::random(6)),
+            tenantName: 'Foreign customer tenant',
+            ownerEmail: 'foreign-customer-owner-'.Str::lower(Str::random(8)).'@example.test',
+            ownerName: 'Foreign Customer Tenant Owner',
+            ownerPassword: 'foreign-customer-owner-password-2026',
+        );
+        $otherTenantId = $otherTenant['tenant_id'];
         $admin->table('customer_accounts')->insert([
             'id' => $otherCustomerId,
             'tenant_id' => $otherTenantId,
