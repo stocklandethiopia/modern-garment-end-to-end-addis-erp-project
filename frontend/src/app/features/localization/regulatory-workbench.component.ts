@@ -5,7 +5,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { AuthSessionService } from '../../core/auth/auth-session.service';
 import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { EthiopiaLocaleService } from '../../core/localization/ethiopia-locale.service';
-import { AuthorityCatalogue, RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
+import { AuthorityCatalogue, RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatorySourceMonitorSnapshot, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
 
 type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obligations';
 
@@ -33,6 +33,10 @@ export class RegulatoryWorkbenchComponent {
   readonly applicability = signal<RegulatoryApplicabilityProfile[]>([]);
   readonly proposals = signal<RegulatoryChangeProposal[]>([]);
   readonly obligations = signal<RegulatoryObligation[]>([]);
+  readonly sourceMonitor = signal<RegulatorySourceMonitorSnapshot | null>(null);
+  readonly sourceMonitorLoading = signal(false);
+  readonly sourceMonitorIntervalHours = signal(24);
+  readonly sourceMonitorReason = signal('');
   readonly selectedInstrument = signal<RegulatoryInstrument | null>(null);
   readonly selectedVersion = signal<RegulatoryInstrumentVersion | null>(null);
   readonly selectedProposal = signal<RegulatoryChangeProposal | null>(null);
@@ -185,6 +189,7 @@ export class RegulatoryWorkbenchComponent {
     this.instruments.set([]); this.versions.set([]); this.clauses.set([]);
     this.applicability.set([]); this.proposals.set([]); this.obligations.set([]);
     this.selectedInstrument.set(null); this.selectedVersion.set(null); this.selectedProposal.set(null);
+    this.sourceMonitor.set(null); this.sourceMonitorLoading.set(false); this.sourceMonitorReason.set('');
     this.loading.set(false);
     this.instrumentSourceUploading.set(false); this.versionSourceUploading.set(false);
     this.instrumentSourceUpload.set(null); this.versionSourceUpload.set(null);
@@ -403,13 +408,77 @@ export class RegulatoryWorkbenchComponent {
     this.versionSourceUpload.set(null);
     this.versionSourceUploading.set(false);
     this.versionForm.patchValue({source_document_reference:'',source_sha256:''});
-    this.selectedInstrument.set(i);this.selectedVersion.set(null);this.clauses.set([]);
+    this.selectedInstrument.set(i);this.selectedVersion.set(null);this.clauses.set([]);this.sourceMonitor.set(null);
     this.api.listInstrumentVersions(i.id).subscribe({next:r=>this.versions.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Versions could not be loaded.')});
   }
-  closeInstrument():void{this.versionSourceUploadSequence += 1;this.versionSourceUpload.set(null);this.versionSourceUploading.set(false);this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
+  closeInstrument():void{this.versionSourceUploadSequence += 1;this.versionSourceUpload.set(null);this.versionSourceUploading.set(false);this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);this.sourceMonitor.set(null);this.sourceMonitorReason.set('');}
   selectVersion(v:RegulatoryInstrumentVersion):void{
-    this.selectedVersion.set(v);this.api.listClauses(v.id).subscribe({next:r=>this.clauses.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Clauses could not be loaded.')});
+    this.selectedVersion.set(v);this.loadSourceMonitor(v);this.api.listClauses(v.id).subscribe({next:r=>this.clauses.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Clauses could not be loaded.')});
     this.applicabilityForm.patchValue({instrument_version_id:v.id});this.proposalForm.patchValue({instrument_version_id:v.id});
+  }
+
+  private loadSourceMonitor(version: RegulatoryInstrumentVersion): void {
+    const instrument = this.selectedInstrument();
+    if (!instrument) return;
+    this.sourceMonitorLoading.set(true);
+    this.api.getSourceMonitor(instrument.id, version.id).subscribe({
+      next: response => {
+        if (this.selectedInstrument()?.id !== instrument.id || this.selectedVersion()?.id !== version.id) return;
+        this.sourceMonitor.set(response.data);
+        this.sourceMonitorLoading.set(false);
+      },
+      error: error => {
+        if (this.selectedInstrument()?.id !== instrument.id || this.selectedVersion()?.id !== version.id) return;
+        this.sourceMonitorLoading.set(false);
+        this.errorMessage.set(error.error?.message ?? 'Official-source monitoring state could not be loaded.');
+      },
+    });
+  }
+
+  setSourceMonitorInterval(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    this.sourceMonitorIntervalHours.set(Number.isInteger(value) ? Math.max(1, Math.min(720, value)) : 24);
+  }
+
+  setSourceMonitorReason(event: Event): void {
+    this.sourceMonitorReason.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  configureSourceMonitoring(enabled: boolean): void {
+    const instrument = this.selectedInstrument();
+    const version = this.selectedVersion();
+    const reason = this.sourceMonitorReason().trim();
+    if (!instrument || !version) {
+      this.errorMessage.set('Select an exact immutable source version before configuring monitoring.');
+      return;
+    }
+    if (reason.length < 10 || reason.length > 1000) {
+      this.errorMessage.set('Enter a monitoring reason between 10 and 1000 characters.');
+      return;
+    }
+    this.sourceMonitorLoading.set(true);
+    this.api.configureSourceMonitor(instrument.id, version.id, {
+      enabled,
+      interval_hours: this.sourceMonitorIntervalHours(),
+      reason,
+    }).subscribe({
+      next: response => {
+        if (this.selectedInstrument()?.id !== instrument.id || this.selectedVersion()?.id !== version.id) return;
+        this.sourceMonitor.set(response.data);
+        this.sourceMonitorLoading.set(false);
+        this.sourceMonitorReason.set('');
+        this.successMessage.set(enabled
+          ? 'Official-source monitoring enabled for this immutable version. A changed fingerprint will be held for review only.'
+          : 'Official-source monitoring paused for this version.');
+      },
+      error: error => {
+        if (this.selectedInstrument()?.id !== instrument.id || this.selectedVersion()?.id !== version.id) return;
+        this.sourceMonitorLoading.set(false);
+        this.errorMessage.set(error.status === 403
+          ? 'The actor lacks the tenant capability to manage official-source monitoring.'
+          : error.error?.message ?? 'Official-source monitoring could not be configured.');
+      },
+    });
   }
 
   addVersion():void{
