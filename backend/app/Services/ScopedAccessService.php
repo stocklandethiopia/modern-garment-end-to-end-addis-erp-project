@@ -93,9 +93,14 @@ class ScopedAccessService
         return $this->filterReadScope($query, $tenantId, $userId, 'SITE', $siteIdColumn, null, $allowNull);
     }
 
-    public function filterEntityReadScope(Builder $query, string $tenantId, string $userId, string $entityIdColumn): Builder
-    {
-        return $this->filterReadScope($query, $tenantId, $userId, 'ENTITY', $entityIdColumn, null);
+    public function filterEntityReadScope(
+        Builder $query,
+        string $tenantId,
+        string $userId,
+        string $entityIdColumn,
+        bool $allowNull = false,
+    ): Builder {
+        return $this->filterReadScope($query, $tenantId, $userId, 'ENTITY', $entityIdColumn, null, $allowNull);
     }
 
     public function filterDepartmentReadScope(Builder $query, string $tenantId, string $userId, string $departmentIdColumn): Builder
