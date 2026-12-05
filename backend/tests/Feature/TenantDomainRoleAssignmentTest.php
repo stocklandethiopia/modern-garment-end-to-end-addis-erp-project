@@ -150,4 +150,119 @@ class TenantDomainRoleAssignmentTest extends TestCase
             'grant_reason' => 'A role request to owner must be rejected because owner privileges are separate.',
         ])->assertUnprocessable();
     }
+
+    public function test_scoped_customer_approver_can_activate_only_the_customer_with_an_explicit_approve_grant(): void
+    {
+        $admin = DB::connection('pgsql_test_admin');
+        $now = now();
+        $grantedCustomerId = (string) Str::uuid();
+        $ungrantedCustomerId = (string) Str::uuid();
+
+        $admin->table('tenant_domain_role_assignments')->insert([
+            'id' => (string) Str::uuid(),
+            'tenant_id' => $this->tenantId,
+            'user_id' => $this->memberId,
+            'role_code' => 'CUSTOMER_MASTER_DATA_APPROVER',
+            'scope_type' => 'TENANT',
+            'scope_id' => null,
+            'status' => 'ACTIVE',
+            'valid_from' => now()->toDateString(),
+            'valid_to' => null,
+            'grant_reason' => 'Approved customer-master approver role for the scoped account activation test.',
+            'granted_by' => $this->ownerId,
+            'approved_by' => $this->ownerId,
+            'approved_at' => $now,
+            'revoked_by' => null,
+            'revoked_at' => null,
+            'revocation_reason' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        foreach ([$grantedCustomerId, $ungrantedCustomerId] as $index => $customerId) {
+            $admin->table('customer_accounts')->insert([
+                'id' => $customerId,
+                'tenant_id' => $this->tenantId,
+                'customer_code' => 'SCOPED-APPROVAL-'.($index + 1).'-'.Str::upper(Str::random(5)),
+                'account_type' => 'BUSINESS',
+                'legal_name' => 'Scoped Approval Customer '.($index + 1).' PLC',
+                'display_name' => 'Scoped Approval Customer '.($index + 1),
+                'country_code' => 'ET',
+                'status' => 'DRAFT',
+                'credit_status' => 'NOT_REVIEWED',
+                'data_classification' => 'CONFIDENTIAL',
+                'created_by' => $this->ownerId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $admin->table('customer_account_contacts')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $this->tenantId,
+                'customer_account_id' => $customerId,
+                'contact_code' => 'PRIMARY',
+                'contact_type' => 'GENERAL',
+                'contact_name' => 'Primary Customer Contact',
+                'email' => 'primary-'.$index.'@scope.example.test',
+                'phone_e164' => null,
+                'is_primary' => true,
+                'status' => 'ACTIVE',
+                'created_by' => $this->ownerId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $admin->table('customer_account_addresses')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $this->tenantId,
+                'customer_account_id' => $customerId,
+                'address_code' => 'BILL-01',
+                'address_type' => 'BILL_TO',
+                'address_name' => 'Billing Office',
+                'address_line1' => 'Bole Road',
+                'address_line2' => null,
+                'city' => 'Addis Ababa',
+                'region' => 'Addis Ababa',
+                'postal_code' => null,
+                'country_code' => 'ET',
+                'is_default' => true,
+                'status' => 'ACTIVE',
+                'created_by' => $this->ownerId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $this->actAs($this->ownerId);
+        $this->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
+            'scope_mode' => 'SCOPED',
+            'reason' => 'Restrict customer activation to an explicitly approved customer account.',
+        ])->assertOk();
+
+        $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
+            'scope_type' => 'CUSTOMER',
+            'scope_id' => $grantedCustomerId,
+            'permission_code' => 'APPROVE',
+            'grant_reason' => 'Approve activation only for this customer account.',
+        ])->assertCreated();
+
+        $this->actAs($this->memberId);
+        $this->postJson('/api/v1/distribution/customer-accounts/'.$grantedCustomerId.'/activate', [
+            'reason' => 'The customer onboarding documents and primary contact were verified.',
+        ])->assertOk()->assertJsonPath('data.status', 'ACTIVE');
+
+        $this->postJson('/api/v1/distribution/customer-accounts/'.$ungrantedCustomerId.'/activate', [
+            'reason' => 'This account has valid onboarding evidence but no approval scope.',
+        ])->assertForbidden();
+
+        $statuses = $admin->table('customer_accounts')
+            ->where('tenant_id', $this->tenantId)
+            ->whereIn('id', [$grantedCustomerId, $ungrantedCustomerId])
+            ->orderBy('customer_code')
+            ->pluck('status')
+            ->all();
+
+        self::assertSame(['ACTIVE', 'DRAFT'], $statuses);
+    }
+
 }
