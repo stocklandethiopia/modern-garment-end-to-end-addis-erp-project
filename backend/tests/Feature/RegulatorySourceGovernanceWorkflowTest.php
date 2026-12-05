@@ -855,6 +855,57 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame(0, $state['rule_count']);
     }
 
+
+    public function test_official_source_monitor_does_not_follow_redirects(): void
+    {
+        $versionId = $this->withinTenant(function (): string {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $instrument = $this->captureSyntheticSource($service);
+            $version = DB::table('regulatory_instrument_versions')
+                ->where('tenant_id', $this->tenantId)
+                ->where('instrument_id', $instrument->id)
+                ->first();
+            $service->configureSourceMonitor(
+                $this->tenantId,
+                $this->actors[0],
+                $instrument->id,
+                $version->id,
+                [
+                    'enabled' => true,
+                    'interval_hours' => 24,
+                    'reason' => 'Validate redirect refusal for the official source monitoring path.',
+                ],
+            );
+
+            return (string) $version->id;
+        });
+
+        Http::fake([
+            'laws.example.gov.et/*' => Http::response('', 302, ['Location' => 'http://127.0.0.1/private-metadata']),
+            '127.0.0.1/*' => Http::response('must never be requested', 200),
+        ]);
+
+        $summary = app(RegulatorySourceMonitorService::class)->runDue($this->tenantId);
+        self::assertSame(1, $summary['checked']);
+        self::assertSame(1, $summary['errors']);
+        Http::assertSentCount(1);
+
+        $observation = $this->withinTenant(function () use ($versionId): object {
+            $watch = DB::table('regulatory_source_monitors')
+                ->where('tenant_id', $this->tenantId)
+                ->where('instrument_version_id', $versionId)
+                ->first();
+
+            return DB::table('regulatory_source_monitor_observations')
+                ->where('tenant_id', $this->tenantId)
+                ->where('monitor_id', $watch->id)
+                ->first();
+        });
+
+        self::assertSame('ERROR', $observation->outcome);
+        self::assertSame('REDIRECT_BLOCKED', $observation->error_code);
+    }
+
     private function withinTenant(callable $callback): mixed
     {
         return DB::transaction(function () use ($callback): mixed {
