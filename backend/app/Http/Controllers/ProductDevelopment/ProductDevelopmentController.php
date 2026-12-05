@@ -32,7 +32,7 @@ class ProductDevelopmentController extends Controller
                 })
                 ->where('pb.tenant_id', $tenantId);
         $query = $scopes->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
-        $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'rp.market_scope');
+        $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'c.target_market');
 
         return response()->json([
             'data' => $query->orderByDesc('pb.updated_at')
@@ -70,7 +70,7 @@ class ProductDevelopmentController extends Controller
                 'rl.line_code',
                 'rl.category_code',
                 'rp.code as range_plan_code',
-                'rp.market_scope',
+                'c.target_market',
                 'c.brand_id',
                 'c.code as collection_code',
                 'c.name as collection_name',
@@ -163,7 +163,7 @@ class ProductDevelopmentController extends Controller
                 'rp.collection_version',
                 'c.id as collection_id',
                 'c.brand_id',
-                'rp.market_scope',
+                'c.target_market',
                 'c.current_version as collection_current_version',
                 'c.status as collection_status',
                 'b.status as brand_status',
@@ -453,7 +453,7 @@ class ProductDevelopmentController extends Controller
                 })
                 ->where('s.tenant_id', $tenantId);
         $query = $scopes->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
-        $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'rp.market_scope');
+        $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'c.target_market');
 
         return response()->json([
             'data' => $query->orderByDesc('s.updated_at')
@@ -487,7 +487,7 @@ class ProductDevelopmentController extends Controller
             })
             ->where('s.tenant_id', $tenantId)
             ->where('s.id', $styleId)
-            ->first(['s.*', 'pb.status as product_brief_status', 'c.brand_id', 'rp.market_scope']);
+            ->first(['s.*', 'pb.status as product_brief_status', 'c.brand_id', 'c.target_market']);
 
         abort_if($style === null, 404);
         $scopes->assertBrand($tenantId, (string) $request->user()->getAuthIdentifier(), (string) $style->brand_id, 'READ');
@@ -679,7 +679,7 @@ class ProductDevelopmentController extends Controller
             })
             ->where('pb.tenant_id', $tenantId)
             ->where('pb.id', $productBriefId)
-            ->first(['c.brand_id', 'rp.market_scope']);
+            ->first(['c.brand_id', 'c.target_market']);
 
         abort_if($scope === null, 404);
         $scopes->assertBrand($tenantId, $actorId, (string) $scope->brand_id, $permission);
