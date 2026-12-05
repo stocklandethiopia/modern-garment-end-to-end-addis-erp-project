@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Services\Finance\FinanceControlService;
 use App\Services\Integration\DocumentIntegrationService;
 use App\Services\Localization\RegulatorySourceGovernanceService;
+use App\Services\Localization\RegulatorySourceMonitorService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -769,6 +771,88 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             'qualification_reference' => 'SYNTHETIC-SOURCE-VERIFY-'.Str::upper(Str::random(6)),
             'reason' => 'Record a synthetic source verification decision for automated testing.',
         ]);
+    }
+
+
+    public function test_official_source_monitor_records_baseline_and_holds_changed_bytes_for_review(): void
+    {
+        $versionId = $this->withinTenant(function (): string {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $instrument = $this->captureSyntheticSource($service);
+            $version = DB::table('regulatory_instrument_versions')
+                ->where('tenant_id', $this->tenantId)
+                ->where('instrument_id', $instrument->id)
+                ->first();
+
+            $configured = $service->configureSourceMonitor(
+                $this->tenantId,
+                $this->actors[0],
+                $instrument->id,
+                $version->id,
+                [
+                    'enabled' => true,
+                    'interval_hours' => 24,
+                    'reason' => 'Monitor the registered official source for a later published amendment.',
+                ],
+            );
+
+            self::assertSame('ACTIVE', $configured['monitor']->monitor_status);
+
+            return (string) $version->id;
+        });
+
+        Http::fake([
+            'laws.example.gov.et/*' => Http::sequence()
+                ->push('synthetic official source baseline bytes', 200, ['ETag' => '"source-v1"'])
+                ->push('synthetic changed official source bytes', 200, ['ETag' => '"source-v2"']),
+        ]);
+
+        $monitor = app(RegulatorySourceMonitorService::class);
+        $first = $monitor->runDue($this->tenantId);
+        self::assertSame(1, $first['checked']);
+        self::assertSame(1, $first['baselined']);
+
+        $this->withinTenant(function () use ($versionId): void {
+            DB::table('regulatory_source_monitors')
+                ->where('tenant_id', $this->tenantId)
+                ->where('instrument_version_id', $versionId)
+                ->update(['next_check_at' => now()->subMinute()]);
+        });
+
+        $second = $monitor->runDue($this->tenantId);
+        self::assertSame(1, $second['checked']);
+        self::assertSame(1, $second['changed']);
+
+        $state = $this->withinTenant(function () use ($versionId): array {
+            $watch = DB::table('regulatory_source_monitors')
+                ->where('tenant_id', $this->tenantId)
+                ->where('instrument_version_id', $versionId)
+                ->first();
+            $observations = DB::table('regulatory_source_monitor_observations')
+                ->where('tenant_id', $this->tenantId)
+                ->where('monitor_id', $watch->id)
+                ->orderBy('checked_at')
+                ->get();
+
+            return [
+                'watch' => $watch,
+                'observations' => $observations,
+                'rule_count' => DB::table('statutory_rule_versions')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('instrument_version_id', $versionId)
+                    ->count(),
+            ];
+        });
+
+        self::assertSame('REVIEW_REQUIRED', $state['watch']->monitor_status);
+        self::assertSame('CHANGED', $state['watch']->last_observation_outcome);
+        self::assertNotNull($state['watch']->change_detected_at);
+        self::assertNull($state['watch']->next_check_at);
+        self::assertCount(2, $state['observations']);
+        self::assertSame('BASELINED', $state['observations'][0]->outcome);
+        self::assertSame('CHANGED', $state['observations'][1]->outcome);
+        self::assertNotSame($state['observations'][0]->response_sha256, $state['observations'][1]->response_sha256);
+        self::assertSame(0, $state['rule_count']);
     }
 
     private function withinTenant(callable $callback): mixed
