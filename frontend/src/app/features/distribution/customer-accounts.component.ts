@@ -8,7 +8,6 @@ import {
   CustomerAccount,
   CustomerAccountDetail,
   CustomerAccountInput,
-  CustomerAccountStatus,
   CustomerAccountsService,
   CustomerAddressInput,
   CustomerContactInput,
