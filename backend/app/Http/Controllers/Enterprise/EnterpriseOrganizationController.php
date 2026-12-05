@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Enterprise;
 
 use App\Http\Controllers\Controller;
 use App\Services\Enterprise\EnterpriseOrganizationService;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,8 +42,10 @@ class EnterpriseOrganizationController extends Controller
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -55,16 +58,18 @@ class EnterpriseOrganizationController extends Controller
             'valid_on' => ['sometimes', 'date_format:Y-m-d'],
         ]);
 
-        return response()->json($organization->units($tenantId, $filters));
+        return response()->json($organization->units($tenantId, $filters, $scopes, $actorId));
     }
 
     public function storeUnit(
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $this->assertTenantAdministrator($tenantContext);
         $tenantId = $tenantContext->tenantId();
+        $scopes->assertTenantWideMode($tenantId, (string) $request->user()->getAuthIdentifier(), 'organization-unit master creation');
 
         $data = $request->validate([
             'parent_id' => [
@@ -117,8 +122,10 @@ class EnterpriseOrganizationController extends Controller
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -135,13 +142,14 @@ class EnterpriseOrganizationController extends Controller
             'valid_on' => ['sometimes', 'date_format:Y-m-d'],
         ]);
 
-        return response()->json($organization->positions($tenantId, $filters));
+        return response()->json($organization->positions($tenantId, $filters, $scopes, $actorId));
     }
 
     public function storePosition(
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $this->assertTenantAdministrator($tenantContext);
         $tenantId = $tenantContext->tenantId();
@@ -178,6 +186,8 @@ class EnterpriseOrganizationController extends Controller
             'membership_id' => ['prohibited'],
         ]);
 
+        $scopes->assertDepartment($tenantId, (string) $request->user()->getAuthIdentifier(), $data['org_unit_id'], 'CREATE');
+
         $position = $organization->createPosition(
             $tenantId,
             (string) $request->user()->getAuthIdentifier(),
@@ -192,6 +202,7 @@ class EnterpriseOrganizationController extends Controller
         string $unitId,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         abort_unless(
             DB::table('org_units')
@@ -201,6 +212,7 @@ class EnterpriseOrganizationController extends Controller
             404,
             'Organizational unit not found.',
         );
+        $scopes->assertDepartment($tenantContext->tenantId(), (string) $request->user()->getAuthIdentifier(), $unitId, 'READ');
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -216,6 +228,7 @@ class EnterpriseOrganizationController extends Controller
         string $unitId,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $this->assertTenantAdministrator($tenantContext);
         $tenantId = $tenantContext->tenantId();
@@ -233,6 +246,8 @@ class EnterpriseOrganizationController extends Controller
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
         ]);
 
+        $scopes->assertDepartment($tenantId, (string) $request->user()->getAuthIdentifier(), $unitId, 'CREATE');
+
         $assignment = $organization->assignUnitManager(
             $tenantId,
             (string) $request->user()->getAuthIdentifier(),
@@ -247,8 +262,10 @@ class EnterpriseOrganizationController extends Controller
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
         $filters = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
@@ -264,13 +281,14 @@ class EnterpriseOrganizationController extends Controller
             'valid_on' => ['sometimes', 'date_format:Y-m-d'],
         ]);
 
-        return response()->json($organization->reportingRelations($tenantId, $filters));
+        return response()->json($organization->reportingRelations($tenantId, $filters, $scopes, $actorId));
     }
 
     public function storeReportingRelation(
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $this->assertTenantAdministrator($tenantContext);
         $tenantId = $tenantContext->tenantId();
@@ -296,6 +314,9 @@ class EnterpriseOrganizationController extends Controller
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
         ]);
 
+        $this->assertPositionDepartmentScope($tenantId, (string) $request->user()->getAuthIdentifier(), $data['subject_position_id'], $scopes, 'CREATE');
+        $this->assertPositionDepartmentScope($tenantId, (string) $request->user()->getAuthIdentifier(), $data['manager_position_id'], $scopes, 'CREATE');
+
         $relation = $organization->createReportingRelation(
             $tenantId,
             (string) $request->user()->getAuthIdentifier(),
@@ -303,6 +324,23 @@ class EnterpriseOrganizationController extends Controller
         );
 
         return response()->json(['data' => $relation], 201);
+    }
+
+
+    private function assertPositionDepartmentScope(
+        string $tenantId,
+        string $actorId,
+        string $positionId,
+        ScopedAccessService $scopes,
+        string $permission,
+    ): void {
+        $unitId = DB::table('job_positions')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $positionId)
+            ->value('org_unit_id');
+
+        abort_if($unitId === null, 404, 'The job position does not exist in this tenant.');
+        $scopes->assertDepartment($tenantId, $actorId, (string) $unitId, $permission);
     }
 
     private function assertTenantAdministrator(TenantContext $tenantContext): void

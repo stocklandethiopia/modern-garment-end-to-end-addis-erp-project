@@ -240,6 +240,18 @@ class TenantIsolationTest extends TestCase
         $this->getJson('/api/v1/enterprise/legal-entities')->assertStatus(400);
     }
 
+    public function test_inactive_global_identity_cannot_continue_using_an_existing_tenant_membership(): void
+    {
+        DB::connection('pgsql_test_admin')
+            ->table('users')
+            ->where('id', $this->userId)
+            ->update(['status' => 'INACTIVE']);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantA)
+            ->getJson('/api/v1/enterprise/legal-entities')
+            ->assertForbidden();
+    }
+
     public function test_runtime_database_role_sees_no_tenant_rows_without_context(): void
     {
         $runtime = DB::connection('pgsql');
@@ -891,4 +903,119 @@ class TenantIsolationTest extends TestCase
 
         return ['location_id' => $locationId, 'receipt_id' => $receiptId, 'receipt_line_id' => $receiptLineId, 'material_lot_id' => $materialLotId];
     }
+
+    public function test_scoped_member_reads_only_granted_entities_sites_and_warehouse_locations(): void
+    {
+        $admin = DB::connection('pgsql_test_admin');
+        $now = now();
+        $otherEntityId = (string) Str::uuid();
+        $otherSiteId = (string) Str::uuid();
+        $visibleLocationId = (string) Str::uuid();
+        $hiddenLocationId = (string) Str::uuid();
+
+        $admin->table('legal_entities')->insert([
+            'id' => $otherEntityId,
+            'tenant_id' => $this->tenantA,
+            'registration_number' => 'REG-SCOPE-'.Str::upper(Str::random(8)),
+            'legal_name' => 'Unassigned Entity A',
+            'country_code' => 'ET',
+            'base_currency' => 'ETB',
+            'status' => 'DRAFT',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $admin->table('business_sites')->insert([
+            'id' => $otherSiteId,
+            'tenant_id' => $this->tenantA,
+            'legal_entity_id' => $otherEntityId,
+            'code' => 'UNGRANTED-SITE-'.Str::upper(Str::random(6)),
+            'site_type' => 'WAREHOUSE_CAMPUS',
+            'name' => 'Unassigned Site A',
+            'country_code' => 'ET',
+            'timezone' => 'Africa/Addis_Ababa',
+            'status' => 'DRAFT',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $admin->table('inventory_locations')->insert([
+            [
+                'id' => $visibleLocationId,
+                'tenant_id' => $this->tenantA,
+                'operational_node_id' => $this->warehouseNodeA,
+                'parent_id' => null,
+                'code' => 'VISIBLE-BIN-'.Str::upper(Str::random(6)),
+                'location_type' => 'BIN',
+                'allow_stock' => true,
+                'status' => 'ACTIVE',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'id' => $hiddenLocationId,
+                'tenant_id' => $this->tenantA,
+                'operational_node_id' => $this->warehouseNodeA,
+                'parent_id' => null,
+                'code' => 'HIDDEN-BIN-'.Str::upper(Str::random(6)),
+                'location_type' => 'BIN',
+                'allow_stock' => true,
+                'status' => 'ACTIVE',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ]);
+
+        $this->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
+            'scope_mode' => 'SCOPED',
+            'reason' => 'Restrict access to explicitly granted enterprise records.',
+        ])->assertOk();
+
+        $grants = [
+            [
+                'scope_type' => 'ENTITY',
+                'scope_id' => $this->legalEntityA,
+                'permission_code' => 'READ',
+                'grant_reason' => 'Read access to the assigned legal entity only.',
+            ],
+            [
+                'scope_type' => 'SITE',
+                'scope_id' => $this->siteA,
+                'permission_code' => 'READ',
+                'grant_reason' => 'Read access to the assigned site only.',
+            ],
+            [
+                'scope_type' => 'WAREHOUSE',
+                'scope_id' => $visibleLocationId,
+                'permission_code' => 'READ',
+                'grant_reason' => 'Read access to the assigned warehouse location only.',
+            ],
+        ];
+
+        foreach ($grants as $grant) {
+            $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', $grant)
+                ->assertCreated();
+        }
+
+        Sanctum::actingAs(User::query()->findOrFail($this->memberId), ['tenant:select', 'erp:access']);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantA)
+            ->getJson('/api/v1/enterprise/legal-entities')
+            ->assertOk()
+            ->assertJsonFragment(['legal_name' => 'A Entity'])
+            ->assertJsonMissing(['legal_name' => 'Unassigned Entity A']);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantA)
+            ->getJson('/api/v1/enterprise/sites')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $this->siteA])
+            ->assertJsonMissing(['id' => $otherSiteId]);
+
+        $this->withHeader('X-Tenant-Id', $this->tenantA)
+            ->getJson('/api/v1/enterprise/nodes/'.$this->warehouseNodeA.'/inventory-locations')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $visibleLocationId])
+            ->assertJsonMissing(['id' => $hiddenLocationId]);
+    }
+
 }

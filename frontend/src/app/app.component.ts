@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthSessionService } from './core/auth/auth-session.service';
 import { LoginComponent } from './features/auth/login.component';
@@ -14,6 +14,7 @@ import { TenantPickerComponent } from './features/auth/tenant-picker.component';
 })
 export class AppComponent {
   readonly session = inject(AuthSessionService);
+  private readonly router = inject(Router);
 
   readonly navigation = [
     { label: 'Overview', path: '/', icon: '◫' },
@@ -54,7 +55,12 @@ export class AppComponent {
   ];
 
   changeTenant(tenantId: string): void {
-    this.session.selectTenant(tenantId);
+    if (this.session.selectTenant(tenantId)) void this.router.navigateByUrl('/');
+  }
+
+  enterPlatform(): void {
+    this.session.clearActiveTenant();
+    void this.router.navigateByUrl('/platform/tenants');
   }
 
   signOut(): void {

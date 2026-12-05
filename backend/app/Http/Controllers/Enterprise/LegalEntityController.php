@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Enterprise;
 
 use App\Http\Controllers\Controller;
 use App\Models\LegalEntity;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,21 +14,26 @@ use Illuminate\Validation\Rule;
 
 class LegalEntityController extends Controller
 {
-    public function index(TenantContext $tenantContext): JsonResponse
+    public function index(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
-        $entities = LegalEntity::query()
-            ->where('tenant_id', $tenantContext->tenantId())
-            ->orderBy('legal_name')
-            ->paginate(50);
+        $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $entities = $scopes->filterEntityReadScope(
+            LegalEntity::query()->where('tenant_id', $tenantId),
+            $tenantId,
+            $actorId,
+            'legal_entities.id',
+        )->orderBy('legal_name')->paginate(50);
 
         return response()->json($entities);
     }
 
-    public function store(Request $request, TenantContext $tenantContext): JsonResponse
+    public function store(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
         $tenantId = $tenantContext->tenantId();
+        $scopes->assertTenantWideMode($tenantId, (string) $request->user()->getAuthIdentifier(), 'legal-entity master creation');
         $data = $request->validate([
             'registration_number' => [
                 'required',
