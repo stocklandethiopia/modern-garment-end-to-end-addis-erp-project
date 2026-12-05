@@ -34,6 +34,42 @@ export interface TenantMembersPage {
   total: number;
 }
 
+export type TenantResourceScopeType =
+  | 'BRAND' | 'SITE' | 'MARKET' | 'ENTITY'
+  | 'DEPARTMENT' | 'WAREHOUSE' | 'CHANNEL' | 'CUSTOMER';
+
+export type TenantResourcePermission = 'READ' | 'CREATE' | 'APPROVE' | 'MANAGE';
+
+export interface TenantResourceScopeGrant {
+  id: string;
+  scope_type: TenantResourceScopeType;
+  scope_id: string | null;
+  scope_code: string | null;
+  permission_code: TenantResourcePermission;
+  status: 'ACTIVE' | 'REVOKED' | 'EXPIRED';
+  valid_from: string;
+  valid_to: string | null;
+  grant_reason: string;
+  created_at: string;
+  revoked_at?: string | null;
+}
+
+export interface TenantMemberAccessProfile {
+  user_id: string;
+  scope_mode: 'TENANT_WIDE' | 'SCOPED';
+  grants: TenantResourceScopeGrant[];
+}
+
+export interface TenantAccessScopeInput {
+  scope_type: TenantResourceScopeType;
+  scope_id?: string | null;
+  scope_code?: string | null;
+  permission_code: TenantResourcePermission;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  grant_reason: string;
+}
+
 interface PageResponse {
   data: TenantMembersPage;
 }
@@ -88,6 +124,37 @@ export class TenantMemberService {
   revoke(userId: string, reason: string): Observable<ResourceResponse<unknown>> {
     return this.http.post<ResourceResponse<unknown>>(
       '/api/v1/enterprise/members/' + encodeURIComponent(userId) + '/revoke',
+      { reason },
+    );
+  }
+
+  accessProfile(userId: string): Observable<ResourceResponse<TenantMemberAccessProfile>> {
+    return this.http.get<ResourceResponse<TenantMemberAccessProfile>>(
+      '/api/v1/enterprise/members/' + encodeURIComponent(userId) + '/access-scopes',
+    );
+  }
+
+  setAccessMode(
+    userId: string,
+    scopeMode: 'TENANT_WIDE' | 'SCOPED',
+    reason: string,
+  ): Observable<ResourceResponse<{ user_id: string; scope_mode: string }>> {
+    return this.http.put<ResourceResponse<{ user_id: string; scope_mode: string }>>(
+      '/api/v1/enterprise/members/' + encodeURIComponent(userId) + '/access-scope-mode',
+      { scope_mode: scopeMode, reason },
+    );
+  }
+
+  grantAccessScope(userId: string, input: TenantAccessScopeInput): Observable<ResourceResponse<TenantResourceScopeGrant>> {
+    return this.http.post<ResourceResponse<TenantResourceScopeGrant>>(
+      '/api/v1/enterprise/members/' + encodeURIComponent(userId) + '/access-scopes',
+      input,
+    );
+  }
+
+  revokeAccessScope(userId: string, grantId: string, reason: string): Observable<ResourceResponse<TenantResourceScopeGrant>> {
+    return this.http.post<ResourceResponse<TenantResourceScopeGrant>>(
+      '/api/v1/enterprise/members/' + encodeURIComponent(userId) + '/access-scopes/' + encodeURIComponent(grantId) + '/revoke',
       { reason },
     );
   }
