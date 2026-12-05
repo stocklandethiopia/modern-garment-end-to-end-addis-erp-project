@@ -57,7 +57,7 @@ class AccessScopeController extends Controller
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
         $data = $request->validate([
-            'scope_type' => ['required', Rule::in(['BRAND', 'SITE', 'MARKET', 'ENTITY', 'DEPARTMENT', 'WAREHOUSE', 'CHANNEL'])],
+            'scope_type' => ['required', Rule::in(['BRAND', 'SITE', 'MARKET', 'ENTITY', 'DEPARTMENT', 'WAREHOUSE', 'CHANNEL', 'CUSTOMER'])],
             'scope_id' => ['nullable', 'uuid', 'required_unless:scope_type,MARKET,CHANNEL'],
             'scope_code' => ['nullable', 'string', 'max:160', 'required_if:scope_type,MARKET', 'required_if:scope_type,CHANNEL'],
             'permission_code' => ['required', Rule::in(['READ', 'CREATE', 'APPROVE', 'MANAGE'])],
