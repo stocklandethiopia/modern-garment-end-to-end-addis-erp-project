@@ -199,7 +199,8 @@ class CustomerOrderAtomicityTest extends TestCase
             ->where('tenant_id', $this->tenantId)
             ->where('order_number', $orderNumber)
             ->count());
-    }    
+    }
+
     public function test_customer_order_rejects_an_account_owned_by_another_tenant(): void
     {
         $otherTenantId = (string) Str::uuid();
