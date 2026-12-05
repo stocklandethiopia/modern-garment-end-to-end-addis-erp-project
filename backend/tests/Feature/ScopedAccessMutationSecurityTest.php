@@ -658,5 +658,4 @@ class ScopedAccessMutationSecurityTest extends TestCase
         self::assertSame('WHOLESALE', $stored->channel_code);
         self::assertSame('Scoped Wholesale Customer', $stored->customer_name_snapshot);
     }
-
 }
