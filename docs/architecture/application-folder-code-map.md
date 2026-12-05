@@ -554,4 +554,4 @@ Authority discovery does not assert that any named authority's current legal ins
 
 
 
-The database authorization dependency for the regulatory role matrix is implemented by `backend/database/migrations/2026_12_06_000047_add_regulatory_compliance_roles_to_tenant_domain_role_assignments.php`. It extends the existing role-code CHECK constraint without changing tenant isolation or role lifecycle rules. Its down migration guards against erasing role codes already present in audited assignment history.
+The regulatory role-code CHECK constraint is already extended by the existing WP-02 migration `backend/database/migrations/2026_12_01_000045_create_regulatory_source_governance.php`; the new API regression test verifies the seven regulatory role codes are present. No additional schema migration is introduced by this increment.
