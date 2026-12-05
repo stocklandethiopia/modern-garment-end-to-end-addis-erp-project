@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
-import { TenantAccessScopeInput, TenantInvitation, TenantMember, TenantMemberAccessProfile, TenantMemberService, TenantResourceScopeGrant, TenantResourcePermission, TenantResourceScopeType } from './tenant-member.service';
+import { TenantAccessScopeInput, TenantInvitation, TenantMember, TenantMemberAccessProfile, TenantMemberService, TenantResourceScopeGrant, TenantResourcePermission, TenantResourceScopeType, TenantDomainRoleAssignment, TenantDomainRoleCode, TenantDomainRoleInput } from './tenant-member.service';
 
 @Component({
   selector: 'app-tenant-members',
@@ -53,6 +53,34 @@ export class TenantMembersComponent implements OnInit {
   readonly scopeTypes: TenantResourceScopeType[] = [
     'CUSTOMER', 'ENTITY', 'SITE', 'BRAND', 'DEPARTMENT', 'WAREHOUSE', 'MARKET', 'CHANNEL',
   ];
+
+  readonly domainRoleAssignments = signal<TenantDomainRoleAssignment[]>([]);
+  readonly loadingDomainRoles = signal(false);
+  readonly savingDomainRole = signal(false);
+  readonly showDomainRoleForm = signal(false);
+  readonly domainRoleOptions: TenantDomainRoleCode[] = [
+    'CUSTOMER_MASTER_DATA_MANAGER', 'CUSTOMER_MASTER_DATA_APPROVER',
+    'SALES_MANAGER', 'SALES_DIRECTOR', 'WHOLESALE_MANAGER', 'RETAIL_MANAGER', 'STORE_MANAGER',
+    'PROCUREMENT_MANAGER', 'SOURCING_MANAGER', 'SUPPLIER_QUALITY_MANAGER', 'PROCUREMENT_OFFICER', 'PROCUREMENT_APPROVER',
+    'WAREHOUSE_MANAGER', 'WAREHOUSE_RECEIVER', 'INVENTORY_MANAGER', 'MATERIAL_CONTROLLER', 'INVENTORY_OPERATOR',
+    'QUALITY_INSPECTOR', 'QUALITY_MANAGER', 'QUALITY_HEAD', 'PROCESS_IMPROVEMENT_MANAGER', 'ASSIGNED_ACTION_OWNER',
+    'INDUSTRIAL_ENGINEER', 'IE_MANAGER', 'PRODUCT_ENGINEERING_MANAGER', 'FACTORY_MANAGER',
+    'PRODUCTION_PLANNER', 'PRODUCTION_MANAGER', 'PRODUCTION_SUPERVISOR', 'LINE_SUPERVISOR', 'FACTORY_OPERATOR',
+    'MAINTENANCE_MANAGER', 'SKILLS_ASSESSOR', 'TRAINING_MANAGER', 'HR_MANAGER', 'CREDIT_CONTROLLER',
+    'CREDIT_MANAGER', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'FINANCIAL_CONTROLLER', 'CHIEF_ACCOUNTANT',
+    'ACCOUNTANT', 'PAYROLL_MANAGER', 'HR_DIRECTOR', 'LEGAL_COUNSEL', 'DOCUMENT_CONTROLLER',
+    'DEPARTMENT_MANAGER', 'BUSINESS_USER', 'DOMAIN_APPROVER', 'DOMAIN_MANAGER', 'PROCESS_OWNER',
+    'ORDER_FULFILMENT_MANAGER', 'DISTRIBUTION_MANAGER', 'LOGISTICS_MANAGER', 'STORE_OPERATOR',
+    'ETHIOPIA_COMPLIANCE_OWNER', 'TAX_REVIEWER', 'CUSTOMS_REVIEWER', 'HR_COMPLIANCE',
+    'STATUTORY_ACTIVATOR', 'COMPLIANCE_AUDITOR', 'REGULATORY_RESEARCHER',
+  ];
+
+  readonly domainRoleForm = this.formBuilder.nonNullable.group({
+    role_code: ['CUSTOMER_MASTER_DATA_MANAGER' as TenantDomainRoleCode, Validators.required],
+    valid_from: [''],
+    valid_to: [''],
+    grant_reason: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(2000)]],
+  });
 
   readonly form = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
@@ -106,6 +134,7 @@ export class TenantMembersComponent implements OnInit {
     this.showScopeGrantForm.set(false);
     this.error.set('');
     this.loadAccessProfile(member);
+    this.loadDomainRoleAssignments(member);
   }
 
   closeAccessScopes(): void {
@@ -113,8 +142,12 @@ export class TenantMembersComponent implements OnInit {
     this.scopeMember.set(null);
     this.accessProfile.set(null);
     this.showScopeGrantForm.set(false);
+    this.domainRoleAssignments.set([]);
+    this.showDomainRoleForm.set(false);
     this.loadingAccessProfile.set(false);
+    this.loadingDomainRoles.set(false);
     this.savingAccess.set(false);
+    this.savingDomainRole.set(false);
   }
 
   private loadAccessProfile(member = this.scopeMember()): void {
@@ -136,6 +169,116 @@ export class TenantMembersComponent implements OnInit {
         if (requestId !== this.accessProfileRequestSequence || this.scopeMember()?.user_id !== member.user_id) return;
         this.loadingAccessProfile.set(false);
         this.error.set(response.error?.message ?? 'The member access profile could not be loaded.');
+      },
+    });
+  }
+
+  private loadDomainRoleAssignments(member: TenantMember): void {
+    if (!this.canManage() || member.membership_role !== 'MEMBER') {
+      this.domainRoleAssignments.set([]);
+      return;
+    }
+
+    this.loadingDomainRoles.set(true);
+    this.service.domainRoleAssignments(member.user_id).subscribe({
+      next: (response) => {
+        if (this.scopeMember()?.user_id !== member.user_id) return;
+        this.domainRoleAssignments.set(response.data.data);
+        this.loadingDomainRoles.set(false);
+      },
+      error: (response: { error?: { message?: string } }) => {
+        if (this.scopeMember()?.user_id !== member.user_id) return;
+        this.loadingDomainRoles.set(false);
+        this.error.set(response.error?.message ?? 'Domain role assignments could not be loaded.');
+      },
+    });
+  }
+
+  requestDomainRole(): void {
+    const member = this.scopeMember();
+    if (!member || member.membership_role !== 'MEMBER' || !this.canManage()
+      || this.domainRoleForm.invalid || this.savingDomainRole()) {
+      this.domainRoleForm.markAllAsTouched();
+      return;
+    }
+
+    const raw = this.domainRoleForm.getRawValue();
+    const input: TenantDomainRoleInput = {
+      user_id: member.user_id,
+      role_code: raw.role_code,
+      valid_from: raw.valid_from || null,
+      valid_to: raw.valid_to || null,
+      grant_reason: raw.grant_reason.trim(),
+    };
+
+    this.savingDomainRole.set(true);
+    this.error.set('');
+    this.service.requestDomainRole(input).subscribe({
+      next: () => {
+        this.savingDomainRole.set(false);
+        this.showDomainRoleForm.set(false);
+        this.domainRoleForm.reset({
+          role_code: 'CUSTOMER_MASTER_DATA_MANAGER',
+          valid_from: '',
+          valid_to: '',
+          grant_reason: '',
+        });
+        this.notice.set('Domain role requested as PENDING. The tenant owner must independently approve it before the role is effective.');
+        this.loadDomainRoleAssignments(member);
+      },
+      error: (response: { error?: { message?: string; errors?: Record<string, string[]> } }) => {
+        this.savingDomainRole.set(false);
+        this.error.set(response.error?.errors?.['role_code']?.[0]
+          ?? response.error?.errors?.['user_id']?.[0]
+          ?? response.error?.message
+          ?? 'The domain role could not be requested.');
+      },
+    });
+  }
+
+  approveDomainRole(assignment: TenantDomainRoleAssignment): void {
+    const member = this.scopeMember();
+    const actorId = this.session.user()?.id;
+    if (!member || !this.isOwner() || assignment.status !== 'PENDING'
+      || assignment.granted_by === actorId || assignment.user_id === actorId || this.savingDomainRole()) return;
+
+    const reason = window.prompt('Enter an independent approval reason (at least 10 characters):');
+    if (!reason || reason.trim().length < 10) return;
+
+    this.savingDomainRole.set(true);
+    this.error.set('');
+    this.service.approveDomainRole(assignment.id, reason.trim()).subscribe({
+      next: () => {
+        this.savingDomainRole.set(false);
+        this.notice.set('Domain role approved by the tenant owner and recorded in the audit history.');
+        this.loadDomainRoleAssignments(member);
+      },
+      error: (response: { error?: { message?: string } }) => {
+        this.savingDomainRole.set(false);
+        this.error.set(response.error?.message ?? 'The domain role could not be approved.');
+      },
+    });
+  }
+
+  revokeDomainRole(assignment: TenantDomainRoleAssignment): void {
+    const member = this.scopeMember();
+    if (!member || !this.canManage() || !['PENDING', 'ACTIVE'].includes(assignment.status)
+      || this.savingDomainRole()) return;
+
+    const reason = window.prompt('Enter a reason (at least 10 characters) for revoking this domain role:');
+    if (!reason || reason.trim().length < 10) return;
+
+    this.savingDomainRole.set(true);
+    this.error.set('');
+    this.service.revokeDomainRole(assignment.id, reason.trim()).subscribe({
+      next: () => {
+        this.savingDomainRole.set(false);
+        this.notice.set('Domain role revoked. The assignment and revocation reason remain in the audit history.');
+        this.loadDomainRoleAssignments(member);
+      },
+      error: (response: { error?: { message?: string } }) => {
+        this.savingDomainRole.set(false);
+        this.error.set(response.error?.message ?? 'The domain role could not be revoked.');
       },
     });
   }
