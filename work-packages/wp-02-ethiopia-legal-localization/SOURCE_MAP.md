@@ -154,3 +154,41 @@ This is a locale/calendar engineering increment, not whole-task acceptance. Full
 - No client-supplied object path, disk name, document type, checksum or public URL is accepted as authority for storage.
 - The upload's checksum is a captured-byte integrity value, not an official-source truth decision. `verifySource` continues to require a distinct verifier, qualification reference, explicit official-source confirmation, checksum confirmation and complete legal metadata. Clause, applicability, proposal, independent review, approval and activation remain separate actions.
 - No legal values, employment/pension rates, payroll calculations or activation flags change. The payroll employee-master/statutory release flags remain false.
+
+
+## 6 December 2026 — source-pinned Ethiopia authority discovery and selected tenant import
+
+**Existing task ownership:** PROD-WP02-001 / PROD-WP02-002 / PROD-WP02-008; CAP-006 / CAP-007. No new task, CAP or acceptance identifier is created.  
+**Working branch:** `work/wp02-regulatory-source-private-upload-2026-12-02`.  
+**Canonical delivery refresh:** the existing work branch was refreshed with the then-current `delivery/autonomous-wp-01-16` commit `5b325a12e36d14f01915ae37f78204a3dbb37806` before further implementation. The PR is still open; no delivery merge is claimed.
+
+### Source catalogue and backend layer
+
+- `backend/resources/regulatory/ethiopia-authority-catalogue.v1.json` — versioned 1.0.0 discovery catalogue containing 11 uniquely named source-directory authority records and all 14 authority/sector mappings from the pinned Section 2 directory.
+- The catalogue is derived only from `docs/localization/ethiopia-legal-regulatory-register.md` (Git blob `769dd9b48cf95994ae9a2e9cbe8374dff946dbfd`) and `docs/localization/ethiopia.md` (Git blob `63842bbcf94086a5765fd44f5cecef0a98d18d74`). A CI verifier computes Git blob SHA-1 from the checked-out bytes and checks those pins.
+- Where the source files do not classify an authority into the runtime authority-level enum, the catalogue records `OTHER` with an explicit mapping explanation rather than asserting a federal, regional or professional classification not stated by the sources.
+- Ministry of Justice cross-index paths are retained on the relevant sector mappings. Establishment-specific regional revenue, labour, municipal, investment and licensing authorities remain unresolved and non-importable until an establishment context and official source are supplied. The unnamed personal-data-designated authority is not fabricated.
+- No legal instrument, statutory rate, tax table, employment threshold, applicability outcome, payroll rule or statutory activation is inserted by the catalogue.
+
+### Authenticated API, tenant persistence and replay behavior
+
+- `GET /api/v1/regulatory/authority-catalogue` is guarded by `regulatory.view-registry` and overlays only the active tenant's import state.
+- `POST /api/v1/regulatory/authority-catalogue/import` is guarded by `regulatory.manage-authorities`, rate limited, and accepts a catalogue version, an explicit selection of authority codes and a reason.
+- `RegulatorySourceGovernanceService::importAuthorityCatalogue()` validates the current catalogue version and selected codes, locks the tenant/catalogue/authority key in PostgreSQL, and uses the existing tenant-unique integration-outbox event key as its replay receipt. The same request returns the original `ALREADY_IMPORTED` receipt without another authority record or duplicate catalogue audit/outbox event.
+- A pre-existing tenant authority code is reused only when its registered name, classification, jurisdiction, official website, domains and sector codes match the catalogue; a conflicting tenant record is rejected for explicit reconciliation.
+- Each first import records source catalogue version/hash and both source pins in the outbox/audit evidence. The event explicitly records `rule_seeded=false` and `statutory_activation=false`. Existing tenant RLS and domain capability gates remain in force; no new cross-tenant API path is introduced.
+
+### Angular workbench and regression coverage
+
+- `frontend/src/app/features/localization/regulatory-workbench.service.ts` — typed catalogue GET/import contracts.
+- `regulatory-workbench.component.ts` and `.html` — source pins, catalogue version/hash, eleven selectable source entries, official source links, sector coverage, unresolved-scope display, import reason, explicit selected import and stale-tenant response suppression.
+- `regulatory-workbench.component.css` — responsive catalogue list and selection controls.
+- The existing source upload handler also now invalidates responses after tenant/instrument changes; source bytes/hash cannot be attached to a different selected instrument after a delayed upload response.
+- `backend/tests/Feature/RegulatorySourceGovernanceWorkflowTest.php` covers source pins, catalogue scope, unknown/stale code rejection, and idempotent import/audit/outbox behavior.
+- `backend/tests/Feature/DocumentIntegrationStorageTest.php` adds a forward-only pipe-stream checksum regression. `DocumentIntegrationService::verifyStoredDocumentChecksum()` now consumes the newly opened storage stream from byte zero without assuming `fseek()` support.
+- `frontend/src/app/features/localization/regulatory-workbench.component.spec.ts` covers delayed tenant/instrument upload responses plus explicit catalogue selection/import and delayed tenant-change suppression.
+- `scripts/verify-ethiopia-authority-catalogue.mjs` is wired into the ERP CI workflow to verify both source Git blob pins and the discovery-only/non-activation policy on the exact PR commit.
+
+### Verification boundary
+
+This is a code increment within the existing WP-02 CAP/task ownership, not whole-WP-02 acceptance. The source upload byte/hash integrity, source-catalogue discovery and selected authority import are distinct from official instrument verification, full legal-source completeness, clause evidence, establishment applicability, qualified professional review, compliance approval, and statutory activation. Run ERP CI, migration/static checks and combined WP verification on the latest PR head before any merge. Keep WP-03+ work in its existing fixed sequence and preserve all 128 R3 implementation states.
