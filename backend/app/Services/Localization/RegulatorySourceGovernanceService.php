@@ -129,7 +129,7 @@ class RegulatorySourceGovernanceService
             ->get(['event_key', 'payload'])
             ->keyBy('event_key');
 
-        foreach ($catalogue['authorities'] as & $entry) {
+        foreach ($catalogue['authorities'] as &$entry) {
             $eventKey = $this->authorityCatalogueImportEventKey(
                 $catalogueId,
                 $catalogueVersion,
@@ -249,7 +249,7 @@ class RegulatorySourceGovernanceService
                         && $actualSectors === $sectors
                         && (string) ($existingAuthority->official_website_url ?? '') === (string) ($entry['official_website_url'] ?? '');
 
-                    if (! $matchesCatalogue) {
+                    if (!$matchesCatalogue) {
                         throw ValidationException::withMessages([
                             'authority_codes' => 'Authority code '.$authorityCode.' already exists in this tenant with different details. Resolve that tenant record before importing the catalogue entry.',
                         ]);
