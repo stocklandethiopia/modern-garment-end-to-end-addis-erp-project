@@ -91,6 +91,7 @@ backend/app/
 │   ├── Authorization/
 │   │   ├── DomainCapabilityAuthorizer.php
 │   │   └── TenantDomainRoleAssignmentService.php
+│   ├── Distribution/CustomerAccountService.php
 │   ├── Distribution/FinishedGoodsService.php
 │   ├── Finance/FinanceControlService.php
 │   ├── Integration/
@@ -503,7 +504,7 @@ The migration guard was introduced on `work/wp16-cap030-migration-static-guard-2
 | Role/capability controls | `backend/app/Services/Authorization/DomainCapabilityAuthorizer.php`; `backend/app/Providers/AppServiceProvider.php`; `backend/app/Http/Controllers/Enterprise/TenantDomainRoleAssignmentController.php` | Compliance role/capability allowlist and action-specific authority checks. |
 | Payroll rule consumer | `backend/app/Services/Finance/FinanceControlService.php` | Uses only source-verified, applicable, approved/activated rule versions; binds activation/source/applicability provenance to a payroll draft line and stores an immutable transaction rule snapshot. |
 | Verification | `backend/tests/Feature/RegulatorySourceGovernanceWorkflowTest.php`; `DomainRlsSecurityTest.php`; `PayrollRunLineIntegrityTest.php` | PostgreSQL source-verification ordering, eight-actor separation, tenant RLS/grants, and same-entity/period payroll provenance checks. |
-| Upgrade / inventory | `scripts/verify-postgresql-upgrade.sh`; `scripts/verify-postgresql-table-inventory.php`; `docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv` | Rehearses 13 migrations from canonical 000032 through 000045 and verifies 154 expected tenant-aware tables; rollback/reapply of 000045 is included. Observed catalog values await exact-head CI. |
+| Upgrade / inventory | `scripts/verify-postgresql-upgrade.sh`; `scripts/verify-postgresql-table-inventory.php`; `docs/database/wp01-wp16-database-table-inventory-2026-12-06.csv` | Rehearses the 16-migration train from canonical 000032 through 000048 and verifies the reviewed tenant-table set, forced-RLS boundaries and global/framework exceptions; the rollback clone isolates reversible migration 000046 from forward-only customer registry/scope migrations 000047–000048. Exact-head catalog metrics are emitted by CI. |
 
 This is a WP-02 engineering candidate, not accepted legal content. No statutory instrument is inserted or activated; qualified local review and the complete WP-02 task handovers remain outstanding.
 
@@ -524,3 +525,17 @@ This is a WP-02 engineering candidate, not accepted legal content. No statutory 
 | Regression coverage | `frontend/src/app/core/localization/*.spec.ts`; `frontend/src/app/core/date-input.spec.ts`; regulatory workbench component spec | Calendar round-trip/new-year/Pagume tests, locale/time-zone/currency/numbering tests, DST gap/overlap tests, input CVA validation and active-tenant workbench display tests. |
 
 This map records canonical source ownership, not complete WP-02 acceptance. Module-wide adoption and complete country-pack/domain coverage remain assigned to the existing PROD-WP tasks.
+
+
+## 6 December 2026 — customer account source ownership
+
+| Area | Canonical source | Responsibility |
+|---|---|---|
+| Customer account HTTP contract | backend/app/Http/Controllers/Distribution/CustomerAccountController.php | Tenant-scoped customer list/detail, draft master creation, contacts/addresses and controlled lifecycle actions. |
+| Customer account use cases | backend/app/Services/Distribution/CustomerAccountService.php | Tenant-owned onboarding, primary-contact/default-address activation preconditions, status lifecycle and audit evidence. |
+| Customer account schema | backend/database/migrations/2026_12_06_000047_create_customer_account_registry.php | RLS-protected accounts, contacts, addresses and legacy sales-order backfill with composite tenant relationships. |
+| Customer resource scope | backend/database/migrations/2026_12_06_000048_add_customer_resource_scope.php; backend/app/Services/ScopedAccessService.php | Adds a tenant-validated CUSTOMER scope distinct from entity, site, warehouse and channel scopes. |
+| Customer order lifecycle | backend/app/Http/Controllers/Distribution/FinishedGoodsController.php; backend/app/Services/Distribution/FinishedGoodsService.php | Requires ACTIVE account identity for new orders and checks target customer/entity/channel/warehouse scope on order lifecycle actions. |
+| Regression evidence | backend/tests/Feature/CustomerAccountBoundaryTest.php; CustomerOrderAtomicityTest.php; ScopedAccessMutationSecurityTest.php; DomainRlsSecurityTest.php | Verifies onboarding gates, cross-tenant account rejection, exact scoped wholesale order creation and forced-RLS inventory. |
+
+This increment is intentionally narrow and does not mark WP-03 or WP-12 complete. It does not qualify every tenant-owned entity or every API/query/export/worker/queue/device/integration/agent across WP-01–WP-16.
