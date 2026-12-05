@@ -46,6 +46,51 @@ describe('RegulatoryWorkbenchService', () => {
     } });
   });
 
+  it('reads the source-pinned Ethiopia catalogue and submits only selected tenant import entries', () => {
+    service.listAuthorityCatalogue().subscribe((response) => {
+      expect(response.data.catalogue_id).toBe('ET-AUTHORITY-DISCOVERY');
+      expect(response.data.catalogue_version).toBe('1.0.0');
+      expect(response.data.authorities).toHaveLength(1);
+    });
+    const catalogue = http.expectOne('/api/v1/regulatory/authority-catalogue');
+    expect(catalogue.request.method).toBe('GET');
+    catalogue.flush({ data: {
+      catalogue_id: 'ET-AUTHORITY-DISCOVERY',
+      catalogue_version: '1.0.0',
+      authorities: [{ authority_code: 'ET-MOR' }],
+    } });
+
+    service.importAuthorityCatalogue({
+      catalogue_version: '1.0.0',
+      authority_codes: ['ET-MOR'],
+      reason: 'Import the selected official authority into this tenant registry.',
+    }).subscribe((response) => {
+      expect(response.data.imported_count).toBe(1);
+      expect(response.data.statutory_activation).toBe(false);
+    });
+    const imported = http.expectOne('/api/v1/regulatory/authority-catalogue/import');
+    expect(imported.request.method).toBe('POST');
+    expect(imported.request.body).toEqual({
+      catalogue_version: '1.0.0',
+      authority_codes: ['ET-MOR'],
+      reason: 'Import the selected official authority into this tenant registry.',
+    });
+    imported.flush({ data: {
+      catalogue_id: 'ET-AUTHORITY-DISCOVERY',
+      catalogue_version: '1.0.0',
+      catalogue_sha256: 'a'.repeat(64),
+      results: [{
+        authority_code: 'ET-MOR',
+        authority_id: 'authority-1',
+        status: 'IMPORTED',
+        event_key: 'ET-AUTHORITY-IMPORT:ET-AUTHORITY-DISCOVERY:1.0.0:ET-MOR',
+      }],
+      imported_count: 1,
+      already_imported_count: 0,
+      statutory_activation: false,
+    } });
+  });
+
   it('reads authority and instrument registers using bounded pagination', () => {
     service.listAuthorities().subscribe((response) => expect(response.data[0]?.id).toBe('authority-1'));
     const authorities = http.expectOne((request) => request.url === '/api/v1/regulatory/authorities'
