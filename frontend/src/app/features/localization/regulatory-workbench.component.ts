@@ -41,6 +41,8 @@ export class RegulatoryWorkbenchComponent {
   readonly instrumentSourceUpload = signal<UploadedStatutorySource | null>(null);
   readonly versionSourceUpload = signal<UploadedStatutorySource | null>(null);
   private sequence = 0;
+  private instrumentSourceUploadSequence = 0;
+  private versionSourceUploadSequence = 0;
 
   readonly authorityLevels = ['FEDERAL','REGIONAL','CITY','MUNICIPAL','PROFESSIONAL','STANDARD_BODY','OTHER'];
   readonly instrumentTypes = ['PROCLAMATION','REGULATION','DIRECTIVE','CIRCULAR','NOTICE','GAZETTE','RULING','FORM','GUIDANCE','STANDARD','PERMIT','OTHER'];
@@ -123,6 +125,8 @@ export class RegulatoryWorkbenchComponent {
     effect(() => {
       const tenantId = this.session.activeTenant()?.id;
       const seq = ++this.sequence;
+      this.instrumentSourceUploadSequence += 1;
+      this.versionSourceUploadSequence += 1;
       if (!tenantId) { this.clearState(); return; }
       this.instrumentSourceUpload.set(null);
       this.versionSourceUpload.set(null);
@@ -161,6 +165,8 @@ export class RegulatoryWorkbenchComponent {
   }
 
   private clearState(): void {
+    this.instrumentSourceUploadSequence += 1;
+    this.versionSourceUploadSequence += 1;
     this.authorities.set([]); this.instruments.set([]); this.versions.set([]); this.clauses.set([]);
     this.applicability.set([]); this.proposals.set([]); this.obligations.set([]);
     this.selectedInstrument.set(null); this.selectedVersion.set(null); this.selectedProposal.set(null);
@@ -230,10 +236,31 @@ export class RegulatoryWorkbenchComponent {
     if (!tenantId) { input.value = ''; return; }
 
     const isInstrument = target === 'instrument';
+    const expectedInstrumentId = isInstrument ? null : this.selectedInstrument()?.id ?? null;
+    if (!isInstrument && !expectedInstrumentId) {
+      input.value = '';
+      this.errorMessage.set('Select an instrument before uploading a new source version.');
+      return;
+    }
+
+    const requestSequence = isInstrument
+      ? ++this.instrumentSourceUploadSequence
+      : ++this.versionSourceUploadSequence;
     const progress = isInstrument ? this.instrumentSourceUploading : this.versionSourceUploading;
     const sourceState = isInstrument ? this.instrumentSourceUpload : this.versionSourceUpload;
     const form = isInstrument ? this.instrumentForm : this.versionForm;
+    const isCurrentRequest = (): boolean => {
+      const sequenceIsCurrent = isInstrument
+        ? requestSequence === this.instrumentSourceUploadSequence
+        : requestSequence === this.versionSourceUploadSequence;
 
+      return sequenceIsCurrent
+        && this.session.activeTenant()?.id === tenantId
+        && (isInstrument || this.selectedInstrument()?.id === expectedInstrumentId);
+    };
+
+    // Clear the browser input immediately; the File object remains valid for the request.
+    input.value = '';
     sourceState.set(null);
     form.patchValue({ source_document_reference: '', source_sha256: '' });
     progress.set(true);
@@ -242,11 +269,7 @@ export class RegulatoryWorkbenchComponent {
 
     this.api.uploadStatutorySource(file).subscribe({
       next: (response) => {
-        if (this.session.activeTenant()?.id !== tenantId) {
-          progress.set(false);
-          sourceState.set(null);
-          return;
-        }
+        if (!isCurrentRequest()) return;
         form.patchValue({
           source_document_reference: response.data.id,
           source_sha256: response.data.sha256,
@@ -254,11 +277,10 @@ export class RegulatoryWorkbenchComponent {
         sourceState.set(response.data);
         progress.set(false);
         this.successMessage.set('Source bytes are stored in tenant-private storage. The server generated this SHA-256; source verification is still a separate review step.');
-        input.value = '';
       },
       error: (error) => {
+        if (!isCurrentRequest()) return;
         progress.set(false);
-        if (this.session.activeTenant()?.id !== tenantId) return;
         this.errorMessage.set(error.status === 403
           ? 'The server denied source upload because the actor lacks the regulatory registration capability.'
           : error.error?.message ?? 'The private source upload failed. No source version has been registered.');
@@ -300,13 +322,14 @@ export class RegulatoryWorkbenchComponent {
   }
 
   selectInstrument(i:RegulatoryInstrument):void{
+    this.versionSourceUploadSequence += 1;
     this.versionSourceUpload.set(null);
     this.versionSourceUploading.set(false);
     this.versionForm.patchValue({source_document_reference:'',source_sha256:''});
     this.selectedInstrument.set(i);this.selectedVersion.set(null);this.clauses.set([]);
     this.api.listInstrumentVersions(i.id).subscribe({next:r=>this.versions.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Versions could not be loaded.')});
   }
-  closeInstrument():void{this.versionSourceUpload.set(null);this.versionSourceUploading.set(false);this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
+  closeInstrument():void{this.versionSourceUploadSequence += 1;this.versionSourceUpload.set(null);this.versionSourceUploading.set(false);this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
   selectVersion(v:RegulatoryInstrumentVersion):void{
     this.selectedVersion.set(v);this.api.listClauses(v.id).subscribe({next:r=>this.clauses.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Clauses could not be loaded.')});
     this.applicabilityForm.patchValue({instrument_version_id:v.id});this.proposalForm.patchValue({instrument_version_id:v.id});
