@@ -258,7 +258,7 @@ class CustomerOrderAtomicityTest extends TestCase
                     ]],
                 ]);
                 self::fail('A customer account from another tenant must not be accepted.');
-            } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+            } catch (\Illuminate\Validation\ValidationException $exception) {
                 self::assertArrayHasKey('customer_account_id', $exception->errors());
             }
         });
