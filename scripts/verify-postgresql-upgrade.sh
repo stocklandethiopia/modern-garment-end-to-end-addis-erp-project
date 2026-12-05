@@ -126,8 +126,8 @@ PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d p
 PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
   -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$ROLLBACK_DB_NAME\" OWNER \"$MIGRATION_USER\" TEMPLATE \"$UPGRADE_DB_NAME\""
 
-# Migrations 000047 and 000048 introduce customer master/account data and a
-# tenant-scope security-definer function. They are forward-only by design:
+# Migrations 000047–000049 introduce customer master/account data,
+# customer resource scopes and customer-specific domain role constraints. They are forward-only by design:
 # deleting customer records or reducing the scope-type contract is not a safe
 # rollback. In this disposable clone only, remove their ledger rows so Laravel
 # can exercise the independent, reversible 000046 payload-integrity migration.
@@ -135,7 +135,8 @@ PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION
 DELETE FROM public.migrations
  WHERE migration IN (
    '2026_12_06_000047_create_customer_account_registry',
-   '2026_12_06_000048_add_customer_resource_scope'
+   '2026_12_06_000048_add_customer_resource_scope',
+   '2026_12_06_000049_add_customer_master_domain_roles'
  );
 SQL
 
