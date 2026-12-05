@@ -100,11 +100,12 @@ TRAIN_COUNT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT"
     '2026_12_01_000045_create_regulatory_source_governance',
     '2026_12_05_000046_bind_inventory_movement_idempotency_to_payload',
     '2026_12_06_000047_create_customer_account_registry',
-    '2026_12_06_000048_add_customer_resource_scope'
+    '2026_12_06_000048_add_customer_resource_scope',
+    '2026_12_06_000049_add_customer_master_domain_roles'
   )")"
 FINAL_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
   "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
-if [[ "$TRAIN_COUNT" != "16" || "$FINAL_LAST" != "2026_12_06_000048_add_customer_resource_scope" ]]; then
+if [[ "$TRAIN_COUNT" != "17" || "$FINAL_LAST" != "2026_12_06_000049_add_customer_master_domain_roles" ]]; then
   echo "Upgrade migration history mismatch: train-count=$TRAIN_COUNT final=$FINAL_LAST." >&2
   exit 1
 fi
@@ -202,4 +203,4 @@ if [[ "$ROLLFORWARD_TABLES" != "14" ]]; then
   exit 1
 fi
 
-echo "PostgreSQL upgrade rehearsal PASS: baseline -> 16 ordered migrations; migration 000046 isolated rollback/reapply PASS; forward-only customer account/scope migrations retained; WP-02 regulatory foundations retained; inventory and forced-RLS guard PASS."
+echo "PostgreSQL upgrade rehearsal PASS: baseline -> 17 ordered migrations; migration 000046 isolated rollback/reapply PASS; forward-only customer account/scope/role migrations retained; WP-02 regulatory foundations retained; inventory and forced-RLS guard PASS."
