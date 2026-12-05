@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Enterprise;
 
 use App\Http\Controllers\Controller;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 class LicensingEvidenceController extends Controller
 {
-    public function listBranchRegistrations(string $siteId, TenantContext $tenantContext): JsonResponse
+    public function listBranchRegistrations(Request $request, string $siteId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $site = DB::table('business_sites')
@@ -21,6 +22,7 @@ class LicensingEvidenceController extends Controller
             ->first();
 
         abort_if($site === null, 404, 'Business site not found.');
+        $scopes->assertSite($tenantId, (string) $request->user()->getAuthIdentifier(), $siteId, 'READ');
 
         $registrations = DB::table('branch_registrations')
             ->where('tenant_id', $tenantId)
@@ -47,6 +49,7 @@ class LicensingEvidenceController extends Controller
         Request $request,
         string $siteId,
         TenantContext $tenantContext,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
@@ -57,6 +60,7 @@ class LicensingEvidenceController extends Controller
             ->first();
 
         abort_if($site === null, 404, 'Business site not found.');
+        $scopes->assertSite($tenantId, (string) $request->user()->getAuthIdentifier(), $siteId, 'CREATE');
 
         if ($site->legal_entity_id === null) {
             return response()->json([
@@ -127,7 +131,7 @@ class LicensingEvidenceController extends Controller
         return response()->json(['data' => $registration], 201);
     }
 
-    public function listLicences(string $entityId, TenantContext $tenantContext): JsonResponse
+    public function listLicences(Request $request, string $entityId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $entity = DB::table('legal_entities')
@@ -136,6 +140,7 @@ class LicensingEvidenceController extends Controller
             ->first();
 
         abort_if($entity === null, 404, 'Legal entity not found.');
+        $scopes->assertEntity($tenantId, (string) $request->user()->getAuthIdentifier(), $entityId, 'READ');
 
         $licences = DB::table('entity_licences')
             ->where('tenant_id', $tenantId)
@@ -146,7 +151,7 @@ class LicensingEvidenceController extends Controller
         return response()->json($licences);
     }
 
-    public function createLicence(Request $request, string $entityId, TenantContext $tenantContext): JsonResponse
+    public function createLicence(Request $request, string $entityId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
@@ -157,6 +162,7 @@ class LicensingEvidenceController extends Controller
             ->first();
 
         abort_if($entity === null, 404, 'Legal entity not found.');
+        $scopes->assertEntity($tenantId, (string) $request->user()->getAuthIdentifier(), $entityId, 'CREATE');
 
         $data = $request->validate([
             'site_id' => [
@@ -181,6 +187,10 @@ class LicensingEvidenceController extends Controller
             'valid_from' => ['nullable', 'date'],
             'valid_to' => ['nullable', 'date', 'after_or_equal:valid_from'],
             'evidence_reference' => ['nullable', 'string', 'max:255'],
+        if (($data['site_id'] ?? null) !== null) {
+            $scopes->assertSite($tenantId, (string) $request->user()->getAuthIdentifier(), $data['site_id'], 'CREATE');
+        }
+
         ]);
 
         $licence = DB::transaction(function () use ($data, $tenantId, $entityId, $request): object {
