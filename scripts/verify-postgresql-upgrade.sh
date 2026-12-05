@@ -120,6 +120,11 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
 )
 
 echo "Create an isolated clone to prove the last rollbackable migration (000046) rolls back and reapplies cleanly"
+PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
+  -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$ROLLBACK_DB_NAME\" WITH (FORCE)"
+PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
+  -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$ROLLBACK_DB_NAME\" OWNER \"$MIGRATION_USER\" TEMPLATE \"$UPGRADE_DB_NAME\""
+
 # Migrations 000047 and 000048 introduce customer master/account data and a
 # tenant-scope security-definer function. They are forward-only by design:
 # deleting customer records or reducing the scope-type contract is not a safe
@@ -132,10 +137,6 @@ DELETE FROM public.migrations
    '2026_12_06_000048_add_customer_resource_scope'
  );
 SQL
-PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
-  -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$ROLLBACK_DB_NAME\" WITH (FORCE)"
-PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
-  -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$ROLLBACK_DB_NAME\" OWNER \"$MIGRATION_USER\" TEMPLATE \"$UPGRADE_DB_NAME\""
 
 (
   cd "$REPO_ROOT/backend"
