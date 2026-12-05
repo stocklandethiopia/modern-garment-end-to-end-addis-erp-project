@@ -134,17 +134,20 @@
 
         <div class="catalogue-entry-list" aria-label="Select authority entries to import">
           @for (entry of catalogue.authorities; track entry.authority_code) {
-            <label class="catalogue-entry" [class.imported]="entry.tenant_import_status === 'IMPORTED'">
-              <input
-                type="checkbox"
-                [checked]="selectedAuthorityCodes().includes(entry.authority_code)"
-                [disabled]="entry.tenant_import_status === 'IMPORTED' || authorityCatalogueImporting()"
-                (change)="toggleAuthorityCatalogueSelection(entry.authority_code, $event)">
-              <span class="catalogue-entry-content">
-                <span class="catalogue-entry-title">
+            <article class="catalogue-entry" [class.imported]="entry.tenant_import_status === 'IMPORTED'">
+              <div class="catalogue-entry-selection">
+                <input
+                  type="checkbox"
+                  [id]="'catalogue-authority-'+entry.authority_code"
+                  [checked]="selectedAuthorityCodes().includes(entry.authority_code)"
+                  [disabled]="entry.tenant_import_status === 'IMPORTED' || authorityCatalogueImporting()"
+                  (change)="toggleAuthorityCatalogueSelection(entry.authority_code, $event)">
+                <label [for]="'catalogue-authority-'+entry.authority_code">
                   <strong>{{ entry.authority_name }}</strong>
                   <span class="status-pill">{{ entry.tenant_import_status === 'IMPORTED' ? 'Already in tenant' : 'Available to import' }}</span>
-                </span>
+                </label>
+              </div>
+              <span class="catalogue-entry-content">
                 <code>{{ entry.authority_code }}</code>
                 <small>Runtime classification: {{ formatCode(entry.authority_level) }} · Jurisdiction: {{ entry.jurisdiction_code }}</small>
                 <small>Domains: {{ displayDomains(entry.official_domains) }}</small>
@@ -155,7 +158,7 @@
                 </span>
                 <small>{{ entry.authority_level_mapping_note }}</small>
               </span>
-            </label>
+            </article>
           }
         </div>
 
