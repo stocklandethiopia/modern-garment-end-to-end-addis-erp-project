@@ -551,3 +551,7 @@ The source-capture increment maps to existing PROD-WP02-001/-002 and CAP-006/CAP
 | Frontend regression | `frontend/src/app/features/localization/regulatory-workbench.component.spec.ts` | Delayed upload/instrument-change, tenant-change, catalogue selection/import, and stale tenant-import response behavior. |
 
 Authority discovery does not assert that any named authority's current legal instrument is verified or applicable to a particular tenant. Local/regional establishment authorities and the unnamed personal-data-designated authority remain non-importable until source evidence exists. This implementation increment does not complete PROD-WP02-001/-002/-008 or the full WP-02 package; qualified legal review, source completeness, applicability and activation gates remain separate.
+
+
+
+The database authorization dependency for the regulatory role matrix is implemented by `backend/database/migrations/2026_12_06_000047_add_regulatory_compliance_roles_to_tenant_domain_role_assignments.php`. It extends the existing role-code CHECK constraint without changing tenant isolation or role lifecycle rules. Its down migration guards against erasing role codes already present in audited assignment history.
