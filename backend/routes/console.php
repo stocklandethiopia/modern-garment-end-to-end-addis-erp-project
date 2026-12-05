@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('about:erp', function (): void {
     $this->info('Modern Garment Addis ERP API foundation');
