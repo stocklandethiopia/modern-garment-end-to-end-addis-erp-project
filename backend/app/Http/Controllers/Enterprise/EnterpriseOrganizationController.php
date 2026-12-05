@@ -65,6 +65,7 @@ class EnterpriseOrganizationController extends Controller
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $this->assertTenantAdministrator($tenantContext);
         $tenantId = $tenantContext->tenantId();
@@ -148,6 +149,7 @@ class EnterpriseOrganizationController extends Controller
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $this->assertTenantAdministrator($tenantContext);
         $tenantId = $tenantContext->tenantId();
@@ -226,6 +228,7 @@ class EnterpriseOrganizationController extends Controller
         string $unitId,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $this->assertTenantAdministrator($tenantContext);
         $tenantId = $tenantContext->tenantId();
@@ -285,6 +288,7 @@ class EnterpriseOrganizationController extends Controller
         Request $request,
         TenantContext $tenantContext,
         EnterpriseOrganizationService $organization,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         $this->assertTenantAdministrator($tenantContext);
         $tenantId = $tenantContext->tenantId();
