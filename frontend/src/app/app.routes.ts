@@ -20,6 +20,7 @@ import { ManufacturingRoutesComponent } from './features/manufacturing/manufactu
 import { PlatformOperatorsComponent } from './features/platform/platform-operators.component';
 import { PlatformTenantsComponent } from './features/platform/platform-tenants.component';
 import { RegulatoryWorkbenchComponent } from './features/localization/regulatory-workbench.component';
+import { CustomerAccountsComponent } from './features/distribution/customer-accounts.component';
 
 export const routes: Routes = [
   { path: '', component: OverviewComponent, canActivate: [platformLandingGuard], title: 'Overview · Modern Garment ERP' },
@@ -27,6 +28,7 @@ export const routes: Routes = [
   { path: 'enterprise/legal-entities', component: LegalEntitiesComponent, canActivate: [tenantWorkspaceGuard], title: 'Legal entities · Modern Garment ERP' },
   { path: 'enterprise/sites', component: BusinessSitesComponent, canActivate: [tenantWorkspaceGuard], title: 'Business sites · Modern Garment ERP' },
   { path: 'enterprise/organization-structure', component: OrganizationStructureComponent, canActivate: [tenantWorkspaceGuard], title: 'Organization structure · Modern Garment ERP' },
+  { path: 'distribution/customer-accounts', component: CustomerAccountsComponent, canActivate: [tenantWorkspaceGuard], title: 'Customer accounts · Modern Garment ERP' },
   { path: 'platform/tenants', component: PlatformTenantsComponent, canActivate: [platformOperatorGuard], title: 'Platform tenant register · Modern Garment ERP' },
   { path: 'platform/operators', component: PlatformOperatorsComponent, canActivate: [platformAdminGuard], title: 'Platform operators · Modern Garment ERP' },
   { path: 'localization/regulatory-sources', component: RegulatoryWorkbenchComponent, canActivate: [tenantWorkspaceGuard], title: 'Regulatory source governance · Modern Garment ERP' },
