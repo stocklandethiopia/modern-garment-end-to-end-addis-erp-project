@@ -1247,6 +1247,111 @@ class RegulatorySourceGovernanceService
         }, 3);
     }
 
+
+    public function sourceMonitor(string $tenantId, string $instrumentId, string $versionId): array
+    {
+        $instrument = $this->find('regulatory_instruments', $tenantId, $instrumentId);
+        $version = $this->find('regulatory_instrument_versions', $tenantId, $versionId);
+        if ((string) $version->instrument_id !== (string) $instrument->id) {
+            throw ValidationException::withMessages(['instrument_version_id' => 'The source version does not belong to the selected tenant instrument.']);
+        }
+
+        $monitor = DB::table('regulatory_source_monitors')
+            ->where('tenant_id', $tenantId)
+            ->where('instrument_version_id', $versionId)
+            ->first();
+        $observations = $monitor === null ? [] : DB::table('regulatory_source_monitor_observations')
+            ->where('tenant_id', $tenantId)
+            ->where('monitor_id', $monitor->id)
+            ->orderByDesc('checked_at')
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get()
+            ->all();
+
+        return ['monitor' => $monitor, 'observations' => $observations];
+    }
+
+    public function configureSourceMonitor(
+        string $tenantId,
+        string $actorId,
+        string $instrumentId,
+        string $versionId,
+        array $data,
+    ): array {
+        return DB::transaction(function () use ($tenantId, $actorId, $instrumentId, $versionId, $data): array {
+            $instrument = $this->find('regulatory_instruments', $tenantId, $instrumentId);
+            $version = $this->find('regulatory_instrument_versions', $tenantId, $versionId);
+            if ((string) $version->instrument_id !== (string) $instrument->id) {
+                throw ValidationException::withMessages(['instrument_version_id' => 'The source version does not belong to the selected tenant instrument.']);
+            }
+
+            $authority = $this->find('regulatory_authorities', $tenantId, $instrument->authority_id);
+            $this->assertOfficialSourceUrl($authority, (string) ($version->source_url ?? ''));
+            $enabled = (bool) $data['enabled'];
+            $intervalHours = (int) $data['interval_hours'];
+            $existing = DB::table('regulatory_source_monitors')
+                ->where('tenant_id', $tenantId)
+                ->where('instrument_version_id', $versionId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null && $existing->monitor_status === 'REVIEW_REQUIRED' && $enabled) {
+                throw ValidationException::withMessages([
+                    'enabled' => 'A detected source change is held for review. Capture and verify a new immutable source version before monitoring it.',
+                ]);
+            }
+
+            $now = now();
+            $status = $enabled ? 'ACTIVE' : (($existing?->monitor_status === 'REVIEW_REQUIRED') ? 'REVIEW_REQUIRED' : 'PAUSED');
+            if ($existing === null) {
+                $monitorId = (string) Str::uuid();
+                DB::table('regulatory_source_monitors')->insert([
+                    'id' => $monitorId,
+                    'tenant_id' => $tenantId,
+                    'instrument_version_id' => $versionId,
+                    'monitor_status' => $status,
+                    'interval_hours' => $intervalHours,
+                    'next_check_at' => $enabled ? $now : null,
+                    'created_by' => $actorId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            } else {
+                $monitorId = (string) $existing->id;
+                DB::table('regulatory_source_monitors')
+                    ->where('tenant_id', $tenantId)
+                    ->where('id', $monitorId)
+                    ->update([
+                        'monitor_status' => $status,
+                        'interval_hours' => $intervalHours,
+                        'next_check_at' => $enabled ? $now : null,
+                        'updated_at' => $now,
+                    ]);
+            }
+
+            $this->recordChange(
+                $tenantId,
+                $actorId,
+                'REGULATORY_SOURCE_MONITOR_CONFIGURED',
+                'REGULATORY_SOURCE_MONITOR',
+                $monitorId,
+                [
+                    'instrument_id' => $instrumentId,
+                    'instrument_version_id' => $versionId,
+                    'enabled' => $enabled,
+                    'interval_hours' => $intervalHours,
+                    'reason' => $data['reason'],
+                    'automatic_rule_update' => false,
+                    'automatic_statutory_activation' => false,
+                ],
+                'RegulatorySourceMonitorConfigured.v1',
+            );
+
+            return $this->sourceMonitor($tenantId, $instrumentId, $versionId);
+        }, 3);
+    }
+
     private function assertSourceVerified(string $tenantId, string $versionId): object
     {
         $verification = DB::table('regulatory_source_verifications')
