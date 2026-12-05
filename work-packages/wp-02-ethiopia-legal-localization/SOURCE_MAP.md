@@ -192,3 +192,9 @@ This is a locale/calendar engineering increment, not whole-task acceptance. Full
 ### Verification boundary
 
 This is a code increment within the existing WP-02 CAP/task ownership, not whole-WP-02 acceptance. The source upload byte/hash integrity, source-catalogue discovery and selected authority import are distinct from official instrument verification, full legal-source completeness, clause evidence, establishment applicability, qualified professional review, compliance approval, and statutory activation. Run ERP CI, migration/static checks and combined WP verification on the latest PR head before any merge. Keep WP-03+ work in its existing fixed sequence and preserve all 128 R3 implementation states.
+
+
+
+### Authorization schema dependency
+
+The regulatory domain-role authorization matrix already recognizes the roles needed by the existing regulatory capabilities. The original `tenant_domain_role_assignments.role_code` database CHECK list did not include those seven roles. The WP-02 implementation therefore adds the forward migration `backend/database/migrations/2026_12_06_000047_add_regulatory_compliance_roles_to_tenant_domain_role_assignments.php` to extend that CHECK list with `ETHIOPIA_COMPLIANCE_OWNER`, `TAX_REVIEWER`, `CUSTOMS_REVIEWER`, `HR_COMPLIANCE`, `STATUTORY_ACTIVATOR`, `COMPLIANCE_AUDITOR` and `REGULATORY_RESEARCHER`. Existing domain-role RLS, separate owner approval, immutable grant terms and membership-change revocation remain unchanged. The rollback refuses to remove role codes that already exist in the audited assignment history.
