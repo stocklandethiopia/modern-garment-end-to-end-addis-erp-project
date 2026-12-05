@@ -60,6 +60,34 @@ class RegulatorySourceGovernanceController extends Controller
         ]], 201);
     }
 
+    public function authorityCatalogue(Request $request): JsonResponse
+    {
+        Gate::authorize('regulatory.view-registry');
+
+        return response()->json(['data' => $this->regulatory->authorityCatalogue(
+            $this->tenant->requireTenantId(),
+        )]);
+    }
+
+    public function importAuthorityCatalogue(Request $request): JsonResponse
+    {
+        Gate::authorize('regulatory.manage-authorities');
+        $data = $request->validate([
+            'catalogue_version' => ['required', 'string', 'max:32'],
+            'authority_codes' => ['required', 'array', 'min:1', 'max:11'],
+            'authority_codes.*' => ['required', 'string', 'max:80', 'distinct'],
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        return response()->json(['data' => $this->regulatory->importAuthorityCatalogue(
+            $this->tenant->requireTenantId(),
+            $this->tenant->requireActorId(),
+            $data['authority_codes'],
+            $data['catalogue_version'],
+            $data['reason'],
+        )]);
+    }
+
     public function indexAuthorities(Request $request): JsonResponse
     {
         Gate::authorize('regulatory.view-registry');
