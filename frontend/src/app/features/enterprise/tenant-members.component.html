@@ -314,6 +314,83 @@
               </table>
             </div>
           }
+
+          <div class="domain-role-section">
+            <div class="scope-grants-heading">
+              <div>
+                <h3>Business domain roles</h3>
+                <p>Domain role grants and resource scopes are separate controls. Role requests require an independent owner approval.</p>
+              </div>
+              @if (scopedMember.membership_role === 'MEMBER') {
+                <button type="button" class="secondary-button" (click)="showDomainRoleForm.set(!showDomainRoleForm())">
+                  {{ showDomainRoleForm() ? 'Close role form' : 'Request domain role' }}
+                </button>
+              }
+            </div>
+
+            @if (showDomainRoleForm() && scopedMember.membership_role === 'MEMBER') {
+              <form class="scope-grant-form" [formGroup]="domainRoleForm" (ngSubmit)="requestDomainRole()">
+                <div class="scope-form-grid">
+                  <label>
+                    <span>Business role</span>
+                    <select formControlName="role_code">
+                      @for (roleCode of domainRoleOptions; track roleCode) {
+                        <option [value]="roleCode">{{ roleCode }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label>
+                    <span>Valid from</span>
+                    <input type="date" formControlName="valid_from">
+                  </label>
+                  <label>
+                    <span>Valid to (optional)</span>
+                    <input type="date" formControlName="valid_to">
+                  </label>
+                  <label class="scope-reason-field">
+                    <span>Request reason</span>
+                    <textarea formControlName="grant_reason" rows="2" minlength="10" maxlength="2000" required></textarea>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <span class="hint">New requests are PENDING. The owner who requested or receives a role cannot approve their own request.</span>
+                  <button type="submit" class="primary-button" [disabled]="domainRoleForm.invalid || savingDomainRole()">Submit role request</button>
+                </div>
+              </form>
+            }
+
+            @if (loadingDomainRoles()) {
+              <div class="empty-state" role="status">Loading business domain assignments…</div>
+            } @else if (domainRoleAssignments().length === 0) {
+              <div class="empty-state">No business domain roles assigned to this member.</div>
+            } @else {
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Business role</th><th>Validity</th><th>State</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    @for (assignment of domainRoleAssignments(); track assignment.id) {
+                      <tr>
+                        <td><strong>{{ assignment.role_code }}</strong><small>{{ assignment.grant_reason }}</small></td>
+                        <td>{{ assignment.valid_from | date:'mediumDate' }}<small>{{ assignment.valid_to ? ('to ' + (assignment.valid_to | date:'mediumDate')) : 'No end date' }}</small></td>
+                        <td><span class="status-pill" [class.revoked]="assignment.status !== 'ACTIVE'">{{ assignment.status }}</span></td>
+                        <td class="actions">
+                          @if (assignment.status === 'PENDING' && isOwner()
+                            && assignment.granted_by !== session.user()?.id
+                            && assignment.user_id !== session.user()?.id) {
+                            <button type="button" class="text-button" (click)="approveDomainRole(assignment)" [disabled]="savingDomainRole()">Approve</button>
+                          }
+                          @if (assignment.status === 'PENDING' || assignment.status === 'ACTIVE') {
+                            <button type="button" class="danger-button" (click)="revokeDomainRole(assignment)" [disabled]="savingDomainRole()">Revoke</button>
+                          }
+                          @if (assignment.status === 'REVOKED') { <span class="hint">Closed</span> }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
         }
       </section>
     }
