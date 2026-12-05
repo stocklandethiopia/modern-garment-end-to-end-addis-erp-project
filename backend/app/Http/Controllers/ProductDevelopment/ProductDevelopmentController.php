@@ -21,15 +21,15 @@ class ProductDevelopmentController extends Controller
             ->join('range_lines as rl', function ($join): void {
                 $join->on('rl.tenant_id', '=', 'pb.tenant_id')
                     ->on('rl.id', '=', 'pb.range_line_id');
-                })
+            })
             ->join('range_plans as rp', function ($join): void {
                 $join->on('rp.tenant_id', '=', 'pb.tenant_id')
                     ->on('rp.id', '=', 'pb.range_plan_id');
-                })
+            })
             ->join('collections as c', function ($join): void {
                 $join->on('c.tenant_id', '=', 'pb.tenant_id')
                     ->on('c.id', '=', 'pb.collection_id');
-                })
+            })
             ->where('pb.tenant_id', $tenantId);
         $query = $scopes->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
         $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'c.target_market');
@@ -437,20 +437,20 @@ class ProductDevelopmentController extends Controller
             ->join('product_briefs as pb', function ($join): void {
                 $join->on('pb.tenant_id', '=', 's.tenant_id')
                     ->on('pb.id', '=', 's.product_brief_id');
-                })
+            })
             ->join('range_plans as rp', function ($join): void {
                 $join->on('rp.tenant_id', '=', 'pb.tenant_id')
                     ->on('rp.id', '=', 'pb.range_plan_id');
-                })
+            })
             ->join('collections as c', function ($join): void {
                 $join->on('c.tenant_id', '=', 'pb.tenant_id')
                     ->on('c.id', '=', 'pb.collection_id');
-                })
+            })
             ->leftJoin('style_revisions as sr', function ($join): void {
                 $join->on('sr.tenant_id', '=', 's.tenant_id')
                     ->on('sr.style_id', '=', 's.id')
                     ->whereRaw('sr.revision_no = (SELECT MAX(sr2.revision_no) FROM style_revisions AS sr2 WHERE sr2.tenant_id = s.tenant_id AND sr2.style_id = s.id)');
-                })
+            })
             ->where('s.tenant_id', $tenantId);
         $query = $scopes->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
         $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'c.target_market');
