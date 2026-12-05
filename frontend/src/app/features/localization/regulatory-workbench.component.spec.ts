@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
@@ -100,6 +100,125 @@ describe('RegulatoryWorkbenchComponent', () => {
     expect(fixture.componentInstance.instrumentForm.controls.source_sha256.value).toBe('b'.repeat(64));
     expect(fixture.componentInstance.instrumentSourceUpload()?.access_classification).toBe('RESTRICTED');
     expect(fixture.componentInstance.instrumentSourceUploading()).toBe(false);
+  });
+
+  it('discards a delayed version upload when the selected instrument changes', () => {
+    fixture.detectChanges();
+    const pending = new Subject<{ data: {
+      id: string;
+      document_code: string;
+      original_filename: string;
+      media_type: string;
+      byte_size: number;
+      sha256: string;
+      classification_status: string;
+      access_classification: string;
+      uploaded_at: string;
+    } }>();
+    api.uploadStatutorySource.mockReturnValueOnce(pending.asObservable());
+    fixture.componentInstance.selectedInstrument.set({
+      id: 'instrument-1',
+      authority_id: 'authority-1',
+      authority_code: 'ET-AUTHORITY',
+      authority_name: 'Verified Authority Record',
+      instrument_code: 'ET-LAW-1',
+      instrument_type: 'PROCLAMATION',
+      instrument_number: '1',
+      title: 'First statute',
+      jurisdiction_code: 'ET',
+      status: 'ACTIVE',
+      published_on: null,
+    });
+
+    const file = new File(['version bytes'], 'version.pdf', { type: 'application/pdf' });
+    fixture.componentInstance.uploadVersionSource({
+      target: { files: [file], value: 'C:\\fakepath\\version.pdf' },
+    } as unknown as Event);
+    expect(fixture.componentInstance.versionSourceUploading()).toBe(true);
+
+    fixture.componentInstance.selectedInstrument.set({
+      id: 'instrument-2',
+      authority_id: 'authority-1',
+      authority_code: 'ET-AUTHORITY',
+      authority_name: 'Verified Authority Record',
+      instrument_code: 'ET-LAW-2',
+      instrument_type: 'PROCLAMATION',
+      instrument_number: '2',
+      title: 'Second statute',
+      jurisdiction_code: 'ET',
+      status: 'ACTIVE',
+      published_on: null,
+    });
+    fixture.componentInstance.versionForm.patchValue({
+      source_document_reference: '',
+      source_sha256: '',
+    });
+
+    pending.next({ data: {
+      id: 'stale-document',
+      document_code: 'ET-STAT-SOURCE-STALE',
+      original_filename: file.name,
+      media_type: file.type,
+      byte_size: file.size,
+      sha256: 'c'.repeat(64),
+      classification_status: 'PENDING',
+      access_classification: 'RESTRICTED',
+      uploaded_at: '2026-12-02T00:00:00Z',
+    } });
+    pending.complete();
+
+    expect(fixture.componentInstance.versionSourceUpload()).toBeNull();
+    expect(fixture.componentInstance.versionForm.controls.source_document_reference.value).toBe('');
+    expect(fixture.componentInstance.versionForm.controls.source_sha256.value).toBe('');
+  });
+
+  it('discards a delayed instrument upload after the active tenant changes', () => {
+    fixture.detectChanges();
+    const pending = new Subject<{ data: {
+      id: string;
+      document_code: string;
+      original_filename: string;
+      media_type: string;
+      byte_size: number;
+      sha256: string;
+      classification_status: string;
+      access_classification: string;
+      uploaded_at: string;
+    } }>();
+    api.uploadStatutorySource.mockReturnValueOnce(pending.asObservable());
+
+    const file = new File(['tenant source bytes'], 'tenant-source.pdf', { type: 'application/pdf' });
+    fixture.componentInstance.uploadInstrumentSource({
+      target: { files: [file], value: 'C:\\fakepath\\tenant-source.pdf' },
+    } as unknown as Event);
+    expect(fixture.componentInstance.instrumentSourceUploading()).toBe(true);
+
+    tenantState.set({
+      id: 'tenant-2',
+      code: 'TEST-ET-2',
+      name: 'Second Regulatory Test Tenant',
+      locale: 'en',
+      timezone: 'Africa/Addis_Ababa',
+      membership_role: 'OWNER',
+    });
+    fixture.detectChanges();
+
+    pending.next({ data: {
+      id: 'other-tenant-document',
+      document_code: 'ET-STAT-SOURCE-OTHER-TENANT',
+      original_filename: file.name,
+      media_type: file.type,
+      byte_size: file.size,
+      sha256: 'd'.repeat(64),
+      classification_status: 'PENDING',
+      access_classification: 'RESTRICTED',
+      uploaded_at: '2026-12-02T00:00:00Z',
+    } });
+    pending.complete();
+
+    expect(fixture.componentInstance.instrumentSourceUpload()).toBeNull();
+    expect(fixture.componentInstance.instrumentForm.controls.source_document_reference.value).toBe('');
+    expect(fixture.componentInstance.instrumentForm.controls.source_sha256.value).toBe('');
   });
 
   it('does not register a source document that was not uploaded in the current form session', () => {
