@@ -17,12 +17,10 @@ class RegulatorySourceMonitorService
     public function runDue(?string $onlyTenantId = null): array
     {
         $tenantIds = $onlyTenantId === null
-            ? DB::connection('pgsql_migrator')->table('regulatory_source_monitors')
-                ->where('monitor_status', 'ACTIVE')
-                ->distinct()
-                ->pluck('tenant_id')
-                ->map(static fn ($id): string => (string) $id)
-                ->all()
+            ? array_map(
+                static fn ($row): string => (string) $row->tenant_id,
+                DB::connection('pgsql_control')->select('SELECT tenant_id FROM public.regulatory_source_monitor_due_tenants()'),
+            )
             : [$onlyTenantId];
 
         $summary = [
