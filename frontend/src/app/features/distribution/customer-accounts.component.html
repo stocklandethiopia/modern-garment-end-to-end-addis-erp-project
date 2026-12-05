@@ -1,0 +1,351 @@
+<section class="customers-page" aria-labelledby="customers-heading">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">CUSTOMER & CHANNEL MASTER</span>
+      <h1 id="customers-heading">Customer accounts</h1>
+      <p>Tenant-owned customer identity, business contacts, registered and delivery addresses, and account lifecycle controls.</p>
+    </div>
+    <div class="heading-actions">
+      <button type="button" class="secondary-button" (click)="refresh()" [disabled]="loading()">Refresh</button>
+      <button type="button" class="primary-button" (click)="showCreateForm.set(!showCreateForm())">
+        {{ showCreateForm() ? 'Close form' : 'Create customer account' }}
+      </button>
+    </div>
+  </header>
+
+  <div class="scope-banner">
+    <span class="scope-mark" aria-hidden="true">C</span>
+    <div>
+      <strong>{{ activeTenantName() }}</strong>
+      <span>Customer records are isolated to the selected tenant workspace.</span>
+    </div>
+    <div class="scope-meta">
+      <span>{{ total() }} accounts</span>
+      <span class="scope-divider">·</span>
+      <span>CONFIDENTIAL by default</span>
+    </div>
+  </div>
+
+  @if (successMessage()) {
+    <div class="feedback success" role="status" aria-live="polite">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="feedback error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (showCreateForm()) {
+    <form class="customer-form panel" [formGroup]="accountForm" (ngSubmit)="createAccount()" novalidate>
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">ONBOARDING · STEP 1</span>
+          <h2>Create a customer master</h2>
+          <p>New accounts are saved as DRAFT. Activation requires an active primary contact and a default billing or registered address.</p>
+        </div>
+        <span class="state-label draft">DRAFT ON SAVE</span>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Customer code</span>
+          <input formControlName="customer_code" maxlength="80" autocomplete="off" required>
+          <small>Unique inside this tenant. Use letters, numbers, dot, underscore or hyphen.</small>
+        </label>
+        <label class="field">
+          <span>Account type</span>
+          <select formControlName="account_type">
+            <option value="BUSINESS">Business</option>
+            <option value="INDIVIDUAL">Individual</option>
+            <option value="RESELLER">Reseller</option>
+            <option value="MARKETPLACE">Marketplace</option>
+            <option value="GOVERNMENT">Government</option>
+            <option value="INTERNAL">Internal</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Legal name</span>
+          <input formControlName="legal_name" maxlength="255" required>
+        </label>
+        <label class="field">
+          <span>Trading / display name</span>
+          <input formControlName="display_name" maxlength="255" required>
+        </label>
+        <label class="field">
+          <span>External customer reference</span>
+          <input formControlName="external_reference" maxlength="160">
+        </label>
+        <label class="field">
+          <span>Tax identifier</span>
+          <input formControlName="tax_identifier" maxlength="100">
+        </label>
+        <label class="field">
+          <span>Country code</span>
+          <input formControlName="country_code" maxlength="2" required>
+        </label>
+        <label class="field">
+          <span>Default currency</span>
+          <input formControlName="default_currency" maxlength="3">
+        </label>
+        <label class="field">
+          <span>Proposed credit limit</span>
+          <input formControlName="credit_limit" inputmode="decimal" placeholder="0.00">
+        </label>
+        <label class="field">
+          <span>Credit currency</span>
+          <input formControlName="credit_currency" maxlength="3">
+        </label>
+        <label class="field">
+          <span>Payment terms code</span>
+          <input formControlName="payment_terms_code" maxlength="80" placeholder="NET-30">
+        </label>
+        <label class="field">
+          <span>Delivery terms code</span>
+          <input formControlName="delivery_terms_code" maxlength="80">
+        </label>
+      </div>
+      <div class="form-footer">
+        <span>Creation and master changes are audited. This does not approve credit or channel terms.</span>
+        <button class="primary-button" type="submit" [disabled]="accountForm.invalid || savingAccount()">
+          @if (savingAccount()) { Saving… } @else { Save draft customer }
+        </button>
+      </div>
+    </form>
+  }
+
+  <div class="workspace-grid">
+    <section class="account-list panel" aria-labelledby="account-list-heading">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">TENANT DIRECTORY</span>
+          <h2 id="account-list-heading">Accounts</h2>
+          <p>{{ filteredAccounts().length }} shown · {{ total() }} total</p>
+        </div>
+      </div>
+      <label class="search-field">
+        <span class="visually-hidden">Search customer accounts</span>
+        <span aria-hidden="true">⌕</span>
+        <input [value]="query()" (input)="query.set($any($event.target).value)" placeholder="Search code, name or reference">
+      </label>
+
+      @if (loading()) {
+        <div class="empty-state" role="status">Loading tenant customer accounts…</div>
+      } @else if (filteredAccounts().length === 0) {
+        <div class="empty-state">
+          <strong>{{ accounts().length === 0 ? 'No customer accounts yet' : 'No matching accounts' }}</strong>
+          <p>{{ accounts().length === 0 ? 'Create a tenant customer master to start onboarding a wholesale, retail, reseller or other account.' : 'Change the search terms to find a different customer.' }}</p>
+        </div>
+      } @else {
+        <div class="account-list-items">
+          @for (account of filteredAccounts(); track account.id) {
+            <button type="button" class="account-option" [class.selected]="selected()?.account.id === account.id" (click)="selectAccount(account)">
+              <span class="account-avatar" aria-hidden="true">{{ account.display_name.slice(0, 1).toUpperCase() }}</span>
+              <span class="account-summary">
+                <strong>{{ account.display_name }}</strong>
+                <small>{{ account.customer_code }} · {{ account.account_type }}</small>
+                <span class="account-subline">{{ account.external_reference || account.country_code || 'No external reference' }}</span>
+              </span>
+              <span class="account-state" [class.active]="account.status === 'ACTIVE'" [class.suspended]="account.status === 'SUSPENDED' || account.status === 'CLOSED'">{{ account.status }}</span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="account-detail panel" aria-labelledby="account-detail-heading">
+      @if (loadingDetail()) {
+        <div class="empty-state" role="status">Loading customer details…</div>
+      } @else if (!selected()) {
+        <div class="detail-empty">
+          <span class="detail-empty-mark" aria-hidden="true">◎</span>
+          <h2 id="account-detail-heading">Select a customer account</h2>
+          <p>Account profile, contacts, addresses and lifecycle actions appear here. A scoped user sees only customer accounts included in their permitted resource scopes.</p>
+        </div>
+      } @else {
+        <div class="detail-header">
+          <div class="detail-identity">
+            <span class="account-avatar large" aria-hidden="true">{{ selected()!.account.display_name.slice(0, 1).toUpperCase() }}</span>
+            <div>
+              <span class="eyebrow">{{ selected()!.account.customer_code }} · {{ selected()!.account.account_type }}</span>
+              <h2 id="account-detail-heading">{{ selected()!.account.display_name }}</h2>
+              <p>{{ selected()!.account.legal_name }}</p>
+            </div>
+          </div>
+          <span class="account-state large-state" [class.active]="selected()!.account.status === 'ACTIVE'" [class.suspended]="selected()!.account.status === 'SUSPENDED' || selected()!.account.status === 'CLOSED'">{{ selected()!.account.status }}</span>
+        </div>
+
+        <div class="detail-metrics">
+          <div><span>Credit status</span><strong>{{ selected()!.account.credit_status }}</strong></div>
+          <div><span>Credit limit</span><strong>{{ selected()!.account.credit_limit ?? 'Not set' }} {{ selected()!.account.credit_currency ?? '' }}</strong></div>
+          <div><span>Country / currency</span><strong>{{ selected()!.account.country_code ?? '—' }} / {{ selected()!.account.default_currency ?? '—' }}</strong></div>
+          <div><span>Activated</span><strong>{{ selected()!.account.activated_at ? (selected()!.account.activated_at | date:'mediumDate') : 'Not activated' }}</strong></div>
+        </div>
+
+        <div class="detail-section">
+          <div class="section-heading">
+            <div>
+              <h3>Business profile</h3>
+              <p>Customer identity and commercial reference details</p>
+            </div>
+          </div>
+          <div class="profile-grid">
+            <div><span>External reference</span><strong>{{ selected()!.account.external_reference || '—' }}</strong></div>
+            <div><span>Tax identifier</span><strong>{{ selected()!.account.tax_identifier || '—' }}</strong></div>
+            <div><span>Payment terms</span><strong>{{ selected()!.account.payment_terms_code || 'Not assigned' }}</strong></div>
+            <div><span>Delivery terms</span><strong>{{ selected()!.account.delivery_terms_code || 'Not assigned' }}</strong></div>
+            <div><span>Data classification</span><strong>{{ selected()!.account.data_classification }}</strong></div>
+            <div><span>Created</span><strong>{{ selected()!.account.created_at | date:'mediumDate' }}</strong></div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="section-heading">
+            <div>
+              <h3>Contacts</h3>
+              <p>{{ selected()!.contacts.length }} recorded · at least one active primary contact is required for activation</p>
+            </div>
+            @if (selected()!.account.status === 'DRAFT' || selected()!.account.status === 'ACTIVE') {
+              <button type="button" class="secondary-button" (click)="showContactForm.set(!showContactForm())">{{ showContactForm() ? 'Close' : 'Add contact' }}</button>
+            }
+          </div>
+
+          @if (showContactForm()) {
+            <form class="subform" [formGroup]="contactForm" (ngSubmit)="addContact()">
+              <div class="form-grid compact">
+                <label class="field"><span>Contact code</span><input formControlName="contact_code" maxlength="80" required></label>
+                <label class="field"><span>Contact type</span>
+                  <select formControlName="contact_type">
+                    <option value="GENERAL">General</option><option value="BUYER">Buyer</option>
+                    <option value="ACCOUNTS_PAYABLE">Accounts payable</option><option value="LOGISTICS">Logistics</option>
+                    <option value="QUALITY">Quality</option><option value="MANAGEMENT">Management</option><option value="OTHER">Other</option>
+                  </select>
+                </label>
+                <label class="field"><span>Contact name</span><input formControlName="contact_name" maxlength="180" required></label>
+                <label class="field"><span>Job title</span><input formControlName="job_title" maxlength="120"></label>
+                <label class="field"><span>Email</span><input type="email" formControlName="email" maxlength="254"></label>
+                <label class="field"><span>Phone (E.164)</span><input formControlName="phone_e164" placeholder="+251..." maxlength="16"></label>
+                <label class="field"><span>Preferred language</span><input formControlName="preferred_language" maxlength="12"></label>
+                <label class="check-field"><input type="checkbox" formControlName="is_primary"><span>Primary contact</span></label>
+              </div>
+              <div class="form-footer">
+                <span>Provide an email or phone number. A new primary contact replaces the active primary contact of the same type.</span>
+                <button type="submit" class="primary-button" [disabled]="contactForm.invalid || savingContact()">@if (savingContact()) { Saving… } @else { Save contact }</button>
+              </div>
+            </form>
+          }
+
+          @if (selected()!.contacts.length === 0) {
+            <div class="inline-empty">No contacts recorded.</div>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Contact</th><th>Responsibility</th><th>Contact method</th><th>Status</th></tr></thead>
+                <tbody>
+                  @for (contact of selected()!.contacts; track contact.id) {
+                    <tr>
+                      <td><strong>{{ contact.contact_name }}</strong><small>{{ contact.job_title || contact.contact_code }} @if (contact.is_primary) { · PRIMARY }</small></td>
+                      <td>{{ contact.contact_type }}</td>
+                      <td><strong>{{ contact.email || '—' }}</strong><small>{{ contact.phone_e164 || '' }}</small></td>
+                      <td>{{ contact.status }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <div class="detail-section">
+          <div class="section-heading">
+            <div>
+              <h3>Addresses</h3>
+              <p>{{ selected()!.addresses.length }} recorded · default registered or billing address required for activation</p>
+            </div>
+            @if (selected()!.account.status === 'DRAFT' || selected()!.account.status === 'ACTIVE') {
+              <button type="button" class="secondary-button" (click)="showAddressForm.set(!showAddressForm())">{{ showAddressForm() ? 'Close' : 'Add address' }}</button>
+            }
+          </div>
+
+          @if (showAddressForm()) {
+            <form class="subform" [formGroup]="addressForm" (ngSubmit)="addAddress()">
+              <div class="form-grid compact">
+                <label class="field"><span>Address code</span><input formControlName="address_code" maxlength="80" required></label>
+                <label class="field"><span>Address type</span>
+                  <select formControlName="address_type">
+                    <option value="REGISTERED">Registered</option><option value="BILL_TO">Bill to</option>
+                    <option value="SHIP_TO">Ship to</option><option value="RETURNS">Returns</option><option value="OTHER">Other</option>
+                  </select>
+                </label>
+                <label class="field"><span>Address name</span><input formControlName="address_name" maxlength="180"></label>
+                <label class="field"><span>Address line 1</span><input formControlName="address_line1" maxlength="255" required></label>
+                <label class="field"><span>Address line 2</span><input formControlName="address_line2" maxlength="255"></label>
+                <label class="field"><span>City</span><input formControlName="city" maxlength="120" required></label>
+                <label class="field"><span>Region</span><input formControlName="region" maxlength="120"></label>
+                <label class="field"><span>Postal code</span><input formControlName="postal_code" maxlength="40"></label>
+                <label class="field"><span>Country code</span><input formControlName="country_code" maxlength="2" required></label>
+                <label class="check-field"><input type="checkbox" formControlName="is_default"><span>Default address of this type</span></label>
+              </div>
+              <div class="form-footer">
+                <span>Address type remains distinct from warehouse location or branch licensing evidence.</span>
+                <button type="submit" class="primary-button" [disabled]="addressForm.invalid || savingAddress()">@if (savingAddress()) { Saving… } @else { Save address }</button>
+              </div>
+            </form>
+          }
+
+          @if (selected()!.addresses.length === 0) {
+            <div class="inline-empty">No customer addresses recorded.</div>
+          } @else {
+            <div class="address-grid">
+              @for (address of selected()!.addresses; track address.id) {
+                <article class="address-card">
+                  <div><strong>{{ address.address_name || address.address_code }}</strong><span>{{ address.address_type }} @if (address.is_default) { · DEFAULT }</span></div>
+                  <p>{{ address.address_line1 }}<br>{{ address.address_line2 || '' }}<br>{{ address.city }}{{ address.region ? ', ' + address.region : '' }} {{ address.postal_code || '' }}<br>{{ address.country_code }}</p>
+                  <small>{{ address.status }}</small>
+                </article>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="detail-section lifecycle-section">
+          <div class="section-heading">
+            <div>
+              <h3>Account lifecycle</h3>
+              <p>Changes are server-authorized and written to the tenant audit history.</p>
+            </div>
+          </div>
+
+          @if (selected()!.account.status === 'DRAFT' || selected()!.account.status === 'SUSPENDED') {
+            <form class="transition-form" [formGroup]="activationForm" (ngSubmit)="activateAccount()">
+              <label class="field reason-field"><span>Activation reason</span><textarea formControlName="reason" rows="2" minlength="10" maxlength="2000" required></textarea></label>
+              <button type="submit" class="primary-button" [disabled]="activationForm.invalid || savingTransition()">Activate account</button>
+            </form>
+          }
+
+          @if (selected()!.account.status === 'ACTIVE') {
+            <div class="transition-form">
+              <button type="button" class="secondary-button" (click)="showTransitionForm.set(!showTransitionForm())">
+                {{ showTransitionForm() ? 'Close status form' : 'Suspend or close account' }}
+              </button>
+              @if (showTransitionForm()) {
+                <form [formGroup]="statusForm" (ngSubmit)="changeAccountStatus()">
+                  <div class="form-grid compact">
+                    <label class="field"><span>New status</span><select formControlName="status"><option value="SUSPENDED">Suspend</option><option value="CLOSED">Close permanently</option></select></label>
+                    <label class="field reason-field"><span>Business reason</span><textarea formControlName="reason" rows="2" minlength="10" maxlength="2000" required></textarea></label>
+                  </div>
+                  <div class="form-footer">
+                    <span>Closing is blocked while open customer orders remain. Historical orders and invoices are retained.</span>
+                    <button type="submit" class="danger-button" [disabled]="statusForm.invalid || savingTransition()">@if (savingTransition()) { Saving… } @else { Apply status change }</button>
+                  </div>
+                </form>
+              }
+            </div>
+          }
+
+          @if (selected()!.account.status === 'CLOSED') {
+            <div class="inline-empty">This account is closed. Historical order and audit references remain available for authorized review.</div>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</section>
