@@ -556,7 +556,7 @@ This is an implementation increment, not completion of PROD-WP02-001/-002/-008 o
 
 ### 6 December 2026 — regulatory role persistence correction and verification
 
-A further schema dependency was found while adding tenant HTTP authorization coverage: the authorization capability matrix recognized seven Ethiopia regulatory domain roles, but the `tenant_domain_role_assignments.role_code` CHECK constraint did not permit them. Added `backend/database/migrations/2026_12_06_000047_add_regulatory_compliance_roles_to_tenant_domain_role_assignments.php` to extend the existing constraint for those seven codes while preserving forced RLS, owner-only approval and audited membership revocation. Rollback is guarded so role codes already present in assignment history cannot be silently removed. The API authorization test now represents the actual grant lifecycle (ADMIN requester, OWNER approver, MEMBER role recipient).
+During API authorization review, the original role-assignment table migration was compared with the later WP-02 source-governance migration. The latter (`2026_12_01_000045_create_regulatory_source_governance.php`) already extends the role-code CHECK constraint with all seven regulatory role codes. A redundant follow-up migration draft was removed; there is no new schema migration in this increment. The API regression test now represents the actual grant lifecycle (ADMIN requester, OWNER approver, MEMBER role recipient) and checks the existing constraint.
 
 **Verification evidence at the preceding code head `2df27e2dcc58c64c02952eb343dee8ad26b0890f`:**
 - Migration static integrity: PASS, including the role-code extension migration.
