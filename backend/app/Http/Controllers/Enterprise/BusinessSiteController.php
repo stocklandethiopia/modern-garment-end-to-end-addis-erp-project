@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Enterprise;
 
 use App\Http\Controllers\Controller;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,21 +56,25 @@ class BusinessSiteController extends Controller
         'SAMPLE_ROOM',
     ];
 
-    public function index(TenantContext $tenantContext): JsonResponse
+    public function index(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
-        $sites = DB::table('business_sites')
-            ->where('tenant_id', $tenantContext->tenantId())
-            ->orderBy('name')
-            ->paginate(50);
+        $tenantId = $tenantContext->tenantId();
+        $sites = $scopes->filterSiteReadScope(
+            DB::table('business_sites')->where('tenant_id', $tenantId),
+            $tenantId,
+            (string) $request->user()->getAuthIdentifier(),
+            'business_sites.id',
+        )->orderBy('name')->paginate(50);
 
         return response()->json($sites);
     }
 
-    public function store(Request $request, TenantContext $tenantContext): JsonResponse
+    public function store(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
         $tenantId = $tenantContext->tenantId();
+        $scopes->assertTenantWideMode($tenantId, (string) $request->user()->getAuthIdentifier(), 'business-site master creation');
         $data = $request->validate([
             'legal_entity_id' => [
                 'nullable',
@@ -131,7 +136,7 @@ class BusinessSiteController extends Controller
         return response()->json(['data' => $site], 201);
     }
 
-    public function nodes(string $siteId, TenantContext $tenantContext): JsonResponse
+    public function nodes(Request $request, string $siteId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $site = DB::table('business_sites')
@@ -140,6 +145,7 @@ class BusinessSiteController extends Controller
             ->first();
 
         abort_if($site === null, 404, 'Business site not found.');
+        $scopes->assertSite($tenantId, (string) $request->user()->getAuthIdentifier(), $siteId, 'READ');
 
         $nodes = DB::table('operational_nodes')
             ->where('tenant_id', $tenantId)
@@ -156,7 +162,7 @@ class BusinessSiteController extends Controller
         return response()->json($nodes);
     }
 
-    public function storeNode(Request $request, string $siteId, TenantContext $tenantContext): JsonResponse
+    public function storeNode(Request $request, string $siteId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
@@ -167,6 +173,7 @@ class BusinessSiteController extends Controller
             ->first();
 
         abort_if($site === null, 404, 'Business site not found.');
+        $scopes->assertSite($tenantId, (string) $request->user()->getAuthIdentifier(), $siteId, 'CREATE');
 
         if ($site->legal_entity_id === null) {
             return response()->json([

@@ -64,6 +64,11 @@ class ScopedAccessService
         $this->assertScope($tenantId, $userId, 'CHANNEL', null, trim($channelCode), $permission);
     }
 
+    public function assertCustomer(string $tenantId, string $userId, string $customerAccountId, string $permission): void
+    {
+        $this->assertScope($tenantId, $userId, 'CUSTOMER', $customerAccountId, null, $permission);
+    }
+
     public function isScoped(string $tenantId, string $userId): bool
     {
         return $this->mode($tenantId, $userId) === 'SCOPED';
@@ -93,9 +98,14 @@ class ScopedAccessService
         return $this->filterReadScope($query, $tenantId, $userId, 'SITE', $siteIdColumn, null, $allowNull);
     }
 
-    public function filterEntityReadScope(Builder $query, string $tenantId, string $userId, string $entityIdColumn): Builder
-    {
-        return $this->filterReadScope($query, $tenantId, $userId, 'ENTITY', $entityIdColumn, null);
+    public function filterEntityReadScope(
+        Builder $query,
+        string $tenantId,
+        string $userId,
+        string $entityIdColumn,
+        bool $allowNull = false,
+    ): Builder {
+        return $this->filterReadScope($query, $tenantId, $userId, 'ENTITY', $entityIdColumn, null, $allowNull);
     }
 
     public function filterDepartmentReadScope(Builder $query, string $tenantId, string $userId, string $departmentIdColumn): Builder
@@ -111,6 +121,11 @@ class ScopedAccessService
     public function filterChannelReadScope(Builder $query, string $tenantId, string $userId, string $channelColumn): Builder
     {
         return $this->filterReadScope($query, $tenantId, $userId, 'CHANNEL', null, $channelColumn);
+    }
+
+    public function filterCustomerReadScope(Builder $query, string $tenantId, string $userId, string $customerAccountIdColumn): Builder
+    {
+        return $this->filterReadScope($query, $tenantId, $userId, 'CUSTOMER', $customerAccountIdColumn, null);
     }
 
     public function setMode(string $tenantId, string $actorId, string $targetUserId, string $mode, string $reason): array

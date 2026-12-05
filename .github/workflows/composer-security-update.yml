@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - work/wp01-16-completion-2026-11-26
+      - work/wp03-tenant-application-boundary-2026-12-03
     paths:
       - 'backend/composer.json'
+      - '.github/workflows/composer-security-update.yml'
   workflow_dispatch:
     inputs:
       confirm_branch:
@@ -15,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: composer-security-update-${{ github.ref }}
@@ -22,8 +25,8 @@ concurrency:
 
 jobs:
   update-and-verify:
-    name: Update Symfony security fixes and commit lockfile
-    if: github.ref == 'refs/heads/work/wp01-16-completion-2026-11-26'
+    name: Update and audit patched Laravel framework
+    if: contains(fromJSON('["work/wp01-16-completion-2026-11-26","work/wp03-tenant-application-boundary-2026-12-03"]'), github.ref_name)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,7 +35,7 @@ jobs:
       - name: Checkout candidate source
         uses: actions/checkout@v4
         with:
-          ref: work/wp01-16-completion-2026-11-26
+          ref: ${{ github.ref_name }}
           persist-credentials: true
 
       - name: Verify requested target
@@ -42,10 +45,13 @@ jobs:
           CONFIRM_BRANCH: ${{ inputs.confirm_branch }}
         run: |
           set -euo pipefail
+          case "$GITHUB_REF_NAME" in
+            work/wp01-16-completion-2026-11-26|work/wp03-tenant-application-boundary-2026-12-03) ;;
+            *) echo "Unsupported security-update target: $GITHUB_REF_NAME" >&2; exit 1 ;;
+          esac
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            test "$CONFIRM_BRANCH" = "work/wp01-16-completion-2026-11-26"
+            test "$CONFIRM_BRANCH" = "$GITHUB_REF_NAME"
           fi
-          test "$GITHUB_REF" = "refs/heads/work/wp01-16-completion-2026-11-26"
 
       - name: Set up PHP 8.5 and Composer 2
         uses: shivammathur/setup-php@v2
@@ -55,35 +61,41 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      - name: Update only the vulnerable Symfony component family
+      - name: Update Laravel framework within the patched Laravel 13 line
         run: |
           set -euo pipefail
-          composer update symfony/http-foundation symfony/http-kernel symfony/mailer symfony/routing --with-all-dependencies --no-interaction --prefer-dist --no-progress
+          composer update laravel/framework --with-all-dependencies --no-interaction --prefer-dist --no-progress
 
-      - name: Verify manifest, vulnerabilities and framework boot
+      - name: Verify manifest, dependency advisories and framework boot
         run: |
           set -euo pipefail
           composer validate --strict
           composer audit --no-interaction
           php artisan package:discover --ansi
 
-      - name: Verify fixed component versions
+      - name: Verify patched Laravel and Symfony versions
         run: |
           set -euo pipefail
           php -r '
           require "vendor/autoload.php";
-          $minimum = "8.1.12";
-          $names = ["symfony/http-foundation", "symfony/http-kernel", "symfony/mailer", "symfony/routing"];
-          foreach ($names as $name) {
-              $installed = Composer\InstalledVersions::getPrettyVersion($name);
+          $requirements = [
+              "laravel/framework" => "13.44.1",
+              "symfony/http-foundation" => "8.1.12",
+              "symfony/http-kernel" => "8.1.12",
+              "symfony/mailer" => "8.1.12",
+              "symfony/routing" => "8.1.12",
+          ];
+          foreach ($requirements as $name => $minimum) {
+              $installed = \Composer\InstalledVersions::getPrettyVersion($name);
               if (!is_string($installed) || version_compare(ltrim($installed, "v"), $minimum, "<")) {
-                  fwrite(STDERR, "$name must be at least ".$minimum." but found ".$installed.PHP_EOL);
+                  fwrite(STDERR, "$name must be at least ".$minimum." but found ".($installed ?? "missing").PHP_EOL);
                   exit(1);
               }
               echo "$name ".$installed.PHP_EOL;
           }'
 
       - name: Commit generated lockfile to candidate branch
+        id: lockfile
         shell: bash
         working-directory: .
         run: |
@@ -92,10 +104,22 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add backend/composer.lock
           if git diff --cached --quiet; then
-            echo "The current lockfile already contains the audited fixed packages; no commit is needed."
-            exit 0
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "security(deps): patch Laravel numeric validation advisory"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-          git commit -m "security(deps): lock Symfony 8.1.12 advisory fixes"
-          git fetch origin work/wp01-16-completion-2026-11-26
-          git rebase origin/work/wp01-16-completion-2026-11-26
-          git push origin HEAD:refs/heads/work/wp01-16-completion-2026-11-26
+
+      - name: Dispatch exact-branch verification
+        shell: bash
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run ci.yml --ref "$GITHUB_REF_NAME"
+          gh workflow run migration-static-checks.yml --ref "$GITHUB_REF_NAME"
+          gh workflow run wp01-16-completion-verification.yml --ref "$GITHUB_REF_NAME"

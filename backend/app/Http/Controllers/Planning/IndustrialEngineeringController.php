@@ -110,7 +110,7 @@ class IndustrialEngineeringController extends Controller
 
     public function addPlanLine(Request $request, string $planId): JsonResponse
     {
-        Gate::authorize('planning.create-production-plan');
+        Gate::authorize('planning.schedule-production-line');
         $data = $request->validate([
             'production_order_id' => ['required', 'uuid'],
             'operation_id' => ['required', 'uuid'],

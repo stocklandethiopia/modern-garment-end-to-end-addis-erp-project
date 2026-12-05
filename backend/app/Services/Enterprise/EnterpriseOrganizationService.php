@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Enterprise;
 
+use App\Services\ScopedAccessService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,9 +13,12 @@ use RuntimeException;
 
 class EnterpriseOrganizationService
 {
-    public function units(string $tenantId, array $filters = []): LengthAwarePaginator
+    public function units(string $tenantId, array $filters = [], ?ScopedAccessService $scopes = null, ?string $actorId = null): LengthAwarePaginator
     {
         $query = DB::table('org_units')->where('tenant_id', $tenantId);
+        if ($scopes !== null && $actorId !== null) {
+            $query = $scopes->filterDepartmentReadScope($query, $tenantId, $actorId, 'org_units.id');
+        }
         if (! empty($filters['q'])) {
             $term = '%'.trim((string) $filters['q']).'%';
             $query->where(function ($builder) use ($term): void {
@@ -33,7 +37,7 @@ class EnterpriseOrganizationService
             ->paginate($this->pageSize($filters), ['*'], 'page', (int) ($filters['page'] ?? 1));
     }
 
-    public function positions(string $tenantId, array $filters = []): LengthAwarePaginator
+    public function positions(string $tenantId, array $filters = [], ?ScopedAccessService $scopes = null, ?string $actorId = null): LengthAwarePaginator
     {
         $query = DB::table('job_positions')
             ->join('org_units', function ($join): void {
@@ -41,6 +45,9 @@ class EnterpriseOrganizationService
                     ->on('org_units.tenant_id', '=', 'job_positions.tenant_id');
             })
             ->where('job_positions.tenant_id', $tenantId);
+        if ($scopes !== null && $actorId !== null) {
+            $query = $scopes->filterDepartmentReadScope($query, $tenantId, $actorId, 'org_units.id');
+        }
         if (! empty($filters['q'])) {
             $term = '%'.trim((string) $filters['q']).'%';
             $query->where(function ($builder) use ($term): void {
@@ -213,7 +220,7 @@ class EnterpriseOrganizationService
         }, 3);
     }
 
-    public function reportingRelations(string $tenantId, array $filters = []): LengthAwarePaginator
+    public function reportingRelations(string $tenantId, array $filters = [], ?ScopedAccessService $scopes = null, ?string $actorId = null): LengthAwarePaginator
     {
         $query = DB::table('position_reporting_relations')
             ->join('job_positions as subject', function ($join): void {
@@ -224,7 +231,19 @@ class EnterpriseOrganizationService
                 $join->on('manager.id', '=', 'position_reporting_relations.manager_position_id')
                     ->on('manager.tenant_id', '=', 'position_reporting_relations.tenant_id');
             })
+            ->join('org_units as subject_unit', function ($join): void {
+                $join->on('subject_unit.id', '=', 'subject.org_unit_id')
+                    ->on('subject_unit.tenant_id', '=', 'subject.tenant_id');
+            })
+            ->join('org_units as manager_unit', function ($join): void {
+                $join->on('manager_unit.id', '=', 'manager.org_unit_id')
+                    ->on('manager_unit.tenant_id', '=', 'manager.tenant_id');
+            })
             ->where('position_reporting_relations.tenant_id', $tenantId);
+        if ($scopes !== null && $actorId !== null) {
+            $query = $scopes->filterDepartmentReadScope($query, $tenantId, $actorId, 'subject_unit.id');
+            $query = $scopes->filterDepartmentReadScope($query, $tenantId, $actorId, 'manager_unit.id');
+        }
         if (! empty($filters['q'])) {
             $term = '%'.trim((string) $filters['q']).'%';
             $query->where(function ($builder) use ($term): void {

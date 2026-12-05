@@ -166,6 +166,7 @@
                   <td>{{ member.joined_at ? (member.joined_at | date:'mediumDate') : '—' }}</td>
                   <td class="actions">
                     @if (member.status === 'ACTIVE' && member.membership_role !== 'OWNER' && !isSelf(member)) {
+                      <button type="button" class="text-button" (click)="openAccessScopes(member)" [disabled]="savingAccess()">Manage scopes</button>
                       @if (isOwner()) {
                         @if (member.membership_role === 'MEMBER') {
                           <button type="button" class="text-button" (click)="changeRole(member, 'ADMIN')" [disabled]="saving()">Make admin</button>
@@ -187,5 +188,211 @@
         </div>
       }
     </section>
+
+    @if (scopeMember(); as scopedMember) {
+      <section class="member-panel scope-manager" aria-labelledby="scope-manager-title">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">TENANT RESOURCE AUTHORIZATION</span>
+            <h2 id="scope-manager-title">Resource access · {{ scopedMember.name }}</h2>
+            <p>Control which tenant-owned business resources this member may read, create, approve or manage. Database validation remains authoritative.</p>
+          </div>
+          <button type="button" class="secondary-button" (click)="closeAccessScopes()">Close</button>
+        </div>
+
+        @if (loadingAccessProfile()) {
+          <div class="empty-state" role="status">Loading member resource scopes…</div>
+        }
+        @let profile = accessProfile();
+          <div class="scope-mode-row">
+            <div>
+              <strong>Access mode</strong>
+              <span>{{ profile?.scope_mode === 'SCOPED' ? 'Only explicit resource grants are effective.' : (profile ? 'The member has tenant-wide resource access, subject to domain roles.' : 'The member access profile is not available.') }}</span>
+            </div>
+            <form [formGroup]="scopeModeForm" class="scope-mode-form" (ngSubmit)="saveScopeMode()">
+              <label>
+                <span>Mode</span>
+                <select formControlName="scope_mode">
+                  <option value="SCOPED">Scoped resources only</option>
+                  <option value="TENANT_WIDE">Tenant-wide resources</option>
+                </select>
+              </label>
+              <label class="scope-mode-reason">
+                <span>Reason</span>
+                <input formControlName="reason" minlength="10" maxlength="500" required placeholder="Explain why access mode changes">
+              </label>
+              <button type="submit" class="primary-button" [disabled]="scopeModeForm.invalid || savingAccess()">Save mode</button>
+            </form>
+          </div>
+
+          <div class="scope-grants-heading">
+            <div>
+              <h3>Resource grants</h3>
+              <p>{{ profile?.grants?.length ?? 0 }} grant records · effective permissions depend on validity dates and active status</p>
+            </div>
+            <button type="button" class="secondary-button" (click)="showScopeGrantForm.set(!showScopeGrantForm())">
+              {{ showScopeGrantForm() ? 'Close grant form' : 'Add resource grant' }}
+            </button>
+          </div>
+
+          @if (showScopeGrantForm()) {
+            <form class="scope-grant-form" [formGroup]="scopeGrantForm" (ngSubmit)="grantAccessScope()">
+              <div class="scope-form-grid">
+                <label>
+                  <span>Resource type</span>
+                  <select formControlName="scope_type" (change)="setScopeType($any($event.target).value)">
+                    @for (scopeType of scopeTypes; track scopeType) {
+                      <option [value]="scopeType">{{ scopeType }}</option>
+                    }
+                  </select>
+                </label>
+                @if (usesScopeCode()) {
+                  <label>
+                    <span>{{ scopeGrantForm.controls.scope_type.value }} code</span>
+                    <input formControlName="scope_code" maxlength="160" required placeholder="For example: WHOLESALE or ADDIS">
+                  </label>
+                } @else {
+                  <label>
+                    <span>{{ scopeGrantForm.controls.scope_type.value }} resource ID</span>
+                    <input formControlName="scope_id" maxlength="36" required placeholder="Tenant-owned resource UUID">
+                  </label>
+                }
+                <label>
+                  <span>Permission</span>
+                  <select formControlName="permission_code">
+                    <option value="READ">Read</option>
+                    <option value="CREATE">Create</option>
+                    <option value="APPROVE">Approve</option>
+                    <option value="MANAGE">Manage</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Valid from</span>
+                  <input type="date" formControlName="valid_from">
+                </label>
+                <label>
+                  <span>Valid to (optional)</span>
+                  <input type="date" formControlName="valid_to">
+                </label>
+                <label class="scope-reason-field">
+                  <span>Grant reason</span>
+                  <textarea formControlName="grant_reason" rows="2" minlength="10" maxlength="500" required></textarea>
+                </label>
+              </div>
+              <div class="form-actions">
+                <span class="hint">CUSTOMER, ENTITY, SITE, BRAND, DEPARTMENT and WAREHOUSE IDs are checked against this tenant. MARKET and CHANNEL use validated codes.</span>
+                <button type="submit" class="primary-button" [disabled]="scopeGrantForm.invalid || savingAccess()">Grant access</button>
+              </div>
+            </form>
+          }
+
+          @if ((profile?.grants?.length ?? 0) === 0) {
+            <div class="empty-state">No resource grants recorded for this member.</div>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Resource</th><th>Target</th><th>Permission</th><th>Validity</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  @for (grant of (profile?.grants ?? []); track grant.id) {
+                    <tr>
+                      <td><strong>{{ grant.scope_type }}</strong><small>{{ grant.grant_reason }}</small></td>
+                      <td>{{ scopeTarget(grant) }}</td>
+                      <td><span class="role-pill">{{ grant.permission_code }}</span></td>
+                      <td>{{ grant.valid_from | date:'mediumDate' }}<small>{{ grant.valid_to ? ('to ' + (grant.valid_to | date:'mediumDate')) : 'No end date' }}</small></td>
+                      <td><span class="status-pill" [class.revoked]="grant.status !== 'ACTIVE'">{{ grant.status }}</span></td>
+                      <td class="actions">
+                        @if (grant.status === 'ACTIVE') {
+                          <button type="button" class="danger-button" (click)="revokeAccessScope(grant)" [disabled]="savingAccess()">Revoke</button>
+                        } @else {
+                          <span class="hint">Closed</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <div class="domain-role-section">
+            <div class="scope-grants-heading">
+              <div>
+                <h3>Business domain roles</h3>
+                <p>Domain role grants and resource scopes are separate controls. Role requests require an independent owner approval.</p>
+              </div>
+              @if (scopedMember.membership_role === 'MEMBER') {
+                <button type="button" class="secondary-button" (click)="showDomainRoleForm.set(!showDomainRoleForm())">
+                  {{ showDomainRoleForm() ? 'Close role form' : 'Request domain role' }}
+                </button>
+              }
+            </div>
+
+            @if (showDomainRoleForm() && scopedMember.membership_role === 'MEMBER') {
+              <form class="scope-grant-form" [formGroup]="domainRoleForm" (ngSubmit)="requestDomainRole()">
+                <div class="scope-form-grid">
+                  <label>
+                    <span>Business role</span>
+                    <select formControlName="role_code">
+                      @for (roleCode of domainRoleOptions; track roleCode) {
+                        <option [value]="roleCode">{{ roleCode }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label>
+                    <span>Valid from</span>
+                    <input type="date" formControlName="valid_from">
+                  </label>
+                  <label>
+                    <span>Valid to (optional)</span>
+                    <input type="date" formControlName="valid_to">
+                  </label>
+                  <label class="scope-reason-field">
+                    <span>Request reason</span>
+                    <textarea formControlName="grant_reason" rows="2" minlength="10" maxlength="2000" required></textarea>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <span class="hint">New requests are PENDING. The owner who requested or receives a role cannot approve their own request.</span>
+                  <button type="submit" class="primary-button" [disabled]="domainRoleForm.invalid || savingDomainRole()">Submit role request</button>
+                </div>
+              </form>
+            }
+
+            @if (loadingDomainRoles()) {
+              <div class="empty-state" role="status">Loading business domain assignments…</div>
+            } @else if (domainRoleAssignments().length === 0) {
+              <div class="empty-state">No business domain roles assigned to this member.</div>
+            } @else {
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Business role</th><th>Validity</th><th>State</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    @for (assignment of domainRoleAssignments(); track assignment.id) {
+                      <tr>
+                        <td><strong>{{ assignment.role_code }}</strong><small>{{ assignment.grant_reason }}</small></td>
+                        <td>{{ assignment.valid_from | date:'mediumDate' }}<small>{{ assignment.valid_to ? ('to ' + (assignment.valid_to | date:'mediumDate')) : 'No end date' }}</small></td>
+                        <td><span class="status-pill" [class.revoked]="assignment.status !== 'ACTIVE'">{{ assignment.status }}</span></td>
+                        <td class="actions">
+                          @if (assignment.status === 'PENDING' && isOwner()
+                            && assignment.granted_by !== session.user()?.id
+                            && assignment.user_id !== session.user()?.id) {
+                            <button type="button" class="text-button" (click)="approveDomainRole(assignment)" [disabled]="savingDomainRole()">Approve</button>
+                          }
+                          @if (assignment.status === 'PENDING' || assignment.status === 'ACTIVE') {
+                            <button type="button" class="danger-button" (click)="revokeDomainRole(assignment)" [disabled]="savingDomainRole()">Revoke</button>
+                          }
+                          @if (assignment.status === 'REVOKED') { <span class="hint">Closed</span> }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+      </section>
+    }
   }
 </section>

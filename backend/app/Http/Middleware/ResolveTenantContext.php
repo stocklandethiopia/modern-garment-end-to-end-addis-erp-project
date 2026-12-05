@@ -34,10 +34,12 @@ class ResolveTenantContext
             $connection->select("select set_config('app.current_tenant_id', ?, true)", [$tenantId]);
 
             $membership = $connection->table('tenant_memberships')
-                ->where('tenant_id', $tenantId)
-                ->where('user_id', $user->getAuthIdentifier())
-                ->where('status', 'ACTIVE')
-                ->first();
+                ->join('users', 'users.id', '=', 'tenant_memberships.user_id')
+                ->where('tenant_memberships.tenant_id', $tenantId)
+                ->where('tenant_memberships.user_id', $user->getAuthIdentifier())
+                ->where('tenant_memberships.status', 'ACTIVE')
+                ->where('users.status', 'ACTIVE')
+                ->first(['tenant_memberships.membership_role']);
 
             $tenantIsActive = $connection->table('tenants')
                 ->where('id', $tenantId)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Enterprise;
 
 use App\Http\Controllers\Controller;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class InventoryLocationController extends Controller
         'RETURNS',
     ];
 
-    public function index(string $nodeId, TenantContext $tenantContext): JsonResponse
+    public function index(Request $request, string $nodeId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $node = DB::table('operational_nodes')
@@ -40,20 +41,24 @@ class InventoryLocationController extends Controller
 
         abort_unless($stockHoldingEnabled, 422, 'This operational node is not configured to hold stock.');
 
-        $locations = DB::table('inventory_locations')
-            ->where('tenant_id', $tenantId)
-            ->where('operational_node_id', $nodeId)
-            ->orderBy('code')
-            ->paginate(100);
+        $locations = $scopes->filterWarehouseReadScope(
+            DB::table('inventory_locations')
+                ->where('tenant_id', $tenantId)
+                ->where('operational_node_id', $nodeId),
+            $tenantId,
+            (string) $request->user()->getAuthIdentifier(),
+            'inventory_locations.id',
+        )->orderBy('code')->paginate(100);
 
         return response()->json($locations);
     }
 
-    public function store(Request $request, string $nodeId, TenantContext $tenantContext): JsonResponse
+    public function store(Request $request, string $nodeId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
         $tenantId = $tenantContext->tenantId();
+        $scopes->assertTenantWideMode($tenantId, (string) $request->user()->getAuthIdentifier(), 'inventory-location master creation');
         $node = DB::table('operational_nodes')
             ->where('tenant_id', $tenantId)
             ->where('id', $nodeId)

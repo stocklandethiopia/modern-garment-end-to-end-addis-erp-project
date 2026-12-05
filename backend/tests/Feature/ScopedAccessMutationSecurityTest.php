@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Authorization\DomainCapabilityAuthorizer;
 use App\Services\ScopedAccessService;
 use App\Services\TenantProvisioningService;
 use Illuminate\Database\QueryException;
@@ -455,5 +456,203 @@ class ScopedAccessMutationSecurityTest extends TestCase
             'scope_type' => 'CHANNEL', 'scope_code' => 'UNSUPPORTED',
             'permission_code' => 'READ', 'grant_reason' => 'Attempt unsupported channel scope.',
         ])->assertUnprocessable();
+    }
+
+    public function test_scoped_members_can_pass_only_resource_guarded_ie_and_workforce_role_gates(): void
+    {
+        $this->actAs($this->ownerId);
+        $this->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
+            'scope_mode' => 'SCOPED',
+            'reason' => 'Use only explicitly granted IE and workforce resources.',
+        ])->assertOk();
+
+        $admin = DB::connection('pgsql_test_admin');
+        $now = now();
+        foreach (['IE_MANAGER', 'PRODUCTION_PLANNER', 'PRODUCTION_SUPERVISOR', 'PRODUCTION_MANAGER'] as $roleCode) {
+            $admin->table('tenant_domain_role_assignments')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $this->tenantId,
+                'user_id' => $this->memberId,
+                'role_code' => $roleCode,
+                'scope_type' => 'TENANT',
+                'scope_id' => null,
+                'status' => 'ACTIVE',
+                'valid_from' => now()->toDateString(),
+                'valid_to' => null,
+                'grant_reason' => 'Approved role for resource-scoped IE and workforce execution.',
+                'granted_by' => $this->ownerId,
+                'approved_by' => $this->adminId,
+                'approved_at' => $now,
+                'revoked_by' => null,
+                'revoked_at' => null,
+                'revocation_reason' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $member = User::query()->findOrFail($this->memberId);
+        $runtime = DB::connection('pgsql');
+        $runtime->beginTransaction();
+
+        try {
+            $runtime->select("SELECT set_config('app.current_tenant_id', ?, true)", [$this->tenantId]);
+            $runtime->select("SELECT set_config('app.current_user_id', ?, true)", [$this->memberId]);
+
+            $authorizer = app(DomainCapabilityAuthorizer::class);
+            self::assertTrue($authorizer->allows($member, 'planning.manage-capacity'));
+            self::assertTrue($authorizer->allows($member, 'planning.manage-ie-standard'));
+            self::assertTrue($authorizer->allows($member, 'planning.approve-ie-standard'));
+            self::assertTrue($authorizer->allows($member, 'planning.schedule-production-line'));
+            self::assertTrue($authorizer->allows($member, 'planning.approve-production-plan'));
+            self::assertTrue($authorizer->allows($member, 'workforce.assign-operations'));
+            self::assertTrue($authorizer->allows($member, 'workforce.confirm-assignments'));
+
+            self::assertFalse($authorizer->allows($member, 'planning.create-production-plan'));
+            self::assertFalse($authorizer->allows($member, 'workforce.assess-skills'));
+            self::assertFalse($authorizer->allows($member, 'sourcing.manage'));
+        } finally {
+            if ($runtime->transactionLevel() > 0) {
+                $runtime->rollBack();
+            }
+        }
+    }
+
+    public function test_scoped_wholesale_member_can_create_orders_only_for_the_granted_customer_entity_and_channel(): void
+    {
+        $now = now();
+        $entityId = (string) Str::uuid();
+        $customerId = (string) Str::uuid();
+        $admin = DB::connection('pgsql_test_admin');
+
+        $admin->transaction(function () use ($admin, $now, $entityId, $customerId): void {
+            $admin->table('legal_entities')->insert([
+                'id' => $entityId,
+                'tenant_id' => $this->tenantId,
+                'registration_number' => 'SCOPE-ORDER-'.Str::upper(Str::random(8)),
+                'legal_name' => 'Scoped Order Manufacturing PLC',
+                'legal_form' => 'PLC',
+                'country_code' => 'ET',
+                'base_currency' => 'ETB',
+                'status' => 'ACTIVE',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $admin->table('customer_accounts')->insert([
+                'id' => $customerId,
+                'tenant_id' => $this->tenantId,
+                'customer_code' => 'SCOPE-CUSTOMER-'.Str::upper(Str::random(8)),
+                'account_type' => 'BUSINESS',
+                'legal_name' => 'Scoped Wholesale Customer PLC',
+                'display_name' => 'Scoped Wholesale Customer',
+                'country_code' => 'ET',
+                'default_currency' => 'ETB',
+                'status' => 'ACTIVE',
+                'credit_status' => 'NOT_REVIEWED',
+                'data_classification' => 'CONFIDENTIAL',
+                'created_by' => $this->ownerId,
+                'activated_by' => $this->ownerId,
+                'activated_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $admin->table('tenant_domain_role_assignments')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $this->tenantId,
+                'user_id' => $this->memberId,
+                'role_code' => 'WHOLESALE_MANAGER',
+                'scope_type' => 'TENANT',
+                'scope_id' => null,
+                'status' => 'ACTIVE',
+                'valid_from' => now()->toDateString(),
+                'valid_to' => null,
+                'grant_reason' => 'Approved wholesale order role with explicit customer and entity scopes.',
+                'granted_by' => $this->ownerId,
+                'approved_by' => $this->adminId,
+                'approved_at' => $now,
+                'revoked_by' => null,
+                'revoked_at' => null,
+                'revocation_reason' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        });
+
+        $this->actAs($this->ownerId);
+        $this->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
+            'scope_mode' => 'SCOPED',
+            'reason' => 'Restrict wholesale orders to one approved customer and legal entity.',
+        ])->assertOk();
+
+        foreach ([
+            ['scope_type' => 'ENTITY', 'scope_id' => $entityId, 'permission_code' => 'CREATE', 'grant_reason' => 'Order creation for this tenant legal entity.'],
+            ['scope_type' => 'CUSTOMER', 'scope_id' => $customerId, 'permission_code' => 'CREATE', 'grant_reason' => 'Order creation for this approved wholesale customer.'],
+            ['scope_type' => 'CHANNEL', 'scope_code' => 'WHOLESALE', 'permission_code' => 'CREATE', 'grant_reason' => 'Order creation is limited to wholesale channel.'],
+        ] as $grant) {
+            $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', $grant)
+                ->assertCreated();
+        }
+
+        $otherCustomerId = (string) Str::uuid();
+        $otherTenant = app(TenantProvisioningService::class)->provision(
+            tenantCode: 'FOREIGN-CUSTOMER-'.Str::upper(Str::random(6)),
+            tenantName: 'Foreign customer tenant',
+            ownerEmail: 'foreign-customer-owner-'.Str::lower(Str::random(8)).'@example.test',
+            ownerName: 'Foreign Customer Tenant Owner',
+            ownerPassword: 'foreign-customer-owner-password-2026',
+        );
+        $otherTenantId = $otherTenant['tenant_id'];
+        $admin->table('customer_accounts')->insert([
+            'id' => $otherCustomerId,
+            'tenant_id' => $otherTenantId,
+            'customer_code' => 'FOREIGN-CUSTOMER-ACCOUNT',
+            'account_type' => 'BUSINESS',
+            'legal_name' => 'Foreign Customer PLC',
+            'display_name' => 'Foreign Customer',
+            'country_code' => 'ET',
+            'status' => 'ACTIVE',
+            'credit_status' => 'NOT_REVIEWED',
+            'data_classification' => 'CONFIDENTIAL',
+            'created_by' => $this->ownerId,
+            'activated_by' => $this->ownerId,
+            'activated_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
+            'scope_type' => 'CUSTOMER',
+            'scope_id' => $otherCustomerId,
+            'permission_code' => 'CREATE',
+            'grant_reason' => 'Attempt to grant access to another tenant customer.',
+        ])->assertUnprocessable();
+
+        $this->actAs($this->memberId);
+        $response = $this->postJson('/api/v1/distribution/customer-orders', [
+            'legal_entity_id' => $entityId,
+            'customer_account_id' => $customerId,
+            'order_number' => 'SCOPE-SO-'.Str::upper(Str::random(8)),
+            'channel_code' => 'WHOLESALE',
+            'currency' => 'ETB',
+            'lines' => [[
+                'sku_code' => 'SCOPED-TSHIRT-001',
+                'description' => 'Tenant and customer-scoped wholesale order line',
+                'ordered_quantity' => '10.0000',
+                'unit_price' => '250.000000',
+            ]],
+        ])->assertCreated();
+
+        $orderId = $response->json('data.id');
+        $stored = $admin->table('customer_orders')
+            ->where('tenant_id', $this->tenantId)
+            ->where('id', $orderId)
+            ->first();
+
+        self::assertNotNull($stored);
+        self::assertSame($customerId, $stored->customer_account_id);
+        self::assertSame($entityId, $stored->legal_entity_id);
+        self::assertSame('WHOLESALE', $stored->channel_code);
+        self::assertSame('Scoped Wholesale Customer', $stored->customer_name_snapshot);
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Integration\DocumentIntegrationService;
 use App\Services\Merchandising\EvidenceSufficiencyService;
 use App\Services\Merchandising\InitiativeConditionService;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,14 +29,15 @@ class InitiativeController extends Controller
         'QUALITY_IMPROVEMENT',
     ];
 
-    public function index(TenantContext $tenantContext): JsonResponse
+    public function index(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
 
-        $items = DB::table('initiatives')
-            ->where('tenant_id', $tenantId)
-            ->orderByDesc('created_at')
-            ->paginate(25);
+        $query = DB::table('initiatives')->where('tenant_id', $tenantId);
+        $query = $scopes->filterEntityReadScope($query, $tenantId, $actorId, 'initiatives.sponsor_entity_id', true);
+        $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'initiatives.target_market');
+        $items = $query->orderByDesc('created_at')->paginate(25);
 
         $items->setCollection($items->getCollection()->map(function (object $initiative) use ($tenantId): object {
             $snapshot = DB::table('initiative_versions')
@@ -54,7 +56,7 @@ class InitiativeController extends Controller
         return response()->json($items);
     }
 
-    public function show(string $initiativeId, TenantContext $tenantContext, InitiativeConditionService $conditions): JsonResponse
+    public function show(string $initiativeId, Request $request, TenantContext $tenantContext, InitiativeConditionService $conditions, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $initiative = DB::table('initiatives')
@@ -63,6 +65,7 @@ class InitiativeController extends Controller
             ->first();
 
         abort_if($initiative === null, 404);
+        $this->assertInitiativeScope($initiative, $tenantId, (string) $request->user()->getAuthIdentifier(), $scopes, 'READ');
 
         $versions = DB::table('initiative_versions')
             ->where('tenant_id', $tenantId)
@@ -109,7 +112,7 @@ class InitiativeController extends Controller
         ]);
     }
 
-    public function store(Request $request, TenantContext $tenantContext): JsonResponse
+    public function store(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $data = $request->validate([
@@ -134,9 +137,16 @@ class InitiativeController extends Controller
             ],
         ]);
 
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        if (($data['sponsor_entity_id'] ?? null) !== null) {
+            $scopes->assertEntity($tenantId, $actorId, $data['sponsor_entity_id'], 'CREATE');
+        } else {
+            $scopes->assertTenantWideMode($tenantId, $actorId, 'initiative creation without a sponsor legal entity');
+        }
+        $scopes->assertMarket($tenantId, $actorId, $data['target_market'], 'CREATE');
+
         $initiativeId = (string) Str::uuid();
         $versionId = (string) Str::uuid();
-        $actorId = (string) $request->user()->getAuthIdentifier();
         $now = now();
 
         DB::transaction(function () use ($data, $tenantId, $initiativeId, $versionId, $actorId, $now): void {
@@ -179,13 +189,13 @@ class InitiativeController extends Controller
         ], 201);
     }
 
-    public function submit(string $initiativeId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function submit(string $initiativeId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
         $canAdministerTenant = $tenantContext->canAdministerTenant();
 
-        $initiative = DB::transaction(function () use ($initiativeId, $tenantId, $actorId, $canAdministerTenant): object {
+        $initiative = DB::transaction(function () use ($initiativeId, $tenantId, $actorId, $canAdministerTenant, $scopes): object {
             $initiative = DB::table('initiatives')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $initiativeId)
@@ -193,6 +203,7 @@ class InitiativeController extends Controller
                 ->first();
 
             abort_if($initiative === null, 404);
+            $this->assertInitiativeScope($initiative, $tenantId, $actorId, $scopes, 'CREATE');
             abort_unless(
                 $initiative->owner_user_id === $actorId || $canAdministerTenant,
                 403,
@@ -213,12 +224,12 @@ class InitiativeController extends Controller
         return response()->json(['data' => $initiative]);
     }
 
-    public function advanceToAssessment(string $initiativeId, Request $request, TenantContext $tenantContext, EvidenceSufficiencyService $evidenceSufficiency): JsonResponse
+    public function advanceToAssessment(string $initiativeId, Request $request, TenantContext $tenantContext, EvidenceSufficiencyService $evidenceSufficiency, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
 
-        $result = DB::transaction(function () use ($initiativeId, $tenantId, $actorId, $evidenceSufficiency): array {
+        $result = DB::transaction(function () use ($initiativeId, $tenantId, $actorId, $evidenceSufficiency, $scopes): array {
             $initiative = DB::table('initiatives')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $initiativeId)
@@ -226,6 +237,7 @@ class InitiativeController extends Controller
                 ->first();
 
             abort_if($initiative === null, 404);
+            $this->assertInitiativeScope($initiative, $tenantId, $actorId, $scopes, 'CREATE');
             abort_unless($initiative->status === 'RESEARCH', 422, 'Only an initiative approved for research can enter assessment.');
 
             $coverage = $evidenceSufficiency->evaluate($tenantId, $initiative, 'ASSESSMENT');
@@ -271,6 +283,7 @@ class InitiativeController extends Controller
         EvidenceSufficiencyService $evidenceSufficiency,
         InitiativeConditionService $conditionService,
         DocumentIntegrationService $documents,
+        ScopedAccessService $scopes,
     ): JsonResponse {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant owner or admin approval is required.');
 
@@ -312,6 +325,7 @@ class InitiativeController extends Controller
             $conditionService,
             $documents,
             $decisionId,
+            $scopes,
         ): array {
             $initiative = DB::table('initiatives')
                 ->where('tenant_id', $tenantId)
@@ -320,6 +334,7 @@ class InitiativeController extends Controller
                 ->first();
 
             abort_if($initiative === null, 404);
+            $this->assertInitiativeScope($initiative, $tenantId, $actorId, $scopes, 'APPROVE');
             abort_unless(
                 $actorId !== $initiative->owner_user_id,
                 403,
@@ -402,6 +417,22 @@ class InitiativeController extends Controller
         }
 
         return response()->json($response);
+    }
+
+    private function assertInitiativeScope(
+        object $initiative,
+        string $tenantId,
+        string $actorId,
+        ScopedAccessService $scopes,
+        string $permission,
+    ): void {
+        if ($initiative->sponsor_entity_id !== null) {
+            $scopes->assertEntity($tenantId, $actorId, (string) $initiative->sponsor_entity_id, $permission);
+        } else {
+            $scopes->assertTenantWideMode($tenantId, $actorId, 'initiative without sponsor legal entity');
+        }
+
+        $scopes->assertMarket($tenantId, $actorId, (string) $initiative->target_market, $permission);
     }
 
     private function writeAudit(

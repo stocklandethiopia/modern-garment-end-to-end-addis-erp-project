@@ -35,7 +35,10 @@ class DomainRlsSecurityTest extends TestCase
             'integration_outbox_events', 'agent_run_audits', 'agent_action_proposals',
             'agent_approval_decisions', 'agent_action_events', 'device_scan_events',
             'receipt_line_material_lots', 'finished_goods_lots', 'finished_goods_transactions',
-            'finished_goods_reservations', 'finance_journal_postings', 'finance_journal_reversals', 'customer_credit_decisions', 'tenant_domain_role_assignments', 'platform_operator_grants', 'platform_tenant_entitlements', 'platform_audit_events',
+            'finished_goods_reservations', 'customer_accounts', 'customer_account_contacts',
+            'customer_account_addresses', 'finance_journal_postings', 'finance_journal_reversals',
+            'customer_credit_decisions', 'tenant_domain_role_assignments', 'platform_operator_grants',
+            'platform_tenant_entitlements', 'platform_audit_events',
         ];
 
         foreach ($tables as $table) {
@@ -127,6 +130,200 @@ SQL);
             self::assertTrue((bool) $table->relrowsecurity, $table->relname.' must enable RLS.');
             self::assertTrue((bool) $table->relforcerowsecurity, $table->relname.' must force RLS.');
         }
+    }
+
+    public function test_every_tenant_owned_table_has_a_policy_bound_to_the_active_tenant_context(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL policy verification requires PostgreSQL.');
+        }
+
+        $tables = DB::connection('pgsql_test_admin')->select(<<<'SQL'
+WITH tenant_relations AS (
+    SELECT c.oid, c.relname
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public'
+       AND c.relkind IN ('r', 'p')
+       AND c.relname <> 'platform_audit_events'
+       AND EXISTS (
+           SELECT 1
+             FROM pg_attribute a
+            WHERE a.attrelid = c.oid
+              AND a.attname = 'tenant_id'
+              AND a.attnum > 0
+              AND NOT a.attisdropped
+       )
+),
+tenant_policies AS (
+    SELECT schemaname, tablename,
+           bool_or(
+               (COALESCE(qual, '') || ' ' || COALESCE(with_check, ''))
+               ILIKE '%app.current_tenant_id%'
+           ) AS has_tenant_context_predicate
+      FROM pg_policies
+     WHERE schemaname = 'public'
+     GROUP BY schemaname, tablename
+)
+SELECT relations.relname, COALESCE(policies.has_tenant_context_predicate, false) AS protected
+  FROM tenant_relations relations
+  LEFT JOIN tenant_policies policies
+    ON policies.schemaname = 'public'
+   AND policies.tablename = relations.relname
+ ORDER BY relations.relname
+SQL);
+
+        self::assertNotEmpty($tables, 'The database must expose tenant-owned relations.');
+
+        $missing = array_values(array_map(
+            static fn (object $table): string => $table->relname,
+            array_filter($tables, static fn (object $table): bool => ! (bool) $table->protected),
+        ));
+
+        self::assertSame(
+            [],
+            $missing,
+            'Every tenant-owned table must have a row policy that explicitly binds rows to app.current_tenant_id.',
+        );
+    }
+
+    public function test_foreign_keys_between_tenant_owned_tables_include_tenant_id_on_both_sides(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL constraint verification requires PostgreSQL.');
+        }
+
+        $violations = DB::connection('pgsql_test_admin')->select(<<<'SQL'
+WITH tenant_relations AS (
+    SELECT c.oid, c.relname
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public'
+       AND c.relkind IN ('r', 'p')
+       AND EXISTS (
+           SELECT 1
+             FROM pg_attribute a
+            WHERE a.attrelid = c.oid
+              AND a.attname = 'tenant_id'
+              AND a.attnum > 0
+              AND NOT a.attisdropped
+       )
+)
+SELECT child.relname AS child_table,
+       parent.relname AS parent_table,
+       constraint_row.conname,
+       pg_get_constraintdef(constraint_row.oid) AS definition
+  FROM pg_constraint constraint_row
+  JOIN tenant_relations child ON child.oid = constraint_row.conrelid
+  JOIN tenant_relations parent ON parent.oid = constraint_row.confrelid
+ WHERE constraint_row.contype = 'f'
+   AND NOT EXISTS (
+       SELECT 1
+         FROM unnest(constraint_row.conkey) WITH ORDINALITY AS child_key(attnum, ordinal)
+         JOIN pg_attribute child_attribute
+           ON child_attribute.attrelid = child.oid
+          AND child_attribute.attnum = child_key.attnum
+         JOIN unnest(constraint_row.confkey) WITH ORDINALITY AS parent_key(attnum, ordinal)
+           ON parent_key.ordinal = child_key.ordinal
+         JOIN pg_attribute parent_attribute
+           ON parent_attribute.attrelid = parent.oid
+          AND parent_attribute.attnum = parent_key.attnum
+        WHERE child_attribute.attname = 'tenant_id'
+          AND parent_attribute.attname = 'tenant_id'
+   )
+ ORDER BY child.relname, constraint_row.conname
+SQL);
+
+        $details = array_map(
+            static fn (object $row): string => $row->child_table.'.'.$row->conname
+                .' → '.$row->parent_table.' ('.$row->definition.')',
+            $violations,
+        );
+
+        self::assertSame(
+            [],
+            $details,
+            'A foreign key between tenant-owned tables must bind the child and parent through tenant_id; otherwise a tenant-local row could reference another tenant\'s parent.',
+        );
+    }
+
+    public function test_platform_audit_events_are_forced_rls_and_inaccessible_to_customer_runtime(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL platform privilege verification requires PostgreSQL.');
+        }
+
+        $roles = DB::connection('pgsql_test_admin')->select("SELECT 1 FROM pg_roles WHERE rolname = 'app_runtime'");
+        if ($roles === []) {
+            $this->markTestSkipped('The app_runtime role is provisioned by the PostgreSQL CI environment.');
+        }
+
+        $table = DB::connection('pgsql_test_admin')->selectOne(<<<'SQL'
+SELECT c.relrowsecurity AS enabled,
+       c.relforcerowsecurity AS forced,
+       has_table_privilege('app_runtime', 'public.platform_audit_events', 'SELECT') AS runtime_select,
+       has_table_privilege('app_runtime', 'public.platform_audit_events', 'INSERT') AS runtime_insert,
+       has_table_privilege('app_runtime', 'public.platform_audit_events', 'UPDATE') AS runtime_update,
+       has_table_privilege('app_runtime', 'public.platform_audit_events', 'DELETE') AS runtime_delete
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = 'public'
+   AND c.relname = 'platform_audit_events'
+SQL);
+
+        self::assertNotNull($table, 'The platform audit table must exist.');
+        self::assertTrue((bool) $table->enabled, 'Platform audit storage must enable RLS.');
+        self::assertTrue((bool) $table->forced, 'Platform audit storage must force RLS.');
+        self::assertFalse((bool) $table->runtime_select, 'Customer runtime must not read platform audit records.');
+        self::assertFalse((bool) $table->runtime_insert, 'Customer runtime must not write platform audit records.');
+        self::assertFalse((bool) $table->runtime_update, 'Customer runtime must not update platform audit records.');
+        self::assertFalse((bool) $table->runtime_delete, 'Customer runtime must not delete platform audit records.');
+    }
+
+    public function test_runtime_cannot_read_any_tenant_owned_table_without_a_tenant_context(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL RLS verification requires PostgreSQL.');
+        }
+
+        $roles = DB::connection('pgsql_test_admin')->select("SELECT 1 FROM pg_roles WHERE rolname = 'app_runtime'");
+        if ($roles === []) {
+            $this->markTestSkipped('The app_runtime role is provisioned by the PostgreSQL CI environment.');
+        }
+
+        $tables = DB::connection('pgsql_test_admin')->select(<<<'SQL'
+SELECT c.relname
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = 'public'
+   AND c.relkind IN ('r', 'p')
+   AND c.relname <> 'platform_audit_events'
+   AND EXISTS (
+       SELECT 1
+         FROM pg_attribute a
+        WHERE a.attrelid = c.oid
+          AND a.attname = 'tenant_id'
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+   )
+ ORDER BY c.relname
+SQL);
+
+        $runtime = DB::connection('pgsql');
+        $runtime->transaction(function () use ($runtime, $tables): void {
+            $runtime->statement('SET LOCAL ROLE app_runtime');
+            $runtime->selectOne("SELECT set_config('app.current_tenant_id', '', true)");
+            $runtime->selectOne("SELECT set_config('app.current_user_id', '', true)");
+
+            foreach ($tables as $table) {
+                $visibleRows = $runtime->table($table->relname)->count();
+                self::assertSame(
+                    0,
+                    $visibleRows,
+                    "app_runtime must see no rows in tenant-owned table {$table->relname} without an explicit tenant context.",
+                );
+            }
+        });
     }
 
     public function test_agent_and_device_runtime_updates_are_limited_to_transition_columns(): void

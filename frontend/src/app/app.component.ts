@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthSessionService } from './core/auth/auth-session.service';
 import { LoginComponent } from './features/auth/login.component';
@@ -14,6 +14,7 @@ import { TenantPickerComponent } from './features/auth/tenant-picker.component';
 })
 export class AppComponent {
   readonly session = inject(AuthSessionService);
+  private readonly router = inject(Router);
 
   readonly navigation = [
     { label: 'Overview', path: '/', icon: '◫' },
@@ -21,6 +22,7 @@ export class AppComponent {
     { label: 'Members & access', path: '/enterprise/members', icon: '◎' },
     { label: 'Business sites & nodes', path: '/enterprise/sites', icon: '⌖' },
     { label: 'Organization structure', path: '/enterprise/organization-structure', icon: '⌘' },
+    { label: 'Customer accounts', path: '/distribution/customer-accounts', icon: '◉' },
     { label: 'Initiatives & opportunities', path: '/product/initiatives', icon: '⌁' },
     { label: 'Market insight register', path: '/product/market-insights', icon: '◉' },
     { label: 'Merchandising dashboard', path: '/product/merchandising-dashboard', icon: '▤' },
@@ -54,7 +56,12 @@ export class AppComponent {
   ];
 
   changeTenant(tenantId: string): void {
-    this.session.selectTenant(tenantId);
+    if (this.session.selectTenant(tenantId)) void this.router.navigateByUrl('/');
+  }
+
+  enterPlatform(): void {
+    this.session.clearActiveTenant();
+    void this.router.navigateByUrl('/platform/tenants');
   }
 
   signOut(): void {

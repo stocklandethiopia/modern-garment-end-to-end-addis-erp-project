@@ -122,7 +122,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist/database"
           DB_CONNECTION=pgsql_migrator MIGRATION_DB_USERNAME=erp_migrator MIGRATION_DB_PASSWORD=local-migrator-password php artisan erp:database-catalog --schema=public --format=json --output="$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json"
           php -r '$catalog = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR); if (($catalog["summary"]["table_count"] ?? 0) < 1) { fwrite(STDERR, "Schema catalog is empty.".PHP_EOL); exit(1); } echo "Schema catalog: ".$catalog["summary"]["table_count"]." tables, ".$catalog["summary"]["column_count"]." columns, ".$catalog["summary"]["foreign_key_relationship_count"]." foreign-key relationships.".PHP_EOL;' "$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json"
-          php ../scripts/verify-postgresql-table-inventory.php "$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json" ../docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv
+          php ../scripts/verify-postgresql-table-inventory.php "$GITHUB_WORKSPACE/dist/database/postgresql-schema-catalog.json" ../docs/database/wp01-wp16-database-table-inventory-2026-12-06.csv
 
       - name: Run backend feature and RLS integration tests
         run: vendor/bin/phpunit --display-all-issues --columns=200

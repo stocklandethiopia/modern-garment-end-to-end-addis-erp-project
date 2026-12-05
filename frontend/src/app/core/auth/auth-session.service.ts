@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, exhaustMap, filter, finalize, interval, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Observable, Subject, catchError, exhaustMap, filter, finalize, interval, map, of, switchMap, tap, throwError } from 'rxjs';
 
 export interface AuthenticatedUser {
   id: string;
@@ -45,6 +45,9 @@ export class AuthSessionService {
       exhaustMap(() => this.refreshPlatformContext()),
     ).subscribe();
   }
+
+  private readonly tenantContextChangedSubject = new Subject<void>();
+  readonly tenantContextChanged$ = this.tenantContextChangedSubject.asObservable();
 
   private readonly tokenState = signal<string | null>(null);
   readonly accessToken = this.tokenState.asReadonly();
@@ -114,10 +117,20 @@ export class AuthSessionService {
     );
   }
 
-  selectTenant(tenantId: string): void {
+  selectTenant(tenantId: string): boolean {
     const membership = this.membershipsState().find((item) => item.id === tenantId);
-    if (membership) {
+    if (!membership) return false;
+    if (this.activeTenantState()?.id !== tenantId) {
+      this.tenantContextChangedSubject.next();
       this.activeTenantState.set(membership);
+    }
+    return true;
+  }
+
+  clearActiveTenant(): void {
+    if (this.activeTenantState() !== null) {
+      this.tenantContextChangedSubject.next();
+      this.activeTenantState.set(null);
     }
   }
 
@@ -134,6 +147,7 @@ export class AuthSessionService {
   }
 
   clearSession(): void {
+    this.tenantContextChangedSubject.next();
     this.tokenState.set(null);
     this.userState.set(null);
     this.membershipsState.set([]);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\ProductDevelopment;
 
 use App\Http\Controllers\Controller;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,10 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 class MeasurementPatternController extends Controller
 {
-    public function measurementSpecs(string $styleId, TenantContext $tenantContext): JsonResponse
+    public function measurementSpecs(string $styleId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $this->findStyle($styleId, $tenantId);
+        $this->assertStyleScope($tenantId, (string) $request->user()->getAuthIdentifier(), $styleId, $scopes, 'READ');
+        $this->assertStyleScope($tenantId, (string) $request->user()->getAuthIdentifier(), $styleId, $scopes, 'READ');
 
         $versions = DB::table('measurement_spec_versions')
             ->where('tenant_id', $tenantId)
@@ -48,7 +51,7 @@ class MeasurementPatternController extends Controller
         return response()->json(['data' => $versions]);
     }
 
-    public function createMeasurementSpec(string $styleId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function createMeasurementSpec(string $styleId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -76,8 +79,10 @@ class MeasurementPatternController extends Controller
         $this->validateMeasurementPayload($data);
         $style = $this->findStyle($styleId, $tenantId);
         $this->assertStyleEditor($style, $actorId, $tenantContext);
+        $this->assertStyleScope($tenantId, $actorId, $styleId, $scopes, 'CREATE');
+        $this->assertStyleScope($tenantId, $actorId, $styleId, $scopes, 'CREATE');
 
-        $result = DB::transaction(function () use ($styleId, $tenantId, $actorId, $data): object {
+        $result = DB::transaction(function () use ($styleId, $tenantId, $actorId, $data, $scopes): object {
             $style = DB::table('styles')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $styleId)
@@ -85,6 +90,7 @@ class MeasurementPatternController extends Controller
                 ->first();
 
             abort_if($style === null, 404);
+            $this->assertStyleScope($tenantId, $actorId, $styleId, $scopes, 'CREATE');
             $revisionNo = (int) $style->current_revision;
             abort_unless($revisionNo > 0, 422, 'A style design revision is required before technical measurements can be specified.');
 
@@ -151,13 +157,13 @@ class MeasurementPatternController extends Controller
         return response()->json(['data' => $result], 201);
     }
 
-    public function approveMeasurementSpec(string $styleId, string $specVersionId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function approveMeasurementSpec(string $styleId, string $specVersionId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant owner or admin approval is required.');
 
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
-        $result = DB::transaction(function () use ($tenantId, $styleId, $specVersionId, $actorId): object {
+        $result = DB::transaction(function () use ($tenantId, $styleId, $specVersionId, $actorId, $scopes): object {
             $spec = DB::table('measurement_spec_versions')
                 ->where('tenant_id', $tenantId)
                 ->where('style_id', $styleId)
@@ -166,6 +172,7 @@ class MeasurementPatternController extends Controller
                 ->first();
 
             abort_if($spec === null, 404);
+            $this->assertStyleScope($tenantId, $actorId, $styleId, $scopes, 'APPROVE');
             abort_unless($spec->created_by !== $actorId, 403, 'The measurement specification creator cannot approve their own version.');
             abort_unless($spec->status === 'DRAFT', 422, 'Only a draft measurement specification can be approved.');
 
@@ -193,7 +200,7 @@ class MeasurementPatternController extends Controller
         return response()->json(['data' => $result]);
     }
 
-    public function patternSets(string $styleId, TenantContext $tenantContext): JsonResponse
+    public function patternSets(string $styleId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $this->findStyle($styleId, $tenantId);
@@ -221,7 +228,7 @@ class MeasurementPatternController extends Controller
         ]);
     }
 
-    public function createPatternSet(string $styleId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function createPatternSet(string $styleId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -258,7 +265,8 @@ class MeasurementPatternController extends Controller
         $gradeRules = $this->normalizeGradeRules($tenantId, $spec, $data['grade_rules'], false);
         $pieces = $this->normalizePieces($data['pieces']);
 
-        DB::transaction(function () use ($tenantId, $actorId, $styleId, $data, $patternSetId, $patternRevisionId, $spec, $gradeRules, $pieces, $now, $style): void {
+        DB::transaction(function () use ($tenantId, $actorId, $styleId, $data, $patternSetId, $patternRevisionId, $spec, $gradeRules, $pieces, $now, $style, $scopes): void {
+            $this->assertStyleScope($tenantId, $actorId, $styleId, $scopes, 'CREATE');
             DB::table('pattern_sets')->insert([
                 'id' => $patternSetId,
                 'tenant_id' => $tenantId,
@@ -282,7 +290,7 @@ class MeasurementPatternController extends Controller
         ], 201);
     }
 
-    public function createPatternRevision(string $patternSetId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function createPatternRevision(string $patternSetId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -304,7 +312,7 @@ class MeasurementPatternController extends Controller
             'change_summary' => ['required', 'string', 'min:10', 'max:500'],
         ]);
 
-        $result = DB::transaction(function () use ($patternSetId, $tenantId, $actorId, $data, $tenantContext): object {
+        $result = DB::transaction(function () use ($patternSetId, $tenantId, $actorId, $data, $tenantContext, $scopes): object {
             $patternSet = DB::table('pattern_sets')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $patternSetId)
@@ -314,6 +322,7 @@ class MeasurementPatternController extends Controller
             abort_if($patternSet === null, 404);
             $style = $this->findStyle($patternSet->style_id, $tenantId);
             $this->assertStyleEditor($style, $actorId, $tenantContext);
+            $this->assertStyleScope($tenantId, $actorId, (string) $patternSet->style_id, $scopes, 'CREATE');
             abort_unless(in_array($style->status, ['TECHNICAL_DESIGN', 'PATTERN_DEVELOPMENT'], true), 422, 'The current style revision must complete measurement approval before pattern development.');
             $spec = $this->findApprovedMeasurementSpec($tenantId, $patternSet->style_id, $data['measurement_spec_version_id']);
             abort_unless((int) $spec->style_revision_no === (int) $style->current_revision, 422, 'The measurement specification must reference the current style revision.');
@@ -340,13 +349,13 @@ class MeasurementPatternController extends Controller
         return response()->json(['data' => $result], 201);
     }
 
-    public function approvePatternRevision(string $patternSetId, string $revisionId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function approvePatternRevision(string $patternSetId, string $revisionId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant owner or admin approval is required.');
 
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
-        $result = DB::transaction(function () use ($tenantId, $actorId, $patternSetId, $revisionId): array {
+        $result = DB::transaction(function () use ($tenantId, $actorId, $patternSetId, $revisionId, $scopes): array {
             $revision = DB::table('pattern_revisions as pr')
                 ->join('pattern_sets as ps', function ($join): void {
                     $join->on('ps.tenant_id', '=', 'pr.tenant_id')
@@ -363,6 +372,7 @@ class MeasurementPatternController extends Controller
             abort_unless($revision->status === 'DRAFT', 422, 'Only a draft pattern revision can be approved.');
 
             $style = $this->findStyle($revision->style_id, $tenantId);
+            $this->assertStyleScope($tenantId, $actorId, (string) $revision->style_id, $scopes, 'APPROVE');
             abort_unless((int) $revision->style_revision_no === (int) $style->current_revision, 422, 'This pattern revision is based on a superseded style revision.');
             $spec = $this->findApprovedMeasurementSpec($tenantId, $revision->style_id, $revision->measurement_spec_version_id);
             abort_unless((int) $spec->style_revision_no === (int) $revision->style_revision_no, 422, 'The approved measurement specification must reference the exact style revision used by the pattern.');
@@ -598,6 +608,31 @@ class MeasurementPatternController extends Controller
                 'created_at' => $now,
             ]);
         }
+    }
+
+    private function assertStyleScope(
+        string $tenantId,
+        string $actorId,
+        string $styleId,
+        ScopedAccessService $scopes,
+        string $permission,
+    ): void {
+        $scope = DB::table('styles as s')
+            ->join('product_briefs as pb', function ($join): void {
+                $join->on('pb.tenant_id', '=', 's.tenant_id')
+                    ->on('pb.id', '=', 's.product_brief_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'pb.tenant_id')
+                    ->on('c.id', '=', 'pb.collection_id');
+            })
+            ->where('s.tenant_id', $tenantId)
+            ->where('s.id', $styleId)
+            ->first(['c.brand_id', 'c.target_market']);
+
+        abort_if($scope === null, 404, 'The style does not resolve to a tenant-owned brand and collection.');
+        $scopes->assertBrand($tenantId, $actorId, (string) $scope->brand_id, $permission);
+        $scopes->assertMarket($tenantId, $actorId, (string) $scope->target_market, $permission);
     }
 
     private function findStyle(string $styleId, string $tenantId): object

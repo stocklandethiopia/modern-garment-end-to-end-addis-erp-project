@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\ProductDevelopment;
 
 use App\Http\Controllers\Controller;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,26 +13,29 @@ use Illuminate\Validation\Rule;
 
 class ProductDevelopmentController extends Controller
 {
-    public function productBriefs(TenantContext $tenantContext): JsonResponse
+    public function productBriefs(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+        $query = DB::table('product_briefs as pb')
+            ->join('range_lines as rl', function ($join): void {
+                $join->on('rl.tenant_id', '=', 'pb.tenant_id')
+                    ->on('rl.id', '=', 'pb.range_line_id');
+            })
+            ->join('range_plans as rp', function ($join): void {
+                $join->on('rp.tenant_id', '=', 'pb.tenant_id')
+                    ->on('rp.id', '=', 'pb.range_plan_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'pb.tenant_id')
+                    ->on('c.id', '=', 'pb.collection_id');
+            })
+            ->where('pb.tenant_id', $tenantId);
+        $query = $scopes->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
+        $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'c.target_market');
 
         return response()->json([
-            'data' => DB::table('product_briefs as pb')
-                ->join('range_lines as rl', function ($join): void {
-                    $join->on('rl.tenant_id', '=', 'pb.tenant_id')
-                        ->on('rl.id', '=', 'pb.range_line_id');
-                })
-                ->join('range_plans as rp', function ($join): void {
-                    $join->on('rp.tenant_id', '=', 'pb.tenant_id')
-                        ->on('rp.id', '=', 'pb.range_plan_id');
-                })
-                ->join('collections as c', function ($join): void {
-                    $join->on('c.tenant_id', '=', 'pb.tenant_id')
-                        ->on('c.id', '=', 'pb.collection_id');
-                })
-                ->where('pb.tenant_id', $tenantId)
-                ->orderByDesc('pb.updated_at')
+            'data' => $query->orderByDesc('pb.updated_at')
                 ->paginate(50, [
                     'pb.*',
                     'rl.line_code',
@@ -43,7 +47,7 @@ class ProductDevelopmentController extends Controller
         ]);
     }
 
-    public function showProductBrief(string $productBriefId, TenantContext $tenantContext): JsonResponse
+    public function showProductBrief(string $productBriefId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $brief = DB::table('product_briefs as pb')
@@ -66,11 +70,15 @@ class ProductDevelopmentController extends Controller
                 'rl.line_code',
                 'rl.category_code',
                 'rp.code as range_plan_code',
+                'c.target_market as market_scope',
+                'c.brand_id',
                 'c.code as collection_code',
                 'c.name as collection_name',
             ]);
 
         abort_if($brief === null, 404);
+        $scopes->assertBrand($tenantId, (string) $request->user()->getAuthIdentifier(), (string) $brief->brand_id, 'READ');
+        $scopes->assertMarket($tenantId, (string) $request->user()->getAuthIdentifier(), (string) $brief->market_scope, 'READ');
 
         $versions = DB::table('product_brief_versions')
             ->where('tenant_id', $tenantId)
@@ -105,7 +113,7 @@ class ProductDevelopmentController extends Controller
         ]);
     }
 
-    public function createProductBrief(Request $request, TenantContext $tenantContext): JsonResponse
+    public function createProductBrief(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -154,6 +162,8 @@ class ProductDevelopmentController extends Controller
                 'rp.status as range_plan_status',
                 'rp.collection_version',
                 'c.id as collection_id',
+                'c.brand_id',
+                'c.target_market as market_scope',
                 'c.current_version as collection_current_version',
                 'c.status as collection_status',
                 'b.status as brand_status',
@@ -161,6 +171,8 @@ class ProductDevelopmentController extends Controller
             ]);
 
         abort_if($source === null, 404);
+        $scopes->assertBrand($tenantId, $actorId, (string) $source->brand_id, 'CREATE');
+        $scopes->assertMarket($tenantId, $actorId, (string) $source->market_scope, 'CREATE');
         abort_unless(
             $source->range_plan_status === 'FROZEN'
             && $source->collection_status === 'APPROVED'
@@ -253,7 +265,7 @@ class ProductDevelopmentController extends Controller
         ], 201);
     }
 
-    public function createProductBriefVersion(string $productBriefId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function createProductBriefVersion(string $productBriefId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -271,7 +283,7 @@ class ProductDevelopmentController extends Controller
             'change_reason' => ['required', 'string', 'min:10', 'max:500'],
         ]);
 
-        $result = DB::transaction(function () use ($productBriefId, $tenantId, $actorId, $data, $tenantContext): object {
+        $result = DB::transaction(function () use ($productBriefId, $tenantId, $actorId, $data, $tenantContext, $scopes): object {
             $brief = DB::table('product_briefs')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $productBriefId)
@@ -279,6 +291,7 @@ class ProductDevelopmentController extends Controller
                 ->first();
 
             abort_if($brief === null, 404);
+            $this->assertProductBriefScope($tenantId, $actorId, $productBriefId, $scopes, 'CREATE');
             abort_unless($brief->owner_user_id === $actorId || $tenantContext->canAdministerTenant(), 403);
             abort_unless($brief->status !== 'SUBMITTED_FOR_REVIEW', 422, 'A submitted product brief cannot be revised until its review is complete.');
 
@@ -333,12 +346,12 @@ class ProductDevelopmentController extends Controller
         return response()->json(['data' => $result]);
     }
 
-    public function submitProductBrief(string $productBriefId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function submitProductBrief(string $productBriefId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
 
-        $brief = DB::transaction(function () use ($productBriefId, $tenantId, $actorId, $tenantContext): object {
+        $brief = DB::transaction(function () use ($productBriefId, $tenantId, $actorId, $tenantContext, $scopes): object {
             $brief = DB::table('product_briefs')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $productBriefId)
@@ -346,6 +359,7 @@ class ProductDevelopmentController extends Controller
                 ->first();
 
             abort_if($brief === null, 404);
+            $this->assertProductBriefScope($tenantId, $actorId, $productBriefId, $scopes, 'CREATE');
             abort_unless($brief->owner_user_id === $actorId || $tenantContext->canAdministerTenant(), 403);
             abort_unless($brief->status === 'DRAFT', 422, 'Only a draft product brief can be submitted for review.');
 
@@ -362,7 +376,7 @@ class ProductDevelopmentController extends Controller
         return response()->json(['data' => $brief]);
     }
 
-    public function decideProductBrief(string $productBriefId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function decideProductBrief(string $productBriefId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant owner or admin approval is required.');
 
@@ -375,7 +389,7 @@ class ProductDevelopmentController extends Controller
             'actions.*' => ['string', 'max:500'],
         ]);
 
-        $brief = DB::transaction(function () use ($productBriefId, $tenantId, $actorId, $data): object {
+        $brief = DB::transaction(function () use ($productBriefId, $tenantId, $actorId, $data, $scopes): object {
             $brief = DB::table('product_briefs')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $productBriefId)
@@ -383,6 +397,7 @@ class ProductDevelopmentController extends Controller
                 ->first();
 
             abort_if($brief === null, 404);
+            $this->assertProductBriefScope($tenantId, $actorId, $productBriefId, $scopes, 'APPROVE');
             abort_unless($actorId !== $brief->owner_user_id, 403, 'The product brief creator cannot accept their own brief.');
             abort_unless($brief->status === 'SUBMITTED_FOR_REVIEW', 422, 'Only a submitted product brief can be accepted or rejected.');
 
@@ -413,23 +428,35 @@ class ProductDevelopmentController extends Controller
         return response()->json(['data' => $brief]);
     }
 
-    public function styles(TenantContext $tenantContext): JsonResponse
+    public function styles(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
+        $actorId = (string) $request->user()->getAuthIdentifier();
+
+        $query = DB::table('styles as s')
+            ->join('product_briefs as pb', function ($join): void {
+                $join->on('pb.tenant_id', '=', 's.tenant_id')
+                    ->on('pb.id', '=', 's.product_brief_id');
+            })
+            ->join('range_plans as rp', function ($join): void {
+                $join->on('rp.tenant_id', '=', 'pb.tenant_id')
+                    ->on('rp.id', '=', 'pb.range_plan_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'pb.tenant_id')
+                    ->on('c.id', '=', 'pb.collection_id');
+            })
+            ->leftJoin('style_revisions as sr', function ($join): void {
+                $join->on('sr.tenant_id', '=', 's.tenant_id')
+                    ->on('sr.style_id', '=', 's.id')
+                    ->whereRaw('sr.revision_no = (SELECT MAX(sr2.revision_no) FROM style_revisions AS sr2 WHERE sr2.tenant_id = s.tenant_id AND sr2.style_id = s.id)');
+            })
+            ->where('s.tenant_id', $tenantId);
+        $query = $scopes->filterBrandReadScope($query, $tenantId, $actorId, 'c.brand_id');
+        $query = $scopes->filterMarketReadScope($query, $tenantId, $actorId, 'c.target_market');
 
         return response()->json([
-            'data' => DB::table('styles as s')
-                ->join('product_briefs as pb', function ($join): void {
-                    $join->on('pb.tenant_id', '=', 's.tenant_id')
-                        ->on('pb.id', '=', 's.product_brief_id');
-                })
-                ->leftJoin('style_revisions as sr', function ($join): void {
-                    $join->on('sr.tenant_id', '=', 's.tenant_id')
-                        ->on('sr.style_id', '=', 's.id')
-                        ->whereRaw('sr.revision_no = (SELECT MAX(sr2.revision_no) FROM style_revisions AS sr2 WHERE sr2.tenant_id = s.tenant_id AND sr2.style_id = s.id)');
-                })
-                ->where('s.tenant_id', $tenantId)
-                ->orderByDesc('s.updated_at')
+            'data' => $query->orderByDesc('s.updated_at')
                 ->paginate(50, [
                     's.*',
                     'pb.target_consumer',
@@ -442,7 +469,7 @@ class ProductDevelopmentController extends Controller
         ]);
     }
 
-    public function showStyle(string $styleId, TenantContext $tenantContext): JsonResponse
+    public function showStyle(string $styleId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $style = DB::table('styles as s')
@@ -450,11 +477,21 @@ class ProductDevelopmentController extends Controller
                 $join->on('pb.tenant_id', '=', 's.tenant_id')
                     ->on('pb.id', '=', 's.product_brief_id');
             })
+            ->join('range_plans as rp', function ($join): void {
+                $join->on('rp.tenant_id', '=', 'pb.tenant_id')
+                    ->on('rp.id', '=', 'pb.range_plan_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'pb.tenant_id')
+                    ->on('c.id', '=', 'pb.collection_id');
+            })
             ->where('s.tenant_id', $tenantId)
             ->where('s.id', $styleId)
-            ->first(['s.*', 'pb.status as product_brief_status']);
+            ->first(['s.*', 'pb.status as product_brief_status', 'c.brand_id', 'c.target_market as market_scope']);
 
         abort_if($style === null, 404);
+        $scopes->assertBrand($tenantId, (string) $request->user()->getAuthIdentifier(), (string) $style->brand_id, 'READ');
+        $scopes->assertMarket($tenantId, (string) $request->user()->getAuthIdentifier(), (string) $style->market_scope, 'READ');
 
         $revisions = DB::table('style_revisions')
             ->where('tenant_id', $tenantId)
@@ -473,7 +510,7 @@ class ProductDevelopmentController extends Controller
         return response()->json(['data' => $style, 'revisions' => $revisions]);
     }
 
-    public function createStyle(Request $request, TenantContext $tenantContext): JsonResponse
+    public function createStyle(Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -506,7 +543,7 @@ class ProductDevelopmentController extends Controller
         $revisionId = (string) Str::uuid();
         $now = now();
 
-        DB::transaction(function () use ($tenantId, $actorId, $data, $styleId, $revisionId, $now): void {
+        DB::transaction(function () use ($tenantId, $actorId, $data, $styleId, $revisionId, $now, $scopes): void {
             $brief = DB::table('product_briefs')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $data['product_brief_id'])
@@ -514,6 +551,7 @@ class ProductDevelopmentController extends Controller
                 ->first();
 
             abort_if($brief === null, 404);
+            $this->assertProductBriefScope($tenantId, $actorId, (string) $data['product_brief_id'], $scopes, 'CREATE');
             abort_unless(
                 $brief->status === 'ACCEPTED' && (int) $brief->accepted_version === (int) $brief->current_version,
                 422,
@@ -562,7 +600,7 @@ class ProductDevelopmentController extends Controller
         ], 201);
     }
 
-    public function createStyleRevision(string $styleId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function createStyleRevision(string $styleId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -577,7 +615,7 @@ class ProductDevelopmentController extends Controller
             'change_summary' => ['required', 'string', 'min:10', 'max:500'],
         ]);
 
-        $result = DB::transaction(function () use ($styleId, $tenantId, $actorId, $data, $tenantContext): object {
+        $result = DB::transaction(function () use ($styleId, $tenantId, $actorId, $data, $tenantContext, $scopes): object {
             $style = DB::table('styles')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $styleId)
@@ -585,6 +623,7 @@ class ProductDevelopmentController extends Controller
                 ->first();
 
             abort_if($style === null, 404);
+            $this->assertProductBriefScope($tenantId, $actorId, (string) $style->product_brief_id, $scopes, 'CREATE');
             abort_unless($style->owner_user_id === $actorId || $tenantContext->canAdministerTenant(), 403);
             abort_unless($style->status === 'DESIGN_IN_PROGRESS', 422, 'Only a style in design development may be revised in this stage.');
 
@@ -620,6 +659,31 @@ class ProductDevelopmentController extends Controller
         });
 
         return response()->json(['data' => $result]);
+    }
+
+    private function assertProductBriefScope(
+        string $tenantId,
+        string $actorId,
+        string $productBriefId,
+        ScopedAccessService $scopes,
+        string $permission,
+    ): void {
+        $scope = DB::table('product_briefs as pb')
+            ->join('range_plans as rp', function ($join): void {
+                $join->on('rp.tenant_id', '=', 'pb.tenant_id')
+                    ->on('rp.id', '=', 'pb.range_plan_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'pb.tenant_id')
+                    ->on('c.id', '=', 'pb.collection_id');
+            })
+            ->where('pb.tenant_id', $tenantId)
+            ->where('pb.id', $productBriefId)
+            ->first(['c.brand_id', 'c.target_market as market_scope']);
+
+        abort_if($scope === null, 404);
+        $scopes->assertBrand($tenantId, $actorId, (string) $scope->brand_id, $permission);
+        $scopes->assertMarket($tenantId, $actorId, (string) $scope->market_scope, $permission);
     }
 
     private function writeAudit(
