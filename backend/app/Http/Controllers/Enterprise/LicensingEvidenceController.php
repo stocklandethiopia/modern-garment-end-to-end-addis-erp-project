@@ -187,11 +187,11 @@ class LicensingEvidenceController extends Controller
             'valid_from' => ['nullable', 'date'],
             'valid_to' => ['nullable', 'date', 'after_or_equal:valid_from'],
             'evidence_reference' => ['nullable', 'string', 'max:255'],
+        ]);
+
         if (($data['site_id'] ?? null) !== null) {
             $scopes->assertSite($tenantId, (string) $request->user()->getAuthIdentifier(), $data['site_id'], 'CREATE');
         }
-
-        ]);
 
         $licence = DB::transaction(function () use ($data, $tenantId, $entityId, $request): object {
             $id = (string) Str::uuid();
