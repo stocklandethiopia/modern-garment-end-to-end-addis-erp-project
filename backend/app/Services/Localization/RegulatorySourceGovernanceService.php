@@ -104,6 +104,272 @@ class RegulatorySourceGovernanceService
             ->paginate($this->pageSize($filters), ['*'], 'page', (int) ($filters['page'] ?? 1));
     }
 
+    /**
+     * Return the versioned Ethiopia authority discovery catalogue with tenant import state.
+     * The catalogue is deliberately separate from instrument verification and rule activation.
+     */
+    public function authorityCatalogue(string $tenantId): array
+    {
+        $catalogue = $this->readAuthorityCatalogue();
+        $catalogueId = (string) $catalogue['catalogue_id'];
+        $catalogueVersion = (string) $catalogue['catalogue_version'];
+        $eventKeys = array_map(
+            fn (array $entry): string => $this->authorityCatalogueImportEventKey(
+                $catalogueId,
+                $catalogueVersion,
+                (string) $entry['authority_code'],
+            ),
+            $catalogue['authorities'],
+        );
+
+        $events = DB::table('integration_outbox_events')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('event_key', $eventKeys)
+            ->get(['event_key', 'payload'])
+            ->keyBy('event_key');
+
+        foreach ($catalogue['authorities'] as &$entry) {
+            $eventKey = $this->authorityCatalogueImportEventKey(
+                $catalogueId,
+                $catalogueVersion,
+                (string) $entry['authority_code'],
+            );
+            $event = $events->get($eventKey);
+            $payload = $event === null ? [] : (json_decode((string) $event->payload, true) ?: []);
+            $attributes = $payload['attributes'] ?? [];
+            $entry['tenant_import_status'] = $event === null ? 'NOT_IMPORTED' : 'IMPORTED';
+            $entry['tenant_authority_id'] = $attributes['authority_id'] ?? null;
+        }
+        unset($entry);
+
+        $catalogue['catalogue_sha256'] = hash('sha256', $this->canonicalJson($catalogue));
+
+        return $catalogue;
+    }
+
+    /**
+     * Import only user-selected authority records. Stable event keys make a replay for the
+     * same tenant/catalogue/version/authority code return the original receipt without writes.
+     */
+    public function importAuthorityCatalogue(
+        string $tenantId,
+        string $actorId,
+        array $authorityCodes,
+        string $catalogueVersion,
+        string $reason,
+    ): array {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 10 || mb_strlen($reason) > 1000) {
+            throw ValidationException::withMessages(['reason' => 'An import reason of 10 to 1000 characters is required.']);
+        }
+
+        $catalogue = $this->readAuthorityCatalogue();
+        if (! hash_equals((string) $catalogue['catalogue_version'], $catalogueVersion)) {
+            throw ValidationException::withMessages(['catalogue_version' => 'The requested catalogue version is not available. Refresh the catalogue and submit the current version.']);
+        }
+
+        $entriesByCode = [];
+        foreach ($catalogue['authorities'] as $entry) {
+            $entriesByCode[(string) $entry['authority_code']] = $entry;
+        }
+
+        $requestedCodes = array_values(array_unique(array_map(
+            static fn ($code): string => strtoupper(trim((string) $code)),
+            $authorityCodes,
+        )));
+        if ($requestedCodes === []) {
+            throw ValidationException::withMessages(['authority_codes' => 'Select at least one authority from the published catalogue.']);
+        }
+        $unknownCodes = array_values(array_diff($requestedCodes, array_keys($entriesByCode)));
+        if ($unknownCodes !== []) {
+            throw ValidationException::withMessages(['authority_codes' => 'The selection contains codes that are not in this catalogue version: '.implode(', ', $unknownCodes)]);
+        }
+
+        $catalogueId = (string) $catalogue['catalogue_id'];
+        $catalogueSha256 = hash('sha256', $this->canonicalJson($catalogue));
+        $sourceRegisterPin = (string) $catalogue['source_files'][0]['git_blob_sha1'];
+        $localizationStandardPin = (string) $catalogue['source_files'][1]['git_blob_sha1'];
+
+        return DB::transaction(function () use (
+            $tenantId,
+            $actorId,
+            $requestedCodes,
+            $entriesByCode,
+            $catalogueId,
+            $catalogueVersion,
+            $catalogueSha256,
+            $sourceRegisterPin,
+            $localizationStandardPin,
+            $reason,
+        ): array {
+            $results = [];
+
+            foreach ($requestedCodes as $authorityCode) {
+                // Serialize competing imports for this tenant and stable catalogue entry.
+                DB::selectOne(
+                    'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
+                    [$tenantId.':'.$catalogueId.':'.$catalogueVersion.':'.$authorityCode],
+                );
+
+                $eventKey = $this->authorityCatalogueImportEventKey($catalogueId, $catalogueVersion, $authorityCode);
+                $existingImport = DB::table('integration_outbox_events')
+                    ->where('tenant_id', $tenantId)
+                    ->where('event_key', $eventKey)
+                    ->first();
+
+                if ($existingImport !== null) {
+                    $payload = json_decode((string) $existingImport->payload, true) ?: [];
+                    $attributes = $payload['attributes'] ?? [];
+                    $results[] = [
+                        'authority_code' => $authorityCode,
+                        'authority_id' => $attributes['authority_id'] ?? null,
+                        'status' => 'ALREADY_IMPORTED',
+                        'event_key' => $eventKey,
+                    ];
+                    continue;
+                }
+
+                $entry = $entriesByCode[$authorityCode];
+                $domains = $this->normalizedStringList($entry['official_domains'] ?? []);
+                $sectors = $this->normalizedStringList($entry['sector_codes'] ?? []);
+                $existingAuthority = DB::table('regulatory_authorities')
+                    ->where('tenant_id', $tenantId)
+                    ->where('authority_code', $authorityCode)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingAuthority !== null) {
+                    $actualDomains = $this->normalizedStringList($this->jsonArray($existingAuthority->official_domains));
+                    $actualSectors = $this->normalizedStringList($this->jsonArray($existingAuthority->sector_codes));
+                    $matchesCatalogue = trim((string) $existingAuthority->authority_name) === (string) $entry['authority_name']
+                        && (string) $existingAuthority->authority_level === (string) $entry['authority_level']
+                        && strtoupper((string) $existingAuthority->jurisdiction_code) === strtoupper((string) $entry['jurisdiction_code'])
+                        && $actualDomains === $domains
+                        && $actualSectors === $sectors
+                        && (string) ($existingAuthority->official_website_url ?? '') === (string) ($entry['official_website_url'] ?? '');
+
+                    if (! $matchesCatalogue) {
+                        throw ValidationException::withMessages([
+                            'authority_codes' => 'Authority code '.$authorityCode.' already exists in this tenant with different details. Resolve that tenant record before importing the catalogue entry.',
+                        ]);
+                    }
+                    $authorityId = (string) $existingAuthority->id;
+                } else {
+                    $registrationReason = 'Imported from source-pinned Ethiopia authority catalogue '.$catalogueVersion.'. '.$reason;
+                    $authority = $this->createAuthority($tenantId, $actorId, [
+                        'authority_code' => $authorityCode,
+                        'authority_name' => (string) $entry['authority_name'],
+                        'authority_level' => (string) $entry['authority_level'],
+                        'jurisdiction_code' => (string) $entry['jurisdiction_code'],
+                        'parent_authority_id' => null,
+                        'official_website_url' => $entry['official_website_url'] ?? null,
+                        'official_domains' => $domains,
+                        'sector_codes' => $sectors,
+                        'source_hierarchy_level' => (int) $entry['source_hierarchy_level'],
+                        'reason' => mb_substr($registrationReason, 0, 1000),
+                    ]);
+                    $authorityId = (string) $authority->id;
+                }
+
+                $now = now();
+                $correlationId = (string) Str::uuid();
+                $scope = [
+                    'catalogue_id' => $catalogueId,
+                    'catalogue_version' => $catalogueVersion,
+                    'catalogue_sha256' => $catalogueSha256,
+                    'source_register_git_blob_sha1' => $sourceRegisterPin,
+                    'localization_standard_git_blob_sha1' => $localizationStandardPin,
+                    'authority_code' => $authorityCode,
+                    'authority_id' => $authorityId,
+                    'authority_name' => (string) $entry['authority_name'],
+                    'reason' => $reason,
+                    'rule_seeded' => false,
+                    'statutory_activation' => false,
+                ];
+                $payload = json_encode([
+                    'schema_version' => 1,
+                    'event_type' => 'RegulatoryAuthorityCatalogueImported.v1',
+                    'tenant_id' => $tenantId,
+                    'aggregate_type' => 'REGULATORY_AUTHORITY',
+                    'aggregate_id' => $authorityId,
+                    'actor_id' => $actorId,
+                    'correlation_id' => $correlationId,
+                    'occurred_at' => $now->toIso8601String(),
+                    'attributes' => $scope,
+                ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+                $inserted = DB::table('integration_outbox_events')->insertOrIgnore([
+                    'id' => (string) Str::uuid(),
+                    'tenant_id' => $tenantId,
+                    'endpoint_id' => null,
+                    'event_key' => $eventKey,
+                    'event_type' => 'RegulatoryAuthorityCatalogueImported.v1',
+                    'aggregate_type' => 'REGULATORY_AUTHORITY',
+                    'aggregate_id' => $authorityId,
+                    'payload' => $payload,
+                    'payload_sha256' => hash('sha256', $payload),
+                    'status' => 'PENDING',
+                    'attempt_count' => 0,
+                    'available_at' => $now,
+                    'locked_at' => null,
+                    'delivered_at' => null,
+                    'last_error_code' => null,
+                    'last_error_summary' => null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+                if ($inserted !== 1) {
+                    $existingImport = DB::table('integration_outbox_events')
+                        ->where('tenant_id', $tenantId)
+                        ->where('event_key', $eventKey)
+                        ->first();
+                    $existingPayload = json_decode((string) ($existingImport->payload ?? '{}'), true) ?: [];
+                    $existingAttributes = $existingPayload['attributes'] ?? [];
+                    $results[] = [
+                        'authority_code' => $authorityCode,
+                        'authority_id' => $existingAttributes['authority_id'] ?? null,
+                        'status' => 'ALREADY_IMPORTED',
+                        'event_key' => $eventKey,
+                    ];
+                    continue;
+                }
+
+                DB::table('audit_events')->insert([
+                    'id' => (string) Str::uuid(),
+                    'tenant_id' => $tenantId,
+                    'actor_user_id' => $actorId,
+                    'action' => 'REGULATORY_AUTHORITY_CATALOGUE_IMPORTED',
+                    'object_type' => 'REGULATORY_AUTHORITY',
+                    'object_id' => $authorityId,
+                    'scope' => json_encode($scope, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+                    'reason' => $reason,
+                    'correlation_id' => $correlationId,
+                    'occurred_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+                $results[] = [
+                    'authority_code' => $authorityCode,
+                    'authority_id' => $authorityId,
+                    'status' => 'IMPORTED',
+                    'event_key' => $eventKey,
+                ];
+            }
+
+            return [
+                'catalogue_id' => $catalogueId,
+                'catalogue_version' => $catalogueVersion,
+                'catalogue_sha256' => $catalogueSha256,
+                'results' => $results,
+                'imported_count' => count(array_filter($results, static fn (array $result): bool => $result['status'] === 'IMPORTED')),
+                'already_imported_count' => count(array_filter($results, static fn (array $result): bool => $result['status'] === 'ALREADY_IMPORTED')),
+                'statutory_activation' => false,
+            ];
+        }, 3);
+    }
+
     public function createAuthority(string $tenantId, string $actorId, array $data): object
     {
         return DB::transaction(function () use ($tenantId, $actorId, $data): object {
@@ -1102,6 +1368,57 @@ class RegulatorySourceGovernanceService
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+    }
+
+    private function readAuthorityCatalogue(): array
+    {
+        $path = base_path('resources/regulatory/ethiopia-authority-catalogue.v1.json');
+        $contents = file_get_contents($path);
+        if (! is_string($contents) || $contents === '') {
+            throw new RuntimeException('The versioned Ethiopia authority catalogue resource is missing or empty.');
+        }
+
+        $catalogue = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($catalogue)
+            || ($catalogue['schema_version'] ?? null) !== '1.0.0'
+            || ($catalogue['catalogue_id'] ?? null) !== 'ET-AUTHORITY-DISCOVERY'
+            || ! is_string($catalogue['catalogue_version'] ?? null)
+            || ! is_array($catalogue['source_files'] ?? null)
+            || count($catalogue['source_files']) !== 2
+            || ! is_array($catalogue['authorities'] ?? null)
+            || ! is_array($catalogue['sectors'] ?? null)
+        ) {
+            throw new RuntimeException('The Ethiopia authority catalogue does not match its versioned schema.');
+        }
+
+        foreach ($catalogue['authorities'] as $entry) {
+            if (! is_array($entry)
+                || ! is_string($entry['authority_code'] ?? null)
+                || ! is_string($entry['authority_name'] ?? null)
+                || ! is_array($entry['official_domains'] ?? null)
+                || ! is_array($entry['sector_codes'] ?? null)
+            ) {
+                throw new RuntimeException('An Ethiopia authority catalogue entry is incomplete.');
+            }
+        }
+
+        return $catalogue;
+    }
+
+    private function authorityCatalogueImportEventKey(string $catalogueId, string $catalogueVersion, string $authorityCode): string
+    {
+        return 'ET-AUTHORITY-IMPORT:'.$catalogueId.':'.$catalogueVersion.':'.$authorityCode;
+    }
+
+    private function normalizedStringList(array $values): array
+    {
+        $normalized = array_values(array_unique(array_map(
+            static fn ($value): string => strtolower(trim((string) $value)),
+            $values,
+        )));
+        sort($normalized, SORT_STRING);
+
+        return $normalized;
     }
 
     private function canonicalJson(array $value): string
