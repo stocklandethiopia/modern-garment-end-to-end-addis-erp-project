@@ -146,7 +146,8 @@ class CustomerAccountController extends Controller
         Gate::authorize('commerce.approve-customer-accounts');
         $tenantId = $tenant->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
-        $scopes->assertTenantWideMode($tenantId, $actorId, 'customer-account activation');
+        $customers->find($tenantId, $customerAccountId);
+        $scopes->assertCustomer($tenantId, $actorId, $customerAccountId, 'APPROVE');
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:2000']]);
 
         return response()->json(['data' => $customers->activate($tenantId, $actorId, $customerAccountId, $data['reason'])]);
@@ -162,7 +163,8 @@ class CustomerAccountController extends Controller
         Gate::authorize('commerce.approve-customer-accounts');
         $tenantId = $tenant->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
-        $scopes->assertTenantWideMode($tenantId, $actorId, 'customer-account suspension or closure');
+        $customers->find($tenantId, $customerAccountId);
+        $scopes->assertCustomer($tenantId, $actorId, $customerAccountId, 'APPROVE');
         $data = $request->validate([
             'status' => ['required', 'in:SUSPENDED,CLOSED'],
             'reason' => ['required', 'string', 'min:10', 'max:2000'],
