@@ -249,9 +249,8 @@ class RegulatorySourceMonitorService
             || isset($parts['pass'])
             || (isset($parts['port']) && (int) $parts['port'] !== 443)
             || filter_var($host, FILTER_VALIDATE_IP) !== false
-            || $host === 'localhost'
-            || str_ends_with($host, '.localhost')
-            || str_ends_with($host, '.local')) {
+            || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
+            || ! str_contains($host, '.')) {
             throw new RuntimeException('Source URL is not an allowed HTTPS hostname.');
         }
 
