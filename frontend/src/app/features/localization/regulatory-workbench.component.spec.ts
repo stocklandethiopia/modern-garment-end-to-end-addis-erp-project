@@ -30,6 +30,7 @@ describe('RegulatoryWorkbenchComponent', () => {
     listApplicabilityProfiles: ReturnType<typeof vi.fn>;
     listChangeProposals: ReturnType<typeof vi.fn>;
     listObligations: ReturnType<typeof vi.fn>;
+    listInstrumentVersions: ReturnType<typeof vi.fn>;
     createAuthority: ReturnType<typeof vi.fn>;
     createInstrument: ReturnType<typeof vi.fn>;
     addInstrumentVersion: ReturnType<typeof vi.fn>;
@@ -51,6 +52,7 @@ describe('RegulatoryWorkbenchComponent', () => {
       listApplicabilityProfiles: vi.fn(() => of(page([]))),
       listChangeProposals: vi.fn(() => of(page([]))),
       listObligations: vi.fn(() => of(page([]))),
+      listInstrumentVersions: vi.fn(() => of(page([]))),
       createAuthority: vi.fn(() => of({ data: authority })),
       createInstrument: vi.fn(() => of({ data: { id: 'instrument-1' } })),
       addInstrumentVersion: vi.fn(() => of({ data: { id: 'version-1' } })),
@@ -136,7 +138,7 @@ describe('RegulatoryWorkbenchComponent', () => {
     } as unknown as Event);
     expect(fixture.componentInstance.versionSourceUploading()).toBe(true);
 
-    fixture.componentInstance.selectedInstrument.set({
+    fixture.componentInstance.selectInstrument({
       id: 'instrument-2',
       authority_id: 'authority-1',
       authority_code: 'ET-AUTHORITY',
