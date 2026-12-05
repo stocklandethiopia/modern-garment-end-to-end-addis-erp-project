@@ -5,19 +5,88 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Localization;
 
 use App\Http\Controllers\Controller;
+use App\Services\Integration\DocumentIntegrationService;
 use App\Services\Localization\RegulatorySourceGovernanceService;
 use App\Services\Tenant\TenantContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class RegulatorySourceGovernanceController extends Controller
 {
     public function __construct(
         private readonly RegulatorySourceGovernanceService $regulatory,
+        private readonly DocumentIntegrationService $documents,
         private readonly TenantContextResolver $tenant,
     ) {}
+
+    public function uploadSourceDocument(Request $request): JsonResponse
+    {
+        Gate::authorize('regulatory.register-instrument');
+        $data = $request->validate([
+            'file' => [
+                'required',
+                'file',
+                'max:102400',
+                'mimetypes:application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain,image/jpeg,image/png,image/webp',
+            ],
+        ]);
+
+        $document = $this->documents->storeUploadedFile(
+            $this->tenant->requireTenantId(),
+            $this->tenant->requireActorId(),
+            $data['file'],
+            [
+                'document_code' => 'ET-STAT-SOURCE-'.Str::upper(str_replace('-', '', (string) Str::uuid())),
+                'document_type' => 'STATUTORY_SOURCE',
+                'source_channel' => 'UPLOAD',
+                'source_record_type' => 'REGULATORY_SOURCE',
+                'access_classification' => 'RESTRICTED',
+            ],
+        );
+
+        return response()->json(['data' => [
+            'id' => $document->id,
+            'document_code' => $document->document_code,
+            'original_filename' => $document->original_filename,
+            'media_type' => $document->media_type,
+            'byte_size' => (int) $document->byte_size,
+            'sha256' => $document->sha256,
+            'classification_status' => $document->classification_status,
+            'access_classification' => $document->access_classification,
+            'uploaded_at' => $document->uploaded_at,
+        ]], 201);
+    }
+
+    public function authorityCatalogue(Request $request): JsonResponse
+    {
+        Gate::authorize('regulatory.view-registry');
+
+        return response()->json(['data' => $this->regulatory->authorityCatalogue(
+            $this->tenant->requireTenantId(),
+        )]);
+    }
+
+    public function importAuthorityCatalogue(Request $request): JsonResponse
+    {
+        Gate::authorize('regulatory.manage-authorities');
+        $data = $request->validate([
+            'catalogue_version' => ['required', 'string', 'max:32'],
+            'authority_codes' => ['required', 'array', 'min:1', 'max:11'],
+            'authority_codes.*' => ['required', 'string', 'max:80', 'distinct'],
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        return response()->json(['data' => $this->regulatory->importAuthorityCatalogue(
+            $this->tenant->requireTenantId(),
+            $this->tenant->requireActorId(),
+            $data['authority_codes'],
+            $data['catalogue_version'],
+            $data['reason'],
+        )]);
+    }
 
     public function indexAuthorities(Request $request): JsonResponse
     {

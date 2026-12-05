@@ -109,6 +109,103 @@
         }
       </section>
     </div>
+
+    @if (authorityCatalogue(); as catalogue) {
+      <section class="panel authority-catalogue" aria-labelledby="authority-catalogue-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="panel-kicker">VERSIONED SOURCE REGISTER · DISCOVERY ONLY</span>
+            <h2 id="authority-catalogue-heading">Ethiopia authority catalogue</h2>
+            <p>Eleven named source-directory authorities mapped across the fourteen sectors in the approved localization register. Nothing is imported until entries are selected and a reason is supplied.</p>
+          </div>
+          <span class="status-pill">{{ catalogue.status }}</span>
+        </div>
+
+        <div class="catalogue-integrity">
+          <div><strong>Catalogue version</strong><span>{{ catalogue.catalogue_version }}</span></div>
+          <div><strong>Catalogue SHA-256</strong><code>{{ catalogue.catalogue_sha256 }}</code></div>
+          @for (source of catalogue.source_files; track source.path) {
+            <div class="catalogue-source-pin">
+              <strong>{{ source.path }}</strong>
+              <code>Git blob SHA-1 · {{ source.git_blob_sha1 }}</code>
+            </div>
+          }
+        </div>
+
+        <div class="catalogue-entry-list" aria-label="Select authority entries to import">
+          @for (entry of catalogue.authorities; track entry.authority_code) {
+            <article class="catalogue-entry" [class.imported]="entry.tenant_import_status === 'IMPORTED'">
+              <div class="catalogue-entry-selection">
+                <input
+                  type="checkbox"
+                  [id]="'catalogue-authority-'+entry.authority_code"
+                  [checked]="selectedAuthorityCodes().includes(entry.authority_code)"
+                  [disabled]="entry.tenant_import_status === 'IMPORTED' || authorityCatalogueImporting()"
+                  (change)="toggleAuthorityCatalogueSelection(entry.authority_code, $event)">
+                <label [for]="'catalogue-authority-'+entry.authority_code">
+                  <strong>{{ entry.authority_name }}</strong>
+                  <span class="status-pill">{{ entry.tenant_import_status === 'IMPORTED' ? 'Already in tenant' : 'Available to import' }}</span>
+                </label>
+              </div>
+              <span class="catalogue-entry-content">
+                <code>{{ entry.authority_code }}</code>
+                <small>Runtime classification: {{ formatCode(entry.authority_level) }} · Jurisdiction: {{ entry.jurisdiction_code }}</small>
+                <small>Domains: {{ displayDomains(entry.official_domains) }}</small>
+                <span class="catalogue-links">
+                  @for (url of entry.official_starting_points; track url) {
+                    <a [href]="url" target="_blank" rel="noopener noreferrer">{{ url }}</a>
+                  }
+                </span>
+                <small>{{ entry.authority_level_mapping_note }}</small>
+              </span>
+            </article>
+          }
+        </div>
+
+        <div class="catalogue-import-form">
+          <label for="authority-catalogue-import-reason">Reason for this tenant import</label>
+          <textarea
+            id="authority-catalogue-import-reason"
+            rows="3"
+            minlength="10"
+            maxlength="1000"
+            [value]="authorityCatalogueReason()"
+            (input)="setAuthorityCatalogueReason($event)"
+            placeholder="Explain why the selected official authority directory entries are being added to this tenant registry."></textarea>
+          <div class="form-actions">
+            <span class="form-hint">{{ selectedAuthorityCodes().length }} selected · tenant-scoped · replay-safe · no legal rule activation</span>
+            <button
+              class="primary-button"
+              type="button"
+              [disabled]="authorityCatalogueImporting() || selectedAuthorityCodes().length === 0 || authorityCatalogueReason().trim().length < 10"
+              (click)="importSelectedAuthorityEntries()">
+              {{ authorityCatalogueImporting() ? 'Importing…' : 'Import selected authorities' }}
+            </button>
+          </div>
+        </div>
+
+        <details class="catalogue-sector-details">
+          <summary>Source sector coverage and ERP mapping ({{ catalogue.sectors.length }} sectors)</summary>
+          <div class="catalogue-sector-list">
+            @for (sector of catalogue.sectors; track sector.sector_code) {
+              <article>
+                <strong>{{ sector.sector_label }}</strong>
+                <small>{{ sector.sector_code }} · Authorities: {{ sector.authority_codes.join(', ') }}</small>
+                <small>ERP domains: {{ sector.erp_domains.join(', ') }}</small>
+                @if (sector.notes) { <small>{{ sector.notes }}</small> }
+              </article>
+            }
+          </div>
+        </details>
+
+        <div class="catalogue-unresolved">
+          <strong>Unresolved source scope — intentionally not imported</strong>
+          @for (scope of catalogue.unresolved_scope; track scope.scope_code) {
+            <p>{{ scope.description }}</p>
+          }
+        </div>
+      </section>
+    }
   }
 
   @if (tab() === 'instruments') {
@@ -118,7 +215,7 @@
           <div>
             <span class="panel-kicker">IMMUTABLE SOURCE VERSION</span>
             <h2 id="instrument-form-heading">Capture a legal instrument</h2>
-            <p>Register a source document already stored in the tenant's private document service.</p>
+            <p>Upload authoritative source bytes into tenant-private storage. The server returns the document UUID and SHA-256; source verification is a separate review action.</p>
           </div>
         </div>
         <form [formGroup]="instrumentForm" (ngSubmit)="createInstrument()">
@@ -155,11 +252,20 @@
             </div>
             <div class="form-date-field"><label for="ethiopia-date-02">Published on</label><app-ethiopian-date-input inputId="ethiopia-date-02" formControlName="published_on"></app-ethiopian-date-input>
             </div>
+            <div class="source-upload-block full-span">
+              <label for="instrument-source-file">Official source document (PDF, Office, text, CSV or image; maximum 100 MB)</label>
+              <input id="instrument-source-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp,application/pdf" [disabled]="instrumentSourceUploading()" (change)="uploadInstrumentSource($event)">
+              <small>Files are stored privately under this tenant. The server calculates SHA-256 from the stored source bytes.</small>
+              @if (instrumentSourceUploading()) { <span class="source-upload-status" role="status">Uploading and hashing source bytes…</span> }
+              @if (instrumentSourceUpload(); as source) {
+                <span class="source-upload-status" role="status">Stored privately: {{ source.original_filename }} · {{ source.byte_size }} bytes</span>
+              }
+            </div>
             <label class="full-span">Private document UUID
-              <input formControlName="source_document_reference" placeholder="UUID from the tenant document store">
+              <input formControlName="source_document_reference" readonly placeholder="Filled after successful private upload">
             </label>
-            <label class="full-span">SHA-256 of stored source bytes
-              <input formControlName="source_sha256" minlength="64" maxlength="64" spellcheck="false" placeholder="64-character SHA-256">
+            <label class="full-span">Server-generated SHA-256
+              <input formControlName="source_sha256" readonly minlength="64" maxlength="64" spellcheck="false" placeholder="Filled after successful private upload">
             </label>
             <label class="full-span">Official source URL (HTTPS, optional)
               <input type="url" formControlName="source_url" placeholder="https://official-source.example/document">
@@ -229,8 +335,15 @@
                   <h4>Append a new source version</h4>
                   <form [formGroup]="versionForm" (ngSubmit)="addVersion()">
                     <div class="form-grid">
-                      <label>Private document UUID<input formControlName="source_document_reference"></label>
-                      <label>SHA-256<input formControlName="source_sha256" maxlength="64" minlength="64"></label>
+                      <div class="source-upload-block full-span">
+                        <label for="version-source-file">Upload new official source version (maximum 100 MB)</label>
+                        <input id="version-source-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp,application/pdf" [disabled]="versionSourceUploading()" (change)="uploadVersionSource($event)">
+                        <small>New bytes are stored as a separate private, immutable document object.</small>
+                        @if (versionSourceUploading()) { <span class="source-upload-status" role="status">Uploading and hashing source bytes…</span> }
+                        @if (versionSourceUpload(); as source) { <span class="source-upload-status" role="status">Stored privately: {{ source.original_filename }} · {{ source.byte_size }} bytes</span> }
+                      </div>
+                      <label>Private document UUID<input formControlName="source_document_reference" readonly></label>
+                      <label>Server SHA-256<input formControlName="source_sha256" maxlength="64" minlength="64" readonly></label>
                       <label>Source URL<input type="url" formControlName="source_url"></label>
                       <label>Observed at · {{ displayTimeZone() }}<input type="datetime-local" formControlName="source_observed_at"></label>
                       <div class="form-date-field"><label for="ethiopia-date-05">Publication date</label><app-ethiopian-date-input inputId="ethiopia-date-05" formControlName="publication_date"></app-ethiopian-date-input></div>

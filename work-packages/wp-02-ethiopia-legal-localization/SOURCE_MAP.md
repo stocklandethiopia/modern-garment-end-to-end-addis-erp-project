@@ -128,3 +128,73 @@ The submitted project legal evidence package is an accepted project input. Do no
 - Document-number patterns support Gregorian/Ethiopian date tokens and a sequence placeholder; sequence allocation remains server-side and transactional.
 
 This is a locale/calendar engineering increment, not whole-task acceptance. Full module-wide adoption, complete resource catalogs, other country packs, all local number/document/address rules and the remaining WP-02 statutory source/rule/domain consumers continue as existing task work.
+
+
+## 2 December 2026 — tenant-private statutory source byte intake (existing PROD-WP02-001 / PROD-WP02-002)
+
+**Canonical base:** `delivery/autonomous-wp-01-16` at `ab3955db0957a183b28f9f25975812c5608ea391`.  
+**Working branch:** `work/wp02-regulatory-source-private-upload-2026-12-02`.  
+**Task mapping:** existing `PROD-WP02-001`, `PROD-WP02-002`, `PROD-WP02-008`; retains CAP-006/CAP-007 ownership. No new task, CAP or acceptance ID is created.
+
+### Implemented source ownership
+
+- `backend/app/Http/Controllers/Localization/RegulatorySourceGovernanceController.php` — registry-capability protected multipart statutory-source upload endpoint; it fixes document type to `STATUTORY_SOURCE` and access classification to `RESTRICTED`.
+- `backend/routes/domain-api.php` — rate-limited `POST /api/v1/regulatory/source-documents/upload`.
+- `backend/app/Services/Integration/DocumentIntegrationService.php` — existing private tenant document store; computes SHA-256 from bytes, records tenant-scoped metadata, performs compensating object deletion on metadata failure and chooses object extensions from detected MIME rather than a client-supplied suffix.
+- `backend/tests/Feature/DocumentIntegrationStorageTest.php` — private tenant path, server hash, exact-byte checksum verification, statutory source metadata and non-trusted file-extension regression tests.
+- `frontend/src/app/features/localization/regulatory-workbench.service.ts` — typed multipart upload client; no public storage URL or object path is returned.
+- `frontend/src/app/features/localization/regulatory-workbench.component.*` — upload controls for initial instrument capture and later immutable versions; returned document UUID/SHA are filled as read-only form values. The form refuses registry submission without a successful private upload during the current form session.
+- `frontend/src/app/features/localization/regulatory-workbench.*.spec.ts` — HTTP multipart and component workflow tests.
+
+### Storage, authorization and acceptance boundary
+
+- Upload requires the existing `regulatory.register-instrument` tenant capability; this does not broaden the generic `documents.register` role matrix.
+- Maximum upload is 100 MiB; MIME types are checked server-side against the existing ERP document allow-list; object keys are random and tenant-namespaced.
+- The server selects the fixed `STATUTORY_SOURCE` / `RESTRICTED` metadata; it calculates SHA-256 and returns only document UUID, document code, original filename, media type, byte size, checksum, classification status, access classification and uploaded timestamp.
+- No client-supplied object path, disk name, document type, checksum or public URL is accepted as authority for storage.
+- The upload's checksum is a captured-byte integrity value, not an official-source truth decision. `verifySource` continues to require a distinct verifier, qualification reference, explicit official-source confirmation, checksum confirmation and complete legal metadata. Clause, applicability, proposal, independent review, approval and activation remain separate actions.
+- No legal values, employment/pension rates, payroll calculations or activation flags change. The payroll employee-master/statutory release flags remain false.
+
+
+## 6 December 2026 — source-pinned Ethiopia authority discovery and selected tenant import
+
+**Existing task ownership:** PROD-WP02-001 / PROD-WP02-002 / PROD-WP02-008; CAP-006 / CAP-007. No new task, CAP or acceptance identifier is created.  
+**Working branch:** `work/wp02-regulatory-source-private-upload-2026-12-02`.  
+**Canonical delivery refresh:** the existing work branch was refreshed with the then-current `delivery/autonomous-wp-01-16` commit `5b325a12e36d14f01915ae37f78204a3dbb37806` before further implementation. The PR is still open; no delivery merge is claimed.
+
+### Source catalogue and backend layer
+
+- `backend/resources/regulatory/ethiopia-authority-catalogue.v1.json` — versioned 1.0.0 discovery catalogue containing 11 uniquely named source-directory authority records and all 14 authority/sector mappings from the pinned Section 2 directory.
+- The catalogue is derived only from `docs/localization/ethiopia-legal-regulatory-register.md` (Git blob `769dd9b48cf95994ae9a2e9cbe8374dff946dbfd`) and `docs/localization/ethiopia.md` (Git blob `63842bbcf94086a5765fd44f5cecef0a98d18d74`). A CI verifier computes Git blob SHA-1 from the checked-out bytes and checks those pins.
+- Where the source files do not classify an authority into the runtime authority-level enum, the catalogue records `OTHER` with an explicit mapping explanation rather than asserting a federal, regional or professional classification not stated by the sources.
+- Ministry of Justice cross-index paths are retained on the relevant sector mappings. Establishment-specific regional revenue, labour, municipal, investment and licensing authorities remain unresolved and non-importable until an establishment context and official source are supplied. The unnamed personal-data-designated authority is not fabricated.
+- No legal instrument, statutory rate, tax table, employment threshold, applicability outcome, payroll rule or statutory activation is inserted by the catalogue.
+
+### Authenticated API, tenant persistence and replay behavior
+
+- `GET /api/v1/regulatory/authority-catalogue` is guarded by `regulatory.view-registry` and overlays only the active tenant's import state.
+- `POST /api/v1/regulatory/authority-catalogue/import` is guarded by `regulatory.manage-authorities`, rate limited, and accepts a catalogue version, an explicit selection of authority codes and a reason.
+- `RegulatorySourceGovernanceService::importAuthorityCatalogue()` validates the current catalogue version and selected codes, locks the tenant/catalogue/authority key in PostgreSQL, and uses the existing tenant-unique integration-outbox event key as its replay receipt. The same request returns the original `ALREADY_IMPORTED` receipt without another authority record or duplicate catalogue audit/outbox event.
+- A pre-existing tenant authority code is reused only when its registered name, classification, jurisdiction, official website, domains and sector codes match the catalogue; a conflicting tenant record is rejected for explicit reconciliation.
+- Each first import records source catalogue version/hash and both source pins in the outbox/audit evidence. The event explicitly records `rule_seeded=false` and `statutory_activation=false`. Existing tenant RLS and domain capability gates remain in force; no new cross-tenant API path is introduced.
+
+### Angular workbench and regression coverage
+
+- `frontend/src/app/features/localization/regulatory-workbench.service.ts` — typed catalogue GET/import contracts.
+- `regulatory-workbench.component.ts` and `.html` — source pins, catalogue version/hash, eleven selectable source entries, official source links, sector coverage, unresolved-scope display, import reason, explicit selected import and stale-tenant response suppression.
+- `regulatory-workbench.component.css` — responsive catalogue list and selection controls.
+- The existing source upload handler also now invalidates responses after tenant/instrument changes; source bytes/hash cannot be attached to a different selected instrument after a delayed upload response.
+- `backend/tests/Feature/RegulatorySourceGovernanceWorkflowTest.php` covers source pins, catalogue scope, unknown/stale code rejection, and idempotent import/audit/outbox behavior; `backend/tests/Feature/RegulatoryAuthorityCatalogueApiTest.php` exercises authenticated tenant HTTP routes, domain-role denial, allowed read/import and replay persistence.
+- `backend/tests/Feature/DocumentIntegrationStorageTest.php` adds a forward-only pipe-stream checksum regression. `DocumentIntegrationService::verifyStoredDocumentChecksum()` now consumes the newly opened storage stream from byte zero without assuming `fseek()` support.
+- `frontend/src/app/features/localization/regulatory-workbench.component.spec.ts` covers delayed tenant/instrument upload responses plus explicit catalogue selection/import and delayed tenant-change suppression.
+- `scripts/verify-ethiopia-authority-catalogue.mjs` is wired into the ERP CI workflow to verify both source Git blob pins and the discovery-only/non-activation policy on the exact PR commit.
+
+### Verification boundary
+
+This is a code increment within the existing WP-02 CAP/task ownership, not whole-WP-02 acceptance. The source upload byte/hash integrity, source-catalogue discovery and selected authority import are distinct from official instrument verification, full legal-source completeness, clause evidence, establishment applicability, qualified professional review, compliance approval, and statutory activation. Run ERP CI, migration/static checks and combined WP verification on the latest PR head before any merge. Keep WP-03+ work in its existing fixed sequence and preserve all 128 R3 implementation states.
+
+
+
+### Authorization schema dependency
+
+The seven regulatory role codes already exist in the CHECK constraint added by the existing WP-02 governance migration `backend/database/migrations/2026_12_01_000045_create_regulatory_source_governance.php`. The new API tests verify this existing persisted-role boundary; no additional migration is needed. Existing domain-role RLS, separate owner approval, immutable grant terms and membership-change revocation remain unchanged.
