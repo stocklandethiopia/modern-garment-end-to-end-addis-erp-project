@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\ScopedAccessService;
 use App\Services\Authorization\DomainCapabilityAuthorizer;
+use App\Services\ScopedAccessService;
 use App\Services\TenantProvisioningService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
