@@ -91,6 +91,23 @@ BEGIN
     END LOOP;
 END $$;
 
+
+CREATE OR REPLACE FUNCTION public.regulatory_source_monitor_due_tenants()
+RETURNS TABLE (tenant_id uuid)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $
+    SELECT DISTINCT monitor.tenant_id
+      FROM public.regulatory_source_monitors AS monitor
+     WHERE monitor.monitor_status = 'ACTIVE'
+       AND monitor.next_check_at IS NOT NULL
+       AND monitor.next_check_at <= CURRENT_TIMESTAMP;
+$;
+
+REVOKE ALL ON FUNCTION public.regulatory_source_monitor_due_tenants() FROM PUBLIC, app_runtime;
+GRANT EXECUTE ON FUNCTION public.regulatory_source_monitor_due_tenants() TO app_control;
+
 CREATE TRIGGER regulatory_source_monitor_observations_immutable
     BEFORE UPDATE OR DELETE ON public.regulatory_source_monitor_observations
     FOR EACH ROW EXECUTE FUNCTION public.prevent_regulatory_evidence_mutation();
@@ -108,6 +125,7 @@ SQL);
     public function down(): void
     {
         DB::unprepared(<<<'SQL'
+DROP FUNCTION IF EXISTS public.regulatory_source_monitor_due_tenants();
 DROP TRIGGER IF EXISTS regulatory_source_monitor_observations_immutable
     ON public.regulatory_source_monitor_observations;
 DROP TABLE IF EXISTS public.regulatory_source_monitor_observations CASCADE;
