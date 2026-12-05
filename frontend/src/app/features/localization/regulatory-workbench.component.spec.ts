@@ -21,6 +21,57 @@ const authority = {
   status: 'ACTIVE',
 };
 
+const catalogue = {
+  schema_version: '1.0.0',
+  catalogue_id: 'ET-AUTHORITY-DISCOVERY',
+  catalogue_version: '1.0.0',
+  country_code: 'ET',
+  status: 'DISCOVERY_ONLY',
+  purpose: 'Test-only fixture derived from the pinned Ethiopia source register.',
+  source_section: 'docs/localization/ethiopia-legal-regulatory-register.md#2-authority-directory-and-sector-coverage',
+  source_files: [
+    { path: 'docs/localization/ethiopia-legal-regulatory-register.md', git_blob_sha1: '769dd9b48cf95994ae9a2e9cbe8374dff946dbfd', role: 'Authority directory' },
+    { path: 'docs/localization/ethiopia.md', git_blob_sha1: '63842bbcf94086a5765fd44f5cecef0a98d18d74', role: 'Localization controls' },
+  ],
+  import_policy: {
+    explicit_selection_required: true,
+    selection_limit: 11,
+    requires_regulatory_manage_authorities: true,
+    import_creates_authority_registry_records_only: true,
+    legal_instruments_created: false,
+    statutory_rules_created: false,
+    statutory_activation: false,
+    source_verification: false,
+    auto_seed: false,
+    idempotency_fields: ['tenant_id', 'catalogue_id', 'catalogue_version', 'authority_code'],
+    replay_policy: 'Replay returns the original tenant import receipt.',
+  },
+  authority_level_mapping: { value: 'OTHER', reason: 'The source documents do not classify the runtime enum.' },
+  source_hierarchy_mapping: { value: 1, reason: 'Source directory only; no instrument is verified.' },
+  authorities: [{
+    authority_code: 'ET-MOR',
+    authority_name: 'Ministry of Revenues',
+    authority_level: 'OTHER',
+    authority_level_mapping_note: 'The source register does not assign a runtime authority-level enum.',
+    jurisdiction_code: 'ET',
+    official_website_url: 'https://www.mor.gov.et/',
+    official_domains: ['mor.gov.et', 'justice.gov.et'],
+    sector_codes: ['FEDERAL_REVENUE'],
+    source_hierarchy_level: 1,
+    official_starting_points: ['https://www.mor.gov.et/', 'https://justice.gov.et/en/sector/revenue/'],
+    tenant_import_status: 'NOT_IMPORTED' as const,
+    tenant_authority_id: null,
+  }],
+  sectors: [],
+  unresolved_scope: [{
+    scope_code: 'ESTABLISHMENT_LOCAL_AUTHORITIES',
+    description: 'Local authorities require establishment-specific research.',
+    status: 'REQUIRES_ESTABLISHMENT_CONTEXT',
+    importable: false,
+  }],
+  catalogue_sha256: 'a'.repeat(64),
+};
+
 describe('RegulatoryWorkbenchComponent', () => {
   let fixture: ComponentFixture<RegulatoryWorkbenchComponent>;
   let tenantState: ReturnType<typeof signal>;
@@ -31,6 +82,8 @@ describe('RegulatoryWorkbenchComponent', () => {
     listChangeProposals: ReturnType<typeof vi.fn>;
     listObligations: ReturnType<typeof vi.fn>;
     listInstrumentVersions: ReturnType<typeof vi.fn>;
+    listAuthorityCatalogue: ReturnType<typeof vi.fn>;
+    importAuthorityCatalogue: ReturnType<typeof vi.fn>;
     createAuthority: ReturnType<typeof vi.fn>;
     createInstrument: ReturnType<typeof vi.fn>;
     addInstrumentVersion: ReturnType<typeof vi.fn>;
@@ -53,6 +106,21 @@ describe('RegulatoryWorkbenchComponent', () => {
       listChangeProposals: vi.fn(() => of(page([]))),
       listObligations: vi.fn(() => of(page([]))),
       listInstrumentVersions: vi.fn(() => of(page([]))),
+      listAuthorityCatalogue: vi.fn(() => of({ data: catalogue })),
+      importAuthorityCatalogue: vi.fn((input: { catalogue_version: string; authority_codes: string[]; reason: string }) => of({ data: {
+        catalogue_id: 'ET-AUTHORITY-DISCOVERY',
+        catalogue_version: input.catalogue_version,
+        catalogue_sha256: 'a'.repeat(64),
+        results: input.authority_codes.map((authorityCode) => ({
+          authority_code: authorityCode,
+          authority_id: 'tenant-authority-1',
+          status: 'IMPORTED' as const,
+          event_key: 'ET-AUTHORITY-IMPORT:ET-AUTHORITY-DISCOVERY:1.0.0:'+authorityCode,
+        })),
+        imported_count: input.authority_codes.length,
+        already_imported_count: 0,
+        statutory_activation: false as const,
+      } })),
       createAuthority: vi.fn(() => of({ data: authority })),
       createInstrument: vi.fn(() => of({ data: { id: 'instrument-1' } })),
       addInstrumentVersion: vi.fn(() => of({ data: { id: 'version-1' } })),
@@ -81,6 +149,82 @@ describe('RegulatoryWorkbenchComponent', () => {
 
   afterEach(() => {
     fixture.destroy();
+  });
+
+  it('loads the pinned authority catalogue and imports only explicitly selected tenant entries', () => {
+    fixture.detectChanges();
+
+    expect(api.listAuthorityCatalogue).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.authorityCatalogue()?.catalogue_sha256).toBe('a'.repeat(64));
+    expect(fixture.nativeElement.textContent).toContain('Ethiopia authority catalogue');
+    expect(fixture.nativeElement.textContent).toContain('DESIGNATED_AUTHORITY_UNNAMED'.replaceAll('_', ' '));
+
+    fixture.componentInstance.toggleAuthorityCatalogueSelection('ET-MOR', {
+      target: { checked: true },
+    } as unknown as Event);
+    fixture.componentInstance.setAuthorityCatalogueReason({
+      target: { value: 'Import this official source-directory authority into the active tenant registry.' },
+    } as unknown as Event);
+
+    fixture.componentInstance.importSelectedAuthorityEntries();
+
+    expect(api.importAuthorityCatalogue).toHaveBeenCalledWith({
+      catalogue_version: '1.0.0',
+      authority_codes: ['ET-MOR'],
+      reason: 'Import this official source-directory authority into the active tenant registry.',
+    });
+    expect(fixture.componentInstance.selectedAuthorityCodes()).toEqual([]);
+    expect(fixture.componentInstance.successMessage()).toContain('1 authority entry imported');
+    expect(fixture.componentInstance.successMessage()).toContain('No legal instrument or statutory rule was activated.');
+  });
+
+  it('discards a delayed authority import result after the active tenant changes', () => {
+    const pending = new Subject<{ data: {
+      catalogue_id: string;
+      catalogue_version: string;
+      catalogue_sha256: string;
+      results: Array<{ authority_code: string; authority_id: string | null; status: 'IMPORTED' | 'ALREADY_IMPORTED'; event_key: string }>;
+      imported_count: number;
+      already_imported_count: number;
+      statutory_activation: false;
+    } }>();
+    api.importAuthorityCatalogue.mockReturnValueOnce(pending.asObservable());
+    fixture.detectChanges();
+
+    fixture.componentInstance.toggleAuthorityCatalogueSelection('ET-MOR', {
+      target: { checked: true },
+    } as unknown as Event);
+    fixture.componentInstance.setAuthorityCatalogueReason({
+      target: { value: 'Import the chosen official authority into the current tenant.' },
+    } as unknown as Event);
+    fixture.componentInstance.importSelectedAuthorityEntries();
+    expect(fixture.componentInstance.authorityCatalogueImporting()).toBe(true);
+
+    tenantState.set({
+      id: 'tenant-2',
+      code: 'TEST-ET-2',
+      name: 'Second Regulatory Test Tenant',
+      locale: 'en',
+      timezone: 'Africa/Addis_Ababa',
+      membership_role: 'OWNER',
+    });
+    fixture.detectChanges();
+    pending.next({
+      data: {
+        catalogue_id: 'ET-AUTHORITY-DISCOVERY',
+        catalogue_version: '1.0.0',
+        catalogue_sha256: 'a'.repeat(64),
+        results: [],
+        imported_count: 1,
+        already_imported_count: 0,
+        statutory_activation: false,
+      },
+    });
+    pending.complete();
+
+    expect(fixture.componentInstance.successMessage()).toBe('');
+    expect(fixture.componentInstance.authorityCatalogueImporting()).toBe(false);
+    expect(fixture.componentInstance.selectedAuthorityCodes()).toEqual([]);
   });
 
   it('formats legal-source dates in Gregorian and Ethiopian calendars for the active tenant', () => {
