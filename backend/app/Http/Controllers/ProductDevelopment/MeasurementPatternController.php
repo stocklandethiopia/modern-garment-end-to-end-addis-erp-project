@@ -610,7 +610,6 @@ class MeasurementPatternController extends Controller
         }
     }
 
-
     private function assertStyleScope(
         string $tenantId,
         string $actorId,
