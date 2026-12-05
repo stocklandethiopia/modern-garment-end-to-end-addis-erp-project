@@ -102,4 +102,37 @@ describe('TenantMemberService resource scopes', () => {
     expect(revoke.request.body.reason).toContain('reassigned');
     revoke.flush({ data: { id: 'grant-3', status: 'REVOKED' } });
   });
+  it('requests a customer master domain role and keeps owner approval as a distinct operation', () => {
+    service.requestDomainRole({
+      user_id: 'user-2',
+      role_code: 'CUSTOMER_MASTER_DATA_MANAGER',
+      valid_from: '2026-12-06',
+      valid_to: null,
+      grant_reason: 'Manage onboarding and maintenance of customer master records.',
+    }).subscribe((response) => expect(response.data.status).toBe('PENDING'));
+
+    const request = http.expectOne('/api/v1/enterprise/domain-role-assignments');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.role_code).toBe('CUSTOMER_MASTER_DATA_MANAGER');
+    request.flush({ data: { id: 'assignment-1', status: 'PENDING' } });
+
+    service.approveDomainRole('assignment-1', 'Owner independently verified the requester and business responsibility.')
+      .subscribe((response) => expect(response.data.status).toBe('ACTIVE'));
+
+    const approval = http.expectOne('/api/v1/enterprise/domain-role-assignments/assignment-1/approve');
+    expect(approval.request.method).toBe('POST');
+    expect(approval.request.body.reason).toContain('independently');
+    approval.flush({ data: { id: 'assignment-1', status: 'ACTIVE' } });
+  });
+
+  it('revokes an active tenant domain role with an audited reason', () => {
+    service.revokeDomainRole('assignment-1', 'Customer master responsibility moved to another employee.')
+      .subscribe((response) => expect(response.data.status).toBe('REVOKED'));
+
+    const request = http.expectOne('/api/v1/enterprise/domain-role-assignments/assignment-1/revoke');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.reason).toContain('moved');
+    request.flush({ data: { id: 'assignment-1', status: 'REVOKED' } });
+  });
+
 });
