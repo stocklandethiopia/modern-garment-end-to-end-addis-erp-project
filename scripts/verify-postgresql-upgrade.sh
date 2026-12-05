@@ -98,11 +98,13 @@ TRAIN_COUNT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT"
     '2026_11_30_000043_add_route_condition_evaluation_evidence',
     '2026_11_30_000044_create_initiative_condition_fulfillment',
     '2026_12_01_000045_create_regulatory_source_governance',
-    '2026_12_05_000046_bind_inventory_movement_idempotency_to_payload'
+    '2026_12_05_000046_bind_inventory_movement_idempotency_to_payload',
+    '2026_12_06_000047_create_customer_account_registry',
+    '2026_12_06_000048_add_customer_resource_scope'
   )")"
 FINAL_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
   "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
-if [[ "$TRAIN_COUNT" != "14" || "$FINAL_LAST" != "2026_12_05_000046_bind_inventory_movement_idempotency_to_payload" ]]; then
+if [[ "$TRAIN_COUNT" != "16" || "$FINAL_LAST" != "2026_12_06_000048_add_customer_resource_scope" ]]; then
   echo "Upgrade migration history mismatch: train-count=$TRAIN_COUNT final=$FINAL_LAST." >&2
   exit 1
 fi
@@ -117,7 +119,19 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
   php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv
 )
 
-echo "Create an isolated clone to prove the newest migration rolls back and reapplies cleanly"
+echo "Create an isolated clone to prove the last rollbackable migration (000046) rolls back and reapplies cleanly"
+# Migrations 000047 and 000048 introduce customer master/account data and a
+# tenant-scope security-definer function. They are forward-only by design:
+# deleting customer records or reducing the scope-type contract is not a safe
+# rollback. In this disposable clone only, remove their ledger rows so Laravel
+# can exercise the independent, reversible 000046 payload-integrity migration.
+PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
+DELETE FROM public.migrations
+ WHERE migration IN (
+   '2026_12_06_000047_create_customer_account_registry',
+   '2026_12_06_000048_add_customer_resource_scope'
+ );
+SQL
 PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
   -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$ROLLBACK_DB_NAME\" WITH (FORCE)"
 PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
@@ -160,7 +174,7 @@ fi
   APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \
     DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \
     MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
-    php artisan migrate --force
+    php artisan migrate --force --path=database/migrations/2026_12_05_000046_bind_inventory_movement_idempotency_to_payload.php
 )
 
 ROLLFORWARD_COLUMNS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
@@ -187,4 +201,4 @@ if [[ "$ROLLFORWARD_TABLES" != "14" ]]; then
   exit 1
 fi
 
-echo "PostgreSQL upgrade rehearsal PASS: baseline -> 14 ordered migrations; migration 000046 payload-column rollback and reapply PASS; WP-02 regulatory foundations retained; inventory and forced-RLS guard PASS."
+echo "PostgreSQL upgrade rehearsal PASS: baseline -> 16 ordered migrations; migration 000046 isolated rollback/reapply PASS; forward-only customer account/scope migrations retained; WP-02 regulatory foundations retained; inventory and forced-RLS guard PASS."
