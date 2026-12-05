@@ -14,8 +14,11 @@ use Tests\TestCase;
 class CustomerAccountBoundaryTest extends TestCase
 {
     private string $tenantId;
+
     private string $ownerId;
+
     private string $managerId;
+
     private string $approverId;
 
     protected function setUp(): void
