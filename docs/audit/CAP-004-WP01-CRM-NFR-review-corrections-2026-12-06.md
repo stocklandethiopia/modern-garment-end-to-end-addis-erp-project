@@ -55,3 +55,15 @@ Run on the exact final branch SHA:
 4. Migration static integrity and artifact assembly where configured.
 
 **At this record's creation:** workflow results are pending. No PASS is claimed until GitHub reports completion for this exact SHA.
+
+
+## Codex review cycle 2 — NFR evidence integrity
+
+Two additional findings on the first correction head `c40a4515d12021ebda42a05f23fc506d760a65ee` are corrected in this follow-up commit:
+
+- Evidence strings containing explicit absence/placeholder statements (for example, "No verification evidence is defined") now fail even if they contain evidence keywords and exceed the minimum length.
+- Owner values are parsed as actual approved work-package identifiers. Single IDs, lists and ascending ranges are limited to WP-00 through WP-16. Unknown endpoints (such as WP-99), descending ranges, overlapping ranges and malformed tokens fail.
+
+Regression coverage includes placeholder and pending evidence, WP-99, WP-17, an invalid range endpoint, descending/overlapping ranges, the valid WP-00/WP-16 endpoints, valid multi-WP lists, valid WP-03–WP-15 ranges and the all-WPs owner.
+
+The first four exact-head runs on `c40a4515d12021ebda42a05f23fc506d760a65ee` completed successfully: ERP CI run #47575407245, combined WP verification #47575407214, WP-01 source verification #47575407232 and migration static integrity #47575407199. These results are historical for that earlier head; this follow-up commit requires its own exact-head reruns.
