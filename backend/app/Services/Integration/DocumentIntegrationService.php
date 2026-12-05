@@ -177,11 +177,8 @@ class DocumentIntegrationService
         }
 
         try {
-            $position = fseek($stream, 0, SEEK_SET);
-            if ($position !== 0) {
-                throw ValidationException::withMessages(['document_id' => 'The stored legal source stream could not be positioned at the first byte for checksum verification.']);
-            }
-
+            // Flysystem readStream() supplies a newly opened stream positioned at byte zero.
+            // Do not seek: object-storage streams may be forward-only (for example S3 bodies).
             $context = hash_init('sha256');
             $hashedBytes = hash_update_stream($context, $stream);
             if ($hashedBytes === false) {
