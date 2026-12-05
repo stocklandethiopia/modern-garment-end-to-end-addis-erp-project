@@ -86,6 +86,141 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         Storage::fake('local');
     }
 
+    public function test_ethiopia_authority_catalogue_is_versioned_source_pinned_and_discovery_only(): void
+    {
+        $catalogue = $this->withinTenant(function (): array {
+            return app(RegulatorySourceGovernanceService::class)->authorityCatalogue($this->tenantId);
+        });
+
+        self::assertSame('ET-AUTHORITY-DISCOVERY', $catalogue['catalogue_id']);
+        self::assertSame('1.0.0', $catalogue['catalogue_version']);
+        self::assertSame('DISCOVERY_ONLY', $catalogue['status']);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $catalogue['catalogue_sha256']);
+        self::assertCount(11, $catalogue['authorities']);
+        self::assertCount(14, $catalogue['sectors']);
+        self::assertSame('769dd9b48cf95994ae9a2e9cbe8374dff946dbfd', $catalogue['source_files'][0]['git_blob_sha1']);
+        self::assertSame('63842bbcf94086a5765fd44f5cecef0a98d18d74', $catalogue['source_files'][1]['git_blob_sha1']);
+        self::assertFalse($catalogue['import_policy']['statutory_activation']);
+        self::assertFalse($catalogue['import_policy']['statutory_rules_created']);
+        self::assertSame('DESIGNATED_AUTHORITY_UNNAMED', $catalogue['sectors'][11]['resolution_state']);
+        self::assertFalse($catalogue['unresolved_scope'][0]['importable']);
+        self::assertSame('NOT_IMPORTED', $catalogue['authorities'][0]['tenant_import_status']);
+    }
+
+    public function test_selected_authority_catalogue_import_is_idempotent_and_appends_audit_and_outbox_evidence(): void
+    {
+        $state = $this->withinTenant(function (): array {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $reason = 'Import the selected source-directory authority into this tenant registry for governed legal-source discovery.';
+            $first = $service->importAuthorityCatalogue(
+                $this->tenantId,
+                $this->actors[0],
+                ['ET-MOR'],
+                '1.0.0',
+                $reason,
+            );
+            $authority = DB::table('regulatory_authorities')
+                ->where('tenant_id', $this->tenantId)
+                ->where('authority_code', 'ET-MOR')
+                ->first();
+            self::assertNotNull($authority);
+
+            $eventKey = 'ET-AUTHORITY-IMPORT:ET-AUTHORITY-DISCOVERY:1.0.0:ET-MOR';
+            $eventCountAfterFirst = DB::table('integration_outbox_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('event_key', $eventKey)
+                ->count();
+            $auditCountAfterFirst = DB::table('audit_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('action', 'REGULATORY_AUTHORITY_CATALOGUE_IMPORTED')
+                ->where('object_id', $authority->id)
+                ->count();
+
+            $second = $service->importAuthorityCatalogue(
+                $this->tenantId,
+                $this->actors[0],
+                ['ET-MOR'],
+                '1.0.0',
+                $reason,
+            );
+            $eventCountAfterReplay = DB::table('integration_outbox_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('event_key', $eventKey)
+                ->count();
+            $auditCountAfterReplay = DB::table('audit_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('action', 'REGULATORY_AUTHORITY_CATALOGUE_IMPORTED')
+                ->where('object_id', $authority->id)
+                ->count();
+            $payload = json_decode((string) DB::table('integration_outbox_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('event_key', $eventKey)
+                ->value('payload'), true) ?: [];
+
+            return [
+                'first' => $first,
+                'second' => $second,
+                'authority_count' => DB::table('regulatory_authorities')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('authority_code', 'ET-MOR')
+                    ->count(),
+                'event_count_first' => $eventCountAfterFirst,
+                'event_count_replay' => $eventCountAfterReplay,
+                'audit_count_first' => $auditCountAfterFirst,
+                'audit_count_replay' => $auditCountAfterReplay,
+                'event_attributes' => $payload['attributes'] ?? [],
+            ];
+        });
+
+        self::assertSame(1, $state['first']['imported_count']);
+        self::assertSame('IMPORTED', $state['first']['results'][0]['status']);
+        self::assertSame(1, $state['second']['already_imported_count']);
+        self::assertSame('ALREADY_IMPORTED', $state['second']['results'][0]['status']);
+        self::assertSame(1, $state['authority_count']);
+        self::assertSame(1, $state['event_count_first']);
+        self::assertSame(1, $state['event_count_replay']);
+        self::assertSame(1, $state['audit_count_first']);
+        self::assertSame(1, $state['audit_count_replay']);
+        self::assertSame('ET-MOR', $state['event_attributes']['authority_code']);
+        self::assertFalse($state['event_attributes']['rule_seeded']);
+        self::assertFalse($state['event_attributes']['statutory_activation']);
+    }
+
+    public function test_authority_catalogue_import_rejects_unknown_codes_and_stale_versions(): void
+    {
+        $this->withinTenant(function (): void {
+            $service = app(RegulatorySourceGovernanceService::class);
+
+            try {
+                $service->importAuthorityCatalogue(
+                    $this->tenantId,
+                    $this->actors[0],
+                    ['ET-NOT-IN-CATALOGUE'],
+                    '1.0.0',
+                    'Reject unregistered codes without creating an authority record.',
+                );
+                self::fail('Unknown authority codes must be rejected.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('authority_codes', $exception->errors());
+            }
+
+            try {
+                $service->importAuthorityCatalogue(
+                    $this->tenantId,
+                    $this->actors[0],
+                    ['ET-MOR'],
+                    '0.9.0',
+                    'Reject stale catalogue versions before importing a tenant authority.',
+                );
+                self::fail('Stale catalogue versions must be rejected.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('catalogue_version', $exception->errors());
+            }
+
+            self::assertSame(0, DB::table('regulatory_authorities')->where('tenant_id', $this->tenantId)->count());
+        });
+    }
+
     public function test_regulatory_source_to_activation_requires_eight_distinct_actors_and_hashes_the_decision(): void
     {
         $state = $this->withinTenant(function (): array {
