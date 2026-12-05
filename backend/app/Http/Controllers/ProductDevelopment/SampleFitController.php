@@ -213,10 +213,6 @@ class SampleFitController extends Controller
             abort_if($sampleRequest === null, 404);
             $this->assertSampleRequestEditor($sampleRequest, $actorId, $tenantContext);
             $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
-            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
-            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
-            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
-            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
             abort_unless($sampleRequest->status === 'CORRECTION_REQUIRED', 422, 'A correction round can only be created after a fit decision requests correction.');
 
             $roundNo = (int) $sampleRequest->current_round_no + 1;
