@@ -113,6 +113,7 @@ class RegulatorySourceGovernanceService
         $catalogue = $this->readAuthorityCatalogue();
         $catalogueId = (string) $catalogue['catalogue_id'];
         $catalogueVersion = (string) $catalogue['catalogue_version'];
+        $catalogueSha256 = hash('sha256', $this->canonicalJson($catalogue));
         $eventKeys = array_map(
             fn (array $entry): string => $this->authorityCatalogueImportEventKey(
                 $catalogueId,
@@ -142,7 +143,7 @@ class RegulatorySourceGovernanceService
         }
         unset($entry);
 
-        $catalogue['catalogue_sha256'] = hash('sha256', $this->canonicalJson($catalogue));
+        $catalogue['catalogue_sha256'] = $catalogueSha256;
 
         return $catalogue;
     }
