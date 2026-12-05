@@ -9,6 +9,73 @@ export interface RegulatoryPage<T> {
   total: number;
 }
 
+export interface UploadedStatutorySource {
+  id: string;
+  document_code: string;
+  original_filename: string;
+  media_type: string;
+  byte_size: number;
+  sha256: string;
+  classification_status: string;
+  access_classification: string;
+  uploaded_at: string;
+}
+
+export interface AuthorityCatalogueEntry {
+  authority_code: string;
+  authority_name: string;
+  authority_level: string;
+  authority_level_mapping_note: string;
+  jurisdiction_code: string;
+  official_website_url: string;
+  official_domains: string[];
+  sector_codes: string[];
+  source_hierarchy_level: number;
+  official_starting_points: string[];
+  tenant_import_status?: 'NOT_IMPORTED' | 'IMPORTED';
+  tenant_authority_id?: string | null;
+}
+
+export interface AuthorityCatalogueSector {
+  sector_code: string;
+  sector_label: string;
+  authority_codes: string[];
+  erp_domains: string[];
+  starting_points: string[];
+  resolution_state?: string;
+  notes?: string;
+}
+
+export interface AuthorityCatalogue {
+  schema_version: string;
+  catalogue_id: string;
+  catalogue_version: string;
+  country_code: string;
+  status: string;
+  purpose: string;
+  source_section: string;
+  source_files: Array<{ path: string; git_blob_sha1: string; role: string }>;
+  import_policy: {
+    explicit_selection_required: boolean;
+    selection_limit: number;
+    requires_regulatory_manage_authorities: boolean;
+    import_creates_authority_registry_records_only: boolean;
+    legal_instruments_created: boolean;
+    statutory_rules_created: boolean;
+    statutory_activation: boolean;
+    source_verification: boolean;
+    auto_seed: boolean;
+    idempotency_fields: string[];
+    replay_policy: string;
+  };
+  authority_level_mapping: { value: string; reason: string };
+  source_hierarchy_mapping: { value: number; reason: string };
+  authorities: AuthorityCatalogueEntry[];
+  sectors: AuthorityCatalogueSector[];
+  unresolved_scope: Array<{ scope_code: string; description: string; status: string; importable: boolean }>;
+  catalogue_sha256: string;
+}
+
 export interface RegulatoryAuthority {
   id: string;
   authority_code: string;
@@ -104,6 +171,40 @@ export class RegulatoryWorkbenchService {
 
   private pageParams(): HttpParams {
     return new HttpParams().set('page', '1').set('per_page', '100');
+  }
+
+  uploadStatutorySource(file: File): Observable<{ data: UploadedStatutorySource }> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.post<{ data: UploadedStatutorySource }>(this.root + '/source-documents/upload', body);
+  }
+
+  listAuthorityCatalogue(): Observable<{ data: AuthorityCatalogue }> {
+    return this.http.get<{ data: AuthorityCatalogue }>(this.root + '/authority-catalogue');
+  }
+
+  importAuthorityCatalogue(input: {
+    catalogue_version: string;
+    authority_codes: string[];
+    reason: string;
+  }): Observable<{ data: {
+    catalogue_id: string;
+    catalogue_version: string;
+    catalogue_sha256: string;
+    results: Array<{ authority_code: string; authority_id: string | null; status: 'IMPORTED' | 'ALREADY_IMPORTED'; event_key: string }>;
+    imported_count: number;
+    already_imported_count: number;
+    statutory_activation: false;
+  } }> {
+    return this.http.post<{ data: {
+      catalogue_id: string;
+      catalogue_version: string;
+      catalogue_sha256: string;
+      results: Array<{ authority_code: string; authority_id: string | null; status: 'IMPORTED' | 'ALREADY_IMPORTED'; event_key: string }>;
+      imported_count: number;
+      already_imported_count: number;
+      statutory_activation: false;
+    } }>(this.root + '/authority-catalogue/import', input);
   }
 
   listAuthorities(): Observable<RegulatoryPage<RegulatoryAuthority>> {

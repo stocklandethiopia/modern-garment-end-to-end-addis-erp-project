@@ -181,6 +181,21 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  wp02-authority-catalogue:
+    name: WP-02 source-pinned Ethiopia authority catalogue
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: Verify source pins and discovery-only import policy
+        run: node scripts/verify-ethiopia-authority-catalogue.mjs
+
   lockfiles:
     name: Commit resolved dependency lockfiles
     if: github.event_name == 'push' && github.ref == 'refs/heads/delivery/autonomous-wp-01-16'

@@ -5,7 +5,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { AuthSessionService } from '../../core/auth/auth-session.service';
 import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { EthiopiaLocaleService } from '../../core/localization/ethiopia-locale.service';
-import { RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService } from './regulatory-workbench.service';
+import { AuthorityCatalogue, RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
 
 type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obligations';
 
@@ -23,6 +23,10 @@ export class RegulatoryWorkbenchComponent {
   private readonly locale = inject(EthiopiaLocaleService);
   readonly tab = signal<Tab>('authorities');
   readonly authorities = signal<RegulatoryAuthority[]>([]);
+  readonly authorityCatalogue = signal<AuthorityCatalogue | null>(null);
+  readonly selectedAuthorityCodes = signal<string[]>([]);
+  readonly authorityCatalogueReason = signal('');
+  readonly authorityCatalogueImporting = signal(false);
   readonly instruments = signal<RegulatoryInstrument[]>([]);
   readonly versions = signal<RegulatoryInstrumentVersion[]>([]);
   readonly clauses = signal<RegulatoryClause[]>([]);
@@ -36,7 +40,14 @@ export class RegulatoryWorkbenchComponent {
   readonly saving = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
+  readonly instrumentSourceUploading = signal(false);
+  readonly versionSourceUploading = signal(false);
+  readonly instrumentSourceUpload = signal<UploadedStatutorySource | null>(null);
+  readonly versionSourceUpload = signal<UploadedStatutorySource | null>(null);
   private sequence = 0;
+  private instrumentSourceUploadSequence = 0;
+  private versionSourceUploadSequence = 0;
+  private authorityCatalogueImportSequence = 0;
 
   readonly authorityLevels = ['FEDERAL','REGIONAL','CITY','MUNICIPAL','PROFESSIONAL','STANDARD_BODY','OTHER'];
   readonly instrumentTypes = ['PROCLAMATION','REGULATION','DIRECTIVE','CIRCULAR','NOTICE','GAZETTE','RULING','FORM','GUIDANCE','STANDARD','PERMIT','OTHER'];
@@ -119,7 +130,19 @@ export class RegulatoryWorkbenchComponent {
     effect(() => {
       const tenantId = this.session.activeTenant()?.id;
       const seq = ++this.sequence;
+      this.instrumentSourceUploadSequence += 1;
+      this.versionSourceUploadSequence += 1;
+      this.authorityCatalogueImportSequence += 1;
+      this.authorityCatalogueImporting.set(false);
+      this.selectedAuthorityCodes.set([]);
+      this.authorityCatalogueReason.set('');
       if (!tenantId) { this.clearState(); return; }
+      this.instrumentSourceUpload.set(null);
+      this.versionSourceUpload.set(null);
+      this.instrumentSourceUploading.set(false);
+      this.versionSourceUploading.set(false);
+      this.instrumentForm.patchValue({source_document_reference: '', source_sha256: ''});
+      this.versionForm.patchValue({source_document_reference: '', source_sha256: ''});
       this.loadAll(seq);
     });
   }
@@ -128,12 +151,14 @@ export class RegulatoryWorkbenchComponent {
     this.loading.set(true);
     forkJoin({
       authorities:this.api.listAuthorities(), instruments:this.api.listInstruments(),
+      authorityCatalogue:this.api.listAuthorityCatalogue(),
       applicability:this.api.listApplicabilityProfiles(), proposals:this.api.listChangeProposals(),
       obligations:this.api.listObligations(),
     }).subscribe({
       next: r => {
         if (seq !== this.sequence) return;
         this.authorities.set(r.authorities.data); this.instruments.set(r.instruments.data);
+        this.authorityCatalogue.set(r.authorityCatalogue.data);
         this.applicability.set(r.applicability.data); this.proposals.set(r.proposals.data);
         this.obligations.set(r.obligations.data); this.loading.set(false);
       },
@@ -151,10 +176,18 @@ export class RegulatoryWorkbenchComponent {
   }
 
   private clearState(): void {
-    this.authorities.set([]); this.instruments.set([]); this.versions.set([]); this.clauses.set([]);
+    this.instrumentSourceUploadSequence += 1;
+    this.versionSourceUploadSequence += 1;
+    this.authorityCatalogueImportSequence += 1;
+    this.authorities.set([]); this.authorityCatalogue.set(null);
+    this.selectedAuthorityCodes.set([]); this.authorityCatalogueReason.set('');
+    this.authorityCatalogueImporting.set(false);
+    this.instruments.set([]); this.versions.set([]); this.clauses.set([]);
     this.applicability.set([]); this.proposals.set([]); this.obligations.set([]);
     this.selectedInstrument.set(null); this.selectedVersion.set(null); this.selectedProposal.set(null);
     this.loading.set(false);
+    this.instrumentSourceUploading.set(false); this.versionSourceUploading.set(false);
+    this.instrumentSourceUpload.set(null); this.versionSourceUpload.set(null);
   }
 
   private valid(form: {invalid:boolean;markAllAsTouched:()=>void}): boolean {
@@ -200,7 +233,140 @@ export class RegulatoryWorkbenchComponent {
     try{return this.locale.tenantLocalDateTimeToUtc(value);}
     catch(error){this.errorMessage.set(error instanceof Error?error.message:'The tenant-local time could not be converted to UTC.');return null;}
   }
+  uploadInstrumentSource(event: Event): void { this.uploadSourceFile(event, 'instrument'); }
+  uploadVersionSource(event: Event): void { this.uploadSourceFile(event, 'version'); }
+
+  private uploadSourceFile(event: Event, target: 'instrument' | 'version'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (file.size > 100 * 1024 * 1024) {
+      this.errorMessage.set('Source files must not exceed 100 MB.');
+      input.value = '';
+      return;
+    }
+
+    const tenantId = this.session.activeTenant()?.id;
+    if (!tenantId) { input.value = ''; return; }
+
+    const isInstrument = target === 'instrument';
+    const expectedInstrumentId = isInstrument ? null : this.selectedInstrument()?.id ?? null;
+    if (!isInstrument && !expectedInstrumentId) {
+      input.value = '';
+      this.errorMessage.set('Select an instrument before uploading a new source version.');
+      return;
+    }
+
+    const requestSequence = isInstrument
+      ? ++this.instrumentSourceUploadSequence
+      : ++this.versionSourceUploadSequence;
+    const progress = isInstrument ? this.instrumentSourceUploading : this.versionSourceUploading;
+    const sourceState = isInstrument ? this.instrumentSourceUpload : this.versionSourceUpload;
+    const form = isInstrument ? this.instrumentForm : this.versionForm;
+    const isCurrentRequest = (): boolean => {
+      const sequenceIsCurrent = isInstrument
+        ? requestSequence === this.instrumentSourceUploadSequence
+        : requestSequence === this.versionSourceUploadSequence;
+
+      return sequenceIsCurrent
+        && this.session.activeTenant()?.id === tenantId
+        && (isInstrument || this.selectedInstrument()?.id === expectedInstrumentId);
+    };
+
+    // Clear the browser input immediately; the File object remains valid for the request.
+    input.value = '';
+    sourceState.set(null);
+    form.patchValue({ source_document_reference: '', source_sha256: '' });
+    progress.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+
+    this.api.uploadStatutorySource(file).subscribe({
+      next: (response) => {
+        if (!isCurrentRequest()) return;
+        form.patchValue({
+          source_document_reference: response.data.id,
+          source_sha256: response.data.sha256,
+        });
+        sourceState.set(response.data);
+        progress.set(false);
+        this.successMessage.set('Source bytes are stored in tenant-private storage. The server generated this SHA-256; source verification is still a separate review step.');
+      },
+      error: (error) => {
+        if (!isCurrentRequest()) return;
+        progress.set(false);
+        this.errorMessage.set(error.status === 403
+          ? 'The server denied source upload because the actor lacks the regulatory registration capability.'
+          : error.error?.message ?? 'The private source upload failed. No source version has been registered.');
+        input.value = '';
+      },
+    });
+  }
+
   displayDomains(value:string[]|string):string{return Array.isArray(value)?value.join(', '):value;}
+  setAuthorityCatalogueReason(event: Event): void {
+    this.authorityCatalogueReason.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  toggleAuthorityCatalogueSelection(authorityCode: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedAuthorityCodes.update((selected) => checked
+      ? [...new Set([...selected, authorityCode])]
+      : selected.filter((code) => code !== authorityCode));
+  }
+
+  importSelectedAuthorityEntries(): void {
+    const catalogue = this.authorityCatalogue();
+    const tenantId = this.session.activeTenant()?.id;
+    const authorityCodes = this.selectedAuthorityCodes();
+    const reason = this.authorityCatalogueReason().trim();
+
+    if (!tenantId || !catalogue) {
+      this.errorMessage.set('Select an active tenant and load the authority catalogue before importing.');
+      return;
+    }
+    if (authorityCodes.length === 0) {
+      this.errorMessage.set('Select at least one authority entry to import.');
+      return;
+    }
+    if (reason.length < 10 || reason.length > 1000) {
+      this.errorMessage.set('Enter an import reason between 10 and 1000 characters.');
+      return;
+    }
+
+    const requestSequence = ++this.authorityCatalogueImportSequence;
+    this.authorityCatalogueImporting.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.api.importAuthorityCatalogue({
+      catalogue_version: catalogue.catalogue_version,
+      authority_codes: authorityCodes,
+      reason,
+    }).subscribe({
+      next: (response) => {
+        if (requestSequence !== this.authorityCatalogueImportSequence
+          || this.session.activeTenant()?.id !== tenantId) return;
+        this.authorityCatalogueImporting.set(false);
+        this.selectedAuthorityCodes.set([]);
+        this.authorityCatalogueReason.set('');
+        this.successMessage.set(
+          response.data.imported_count+' authority entr'+(response.data.imported_count === 1 ? 'y' : 'ies')
+          +' imported; '+response.data.already_imported_count+' already present. No legal instrument or statutory rule was activated.',
+        );
+        this.reload();
+      },
+      error: (error) => {
+        if (requestSequence !== this.authorityCatalogueImportSequence
+          || this.session.activeTenant()?.id !== tenantId) return;
+        this.authorityCatalogueImporting.set(false);
+        this.errorMessage.set(error.status === 403
+          ? 'The server denied catalogue import because the actor lacks the tenant authority-management capability.'
+          : error.error?.message ?? 'The selected authority entries were not imported.');
+      },
+    });
+  }
+
 
   createAuthority():void{
     if(!this.valid(this.authorityForm))return;const v=this.authorityForm.getRawValue();
@@ -213,7 +379,15 @@ export class RegulatoryWorkbenchComponent {
   }
 
   createInstrument():void{
-    if(!this.valid(this.instrumentForm))return;const v=this.instrumentForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
+    if(!this.valid(this.instrumentForm))return;
+    const v=this.instrumentForm.getRawValue();
+    const uploaded=this.instrumentSourceUpload();
+    if(!uploaded||uploaded.id!==v.source_document_reference||uploaded.sha256!==v.source_sha256){
+      this.errorMessage.set('Upload the authoritative source file here before registering the instrument.');
+      return;
+    }
+    const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);
+    if(!sourceObservedAt)return;
     this.command(()=>this.api.createInstrument({
       authority_id:v.authority_id,instrument_code:v.instrument_code.trim(),instrument_type:v.instrument_type,
       instrument_number:v.instrument_number.trim(),title:v.title.trim(),native_language_code:v.native_language_code.trim()||null,
@@ -225,17 +399,30 @@ export class RegulatoryWorkbenchComponent {
   }
 
   selectInstrument(i:RegulatoryInstrument):void{
+    this.versionSourceUploadSequence += 1;
+    this.versionSourceUpload.set(null);
+    this.versionSourceUploading.set(false);
+    this.versionForm.patchValue({source_document_reference:'',source_sha256:''});
     this.selectedInstrument.set(i);this.selectedVersion.set(null);this.clauses.set([]);
     this.api.listInstrumentVersions(i.id).subscribe({next:r=>this.versions.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Versions could not be loaded.')});
   }
-  closeInstrument():void{this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
+  closeInstrument():void{this.versionSourceUploadSequence += 1;this.versionSourceUpload.set(null);this.versionSourceUploading.set(false);this.selectedInstrument.set(null);this.selectedVersion.set(null);this.versions.set([]);this.clauses.set([]);}
   selectVersion(v:RegulatoryInstrumentVersion):void{
     this.selectedVersion.set(v);this.api.listClauses(v.id).subscribe({next:r=>this.clauses.set(r.data),error:e=>this.errorMessage.set(e.error?.message??'Clauses could not be loaded.')});
     this.applicabilityForm.patchValue({instrument_version_id:v.id});this.proposalForm.patchValue({instrument_version_id:v.id});
   }
 
   addVersion():void{
-    const i=this.selectedInstrument();if(!i||!this.valid(this.versionForm))return;const v=this.versionForm.getRawValue();const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);if(!sourceObservedAt)return;
+    const i=this.selectedInstrument();
+    if(!i||!this.valid(this.versionForm))return;
+    const v=this.versionForm.getRawValue();
+    const uploaded=this.versionSourceUpload();
+    if(!uploaded||uploaded.id!==v.source_document_reference||uploaded.sha256!==v.source_sha256){
+      this.errorMessage.set('Upload the new source-version bytes before appending this version.');
+      return;
+    }
+    const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);
+    if(!sourceObservedAt)return;
     this.command(()=>this.api.addInstrumentVersion(i.id,{
       source_document_reference:v.source_document_reference.trim(),source_sha256:v.source_sha256.trim().toLowerCase(),
       source_url:v.source_url.trim()||null,source_observed_at:sourceObservedAt,publication_date:v.publication_date||null,
