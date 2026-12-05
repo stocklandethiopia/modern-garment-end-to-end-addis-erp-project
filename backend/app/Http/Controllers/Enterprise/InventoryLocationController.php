@@ -25,7 +25,7 @@ class InventoryLocationController extends Controller
         'RETURNS',
     ];
 
-    public function index(string $nodeId, TenantContext $tenantContext): JsonResponse
+    public function index(Request $request, string $nodeId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $node = DB::table('operational_nodes')
@@ -49,7 +49,7 @@ class InventoryLocationController extends Controller
         return response()->json($locations);
     }
 
-    public function store(Request $request, string $nodeId, TenantContext $tenantContext): JsonResponse
+    public function store(Request $request, string $nodeId, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant administrator permission is required.');
 
