@@ -20,7 +20,8 @@ class RegulatorySourceGovernanceController extends Controller
         private readonly RegulatorySourceGovernanceService $regulatory,
         private readonly DocumentIntegrationService $documents,
         private readonly TenantContextResolver $tenant,
-    ) {}
+    ) {
+    }
 
     public function uploadSourceDocument(Request $request): JsonResponse
     {
@@ -454,7 +455,6 @@ class RegulatorySourceGovernanceController extends Controller
             $this->tenant->requireTenantId(), $this->tenant->requireActorId(), $data,
         )], 201);
     }
-
 
     public function showSourceMonitor(string $instrumentId, string $versionId): JsonResponse
     {
