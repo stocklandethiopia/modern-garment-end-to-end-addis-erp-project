@@ -129,7 +129,7 @@ class RegulatorySourceGovernanceService
             ->get(['event_key', 'payload'])
             ->keyBy('event_key');
 
-        foreach ($catalogue['authorities'] as &$entry) {
+        foreach ($catalogue['authorities'] as & $entry) {
             $eventKey = $this->authorityCatalogueImportEventKey(
                 $catalogueId,
                 $catalogueVersion,
