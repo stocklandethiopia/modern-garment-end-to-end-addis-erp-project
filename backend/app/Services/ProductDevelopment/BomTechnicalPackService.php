@@ -8,9 +8,7 @@ use Illuminate\Support\Str;
 
 class BomTechnicalPackService
 {
-    public function __construct(private readonly ScopedAccessService $scopes)
-    {
-    }
+    public function __construct(private readonly ScopedAccessService $scopes) {}
 
     public function bomVersions(string $tenantId, string $styleId, string $actorId): mixed
     {
@@ -722,7 +720,6 @@ class BomTechnicalPackService
             ];
         });
     }
-
 
     private function assertStyleScope(
         string $tenantId,
