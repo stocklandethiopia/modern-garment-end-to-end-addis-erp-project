@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\ProductDevelopment;
 
 use App\Http\Controllers\Controller;
+use App\Services\ScopedAccessService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,10 +14,11 @@ use Illuminate\Validation\ValidationException;
 
 class SampleFitController extends Controller
 {
-    public function sampleRequests(string $styleId, TenantContext $tenantContext): JsonResponse
+    public function sampleRequests(string $styleId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $this->findStyle($styleId, $tenantId);
+        $this->assertStyleScope($tenantId, (string) $request->user()->getAuthIdentifier(), $styleId, $scopes, 'READ');
 
         return response()->json([
             'data' => DB::table('sample_requests as sr')
@@ -35,10 +37,11 @@ class SampleFitController extends Controller
         ]);
     }
 
-    public function showSampleRequest(string $sampleRequestId, TenantContext $tenantContext): JsonResponse
+    public function showSampleRequest(string $sampleRequestId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $sampleRequest = $this->findSampleRequest($sampleRequestId, $tenantId);
+        $this->assertSampleRequestScope($sampleRequest, $tenantId, (string) $request->user()->getAuthIdentifier(), $scopes, 'READ');
 
         $rounds = DB::table('sample_rounds')
             ->where('tenant_id', $tenantId)
@@ -75,7 +78,7 @@ class SampleFitController extends Controller
         ]);
     }
 
-    public function createSampleRequest(string $styleId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function createSampleRequest(string $styleId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -94,6 +97,7 @@ class SampleFitController extends Controller
 
         $style = $this->findStyle($styleId, $tenantId);
         $this->assertStyleEditor($style, $actorId, $tenantContext);
+        $this->assertStyleScope($tenantId, $actorId, $styleId, $scopes, 'CREATE');
         abort_unless($style->status === 'PATTERN_DEVELOPMENT', 422, 'A currently approved pattern is required before sample development can start.');
 
         $source = DB::table('pattern_revisions as pr')
@@ -190,7 +194,7 @@ class SampleFitController extends Controller
         ], 201);
     }
 
-    public function createSampleRound(string $sampleRequestId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function createSampleRound(string $sampleRequestId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -199,7 +203,7 @@ class SampleFitController extends Controller
             'planned_quantity' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
-        $result = DB::transaction(function () use ($tenantId, $actorId, $sampleRequestId, $data, $tenantContext): array {
+        $result = DB::transaction(function () use ($tenantId, $actorId, $sampleRequestId, $data, $tenantContext, $scopes): array {
             $sampleRequest = DB::table('sample_requests')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $sampleRequestId)
@@ -208,6 +212,11 @@ class SampleFitController extends Controller
 
             abort_if($sampleRequest === null, 404);
             $this->assertSampleRequestEditor($sampleRequest, $actorId, $tenantContext);
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'CREATE');
             abort_unless($sampleRequest->status === 'CORRECTION_REQUIRED', 422, 'A correction round can only be created after a fit decision requests correction.');
 
             $roundNo = (int) $sampleRequest->current_round_no + 1;
@@ -248,12 +257,12 @@ class SampleFitController extends Controller
         return response()->json($result, 201);
     }
 
-    public function startSampleRound(string $sampleRequestId, string $roundId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function startSampleRound(string $sampleRequestId, string $roundId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
 
-        $round = DB::transaction(function () use ($tenantId, $actorId, $sampleRequestId, $roundId, $tenantContext): object {
+        $round = DB::transaction(function () use ($tenantId, $actorId, $sampleRequestId, $roundId, $tenantContext, $scopes): object {
             $sampleRequest = DB::table('sample_requests')->where('tenant_id', $tenantId)->where('id', $sampleRequestId)->lockForUpdate()->first();
             abort_if($sampleRequest === null, 404);
             $this->assertSampleRequestEditor($sampleRequest, $actorId, $tenantContext);
@@ -287,7 +296,7 @@ class SampleFitController extends Controller
         return response()->json(['data' => $round]);
     }
 
-    public function completeSampleRound(string $sampleRequestId, string $roundId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function completeSampleRound(string $sampleRequestId, string $roundId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -296,7 +305,7 @@ class SampleFitController extends Controller
             'completion_summary' => ['required', 'string', 'min:10', 'max:4000'],
         ]);
 
-        $round = DB::transaction(function () use ($tenantId, $actorId, $sampleRequestId, $roundId, $data, $tenantContext): object {
+        $round = DB::transaction(function () use ($tenantId, $actorId, $sampleRequestId, $roundId, $data, $tenantContext, $scopes): object {
             $sampleRequest = DB::table('sample_requests')->where('tenant_id', $tenantId)->where('id', $sampleRequestId)->lockForUpdate()->first();
             abort_if($sampleRequest === null, 404);
             $this->assertSampleRequestEditor($sampleRequest, $actorId, $tenantContext);
@@ -333,7 +342,7 @@ class SampleFitController extends Controller
         return response()->json(['data' => $round]);
     }
 
-    public function createFitSession(string $roundId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function createFitSession(string $roundId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -365,6 +374,7 @@ class SampleFitController extends Controller
 
         abort_if($round === null, 404);
         $this->assertSampleRequestEditor($round, $actorId, $tenantContext);
+        $this->assertStyleScope($tenantId, $actorId, (string) $round->style_id, $scopes, 'CREATE');
         abort_unless($round->round_status === 'COMPLETED', 422, 'A fit session can only be created from a completed sample build round.');
         abort_unless(in_array($round->sample_request_status, ['AWAITING_FIT', 'CORRECTION_REQUIRED'], true), 422, 'The sample request is not ready for fit review.');
 
@@ -400,7 +410,7 @@ class SampleFitController extends Controller
         ], 201);
     }
 
-    public function recordFitObservations(string $fitSessionId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function recordFitObservations(string $fitSessionId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
@@ -414,7 +424,7 @@ class SampleFitController extends Controller
             'observations.*.corrective_action' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        DB::transaction(function () use ($tenantId, $actorId, $fitSessionId, $data, $tenantContext): void {
+        DB::transaction(function () use ($tenantId, $actorId, $fitSessionId, $data, $tenantContext, $scopes): void {
             $session = DB::table('fit_sessions')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $fitSessionId)
@@ -483,12 +493,12 @@ class SampleFitController extends Controller
         ], 201);
     }
 
-    public function submitFitSession(string $fitSessionId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function submitFitSession(string $fitSessionId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         $tenantId = $tenantContext->tenantId();
         $actorId = (string) $request->user()->getAuthIdentifier();
 
-        $session = DB::transaction(function () use ($tenantId, $actorId, $fitSessionId, $tenantContext): object {
+        $session = DB::transaction(function () use ($tenantId, $actorId, $fitSessionId, $tenantContext, $scopes): object {
             $session = DB::table('fit_sessions')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $fitSessionId)
@@ -527,7 +537,7 @@ class SampleFitController extends Controller
         return response()->json(['data' => $session]);
     }
 
-    public function decideFitSession(string $fitSessionId, Request $request, TenantContext $tenantContext): JsonResponse
+    public function decideFitSession(string $fitSessionId, Request $request, TenantContext $tenantContext, ScopedAccessService $scopes): JsonResponse
     {
         abort_unless($tenantContext->canAdministerTenant(), 403, 'Tenant owner or admin approval is required.');
 
@@ -540,7 +550,7 @@ class SampleFitController extends Controller
             'actions.*' => ['string', 'max:500'],
         ]);
 
-        $result = DB::transaction(function () use ($tenantId, $actorId, $fitSessionId, $data): array {
+        $result = DB::transaction(function () use ($tenantId, $actorId, $fitSessionId, $data, $scopes): array {
             $session = DB::table('fit_sessions')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $fitSessionId)
@@ -548,6 +558,8 @@ class SampleFitController extends Controller
                 ->first();
 
             abort_if($session === null, 404);
+            $sampleRequest = $this->findSampleRequest($session->sample_request_id, $tenantId);
+            $this->assertSampleRequestScope($sampleRequest, $tenantId, $actorId, $scopes, 'APPROVE');
             abort_unless($session->created_by !== $actorId, 403, 'The fit session creator cannot approve their own fit disposition.');
             abort_unless($session->status === 'SUBMITTED_FOR_REVIEW', 422, 'Only a submitted fit session can receive an independent disposition.');
 
@@ -629,6 +641,42 @@ class SampleFitController extends Controller
         });
 
         return response()->json($result);
+    }
+
+
+    private function assertSampleRequestScope(
+        object $sampleRequest,
+        string $tenantId,
+        string $actorId,
+        ScopedAccessService $scopes,
+        string $permission,
+    ): void {
+        $this->assertStyleScope($tenantId, $actorId, (string) $sampleRequest->style_id, $scopes, $permission);
+    }
+
+    private function assertStyleScope(
+        string $tenantId,
+        string $actorId,
+        string $styleId,
+        ScopedAccessService $scopes,
+        string $permission,
+    ): void {
+        $scope = DB::table('styles as s')
+            ->join('product_briefs as pb', function ($join): void {
+                $join->on('pb.tenant_id', '=', 's.tenant_id')
+                    ->on('pb.id', '=', 's.product_brief_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'pb.tenant_id')
+                    ->on('c.id', '=', 'pb.collection_id');
+            })
+            ->where('s.tenant_id', $tenantId)
+            ->where('s.id', $styleId)
+            ->first(['c.brand_id', 'c.target_market']);
+
+        abort_if($scope === null, 404, 'The style does not resolve to a tenant-owned brand and collection.');
+        $scopes->assertBrand($tenantId, $actorId, (string) $scope->brand_id, $permission);
+        $scopes->assertMarket($tenantId, $actorId, (string) $scope->target_market, $permission);
     }
 
     private function findStyle(string $styleId, string $tenantId): object
