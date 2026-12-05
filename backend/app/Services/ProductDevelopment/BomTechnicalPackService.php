@@ -2,14 +2,20 @@
 
 namespace App\Services\ProductDevelopment;
 
+use App\Services\ScopedAccessService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class BomTechnicalPackService
 {
-    public function bomVersions(string $tenantId, string $styleId): mixed
+    public function __construct(private readonly ScopedAccessService $scopes)
+    {
+    }
+
+    public function bomVersions(string $tenantId, string $styleId, string $actorId): mixed
     {
         $this->style($tenantId, $styleId);
+        $this->assertStyleScope($tenantId, $actorId, $styleId, 'READ');
 
         return DB::table('style_bom_versions')
             ->where('tenant_id', $tenantId)
@@ -26,6 +32,7 @@ class BomTechnicalPackService
     ): object {
         return DB::transaction(function () use ($tenantId, $styleId, $actorId, $data): object {
             $style = $this->style($tenantId, $styleId, true);
+            $this->assertStyleScope($tenantId, $actorId, $styleId, 'CREATE');
             abort_unless(
                 $style->owner_user_id === $actorId || $this->admin($tenantId, $actorId),
                 403,
@@ -82,9 +89,10 @@ class BomTechnicalPackService
         });
     }
 
-    public function bomLines(string $tenantId, string $bomVersionId): mixed
+    public function bomLines(string $tenantId, string $bomVersionId, string $actorId): mixed
     {
-        $this->bom($tenantId, $bomVersionId);
+        $bom = $this->bom($tenantId, $bomVersionId);
+        $this->assertStyleScope($tenantId, $actorId, (string) $bom->style_id, 'READ');
 
         return DB::table('style_bom_lines')
             ->where('tenant_id', $tenantId)
@@ -97,6 +105,7 @@ class BomTechnicalPackService
     {
         return DB::transaction(function () use ($tenantId, $bomVersionId, $actorId, $data): object {
             $bom = $this->bom($tenantId, $bomVersionId, true);
+            $this->assertStyleScope($tenantId, $actorId, (string) $bom->style_id, 'CREATE');
             abort_unless($bom->status === 'DRAFT', 422, 'BOM lines can only be edited in a draft version.');
             $style = $this->style($tenantId, $bom->style_id);
             abort_unless(
@@ -161,6 +170,7 @@ class BomTechnicalPackService
 
             abort_if($line === null, 404);
             $bom = $this->bom($tenantId, $line->bom_version_id, true);
+            $this->assertStyleScope($tenantId, $actorId, (string) $bom->style_id, 'CREATE');
             abort_unless($bom->status === 'DRAFT', 422, 'Substitution candidates can only be proposed against a draft BOM.');
             $style = $this->style($tenantId, $bom->style_id);
             abort_unless(
@@ -205,6 +215,7 @@ class BomTechnicalPackService
     {
         return DB::transaction(function () use ($tenantId, $bomVersionId, $actorId): object {
             $bom = $this->bom($tenantId, $bomVersionId, true);
+            $this->assertStyleScope($tenantId, $actorId, (string) $bom->style_id, 'CREATE');
             abort_unless($bom->status === 'DRAFT', 422, 'Only a draft BOM can be submitted.');
             $style = $this->style($tenantId, $bom->style_id);
             abort_unless(
@@ -255,6 +266,7 @@ class BomTechnicalPackService
     ): object {
         return DB::transaction(function () use ($tenantId, $bomVersionId, $actorId, $decision, $reason): object {
             $bom = $this->bom($tenantId, $bomVersionId, true);
+            $this->assertStyleScope($tenantId, $actorId, (string) $bom->style_id, 'APPROVE');
             abort_unless($bom->status === 'PENDING_APPROVAL', 422, 'BOM version is not awaiting a decision.');
             abort_unless($bom->created_by !== $actorId, 403, 'The BOM author cannot approve or reject their own version.');
             abort_unless($this->admin($tenantId, $actorId), 403, 'Tenant owner or administrator decision is required.');
@@ -289,9 +301,10 @@ class BomTechnicalPackService
         });
     }
 
-    public function techPacks(string $tenantId, string $styleId): mixed
+    public function techPacks(string $tenantId, string $styleId, string $actorId): mixed
     {
         $this->style($tenantId, $styleId);
+        $this->assertStyleScope($tenantId, $actorId, $styleId, 'READ');
 
         return DB::table('tech_pack_versions')
             ->where('tenant_id', $tenantId)
@@ -308,6 +321,7 @@ class BomTechnicalPackService
     ): object {
         return DB::transaction(function () use ($tenantId, $styleId, $actorId, $data): object {
             $style = $this->style($tenantId, $styleId, true);
+            $this->assertStyleScope($tenantId, $actorId, $styleId, 'CREATE');
             abort_unless(
                 $style->owner_user_id === $actorId || $this->admin($tenantId, $actorId),
                 403,
@@ -412,6 +426,7 @@ class BomTechnicalPackService
     {
         return DB::transaction(function () use ($tenantId, $techPackVersionId, $actorId, $data): object {
             $pack = $this->techPack($tenantId, $techPackVersionId, true);
+            $this->assertStyleScope($tenantId, $actorId, (string) $pack->style_id, 'CREATE');
             abort_unless($pack->status === 'DRAFT', 422, 'Assets can only be attached to a draft technical pack.');
             abort_unless($pack->created_by === $actorId || $this->admin($tenantId, $actorId), 403, 'Only the pack author or a tenant administrator may attach assets.');
 
@@ -465,6 +480,7 @@ class BomTechnicalPackService
             abort_unless($asset->review_status === 'PENDING_REVIEW', 422, 'Asset rights metadata has already been reviewed.');
 
             $pack = $this->techPack($tenantId, $asset->tech_pack_version_id);
+            $this->assertStyleScope($tenantId, $actorId, (string) $pack->style_id, 'APPROVE');
             abort_unless($pack->status === 'DRAFT', 422, 'Assets must be reviewed while the parent technical pack is a draft.');
             if ($decision === 'VERIFY') {
                 abort_if(
@@ -502,6 +518,7 @@ class BomTechnicalPackService
     {
         return DB::transaction(function () use ($tenantId, $techPackVersionId, $actorId): object {
             $pack = $this->techPack($tenantId, $techPackVersionId, true);
+            $this->assertStyleScope($tenantId, $actorId, (string) $pack->style_id, 'CREATE');
             abort_unless($pack->status === 'DRAFT', 422, 'Only a draft technical pack can be submitted.');
             abort_unless($pack->created_by === $actorId || $this->admin($tenantId, $actorId), 403, 'Only the technical pack author or a tenant administrator may submit it.');
 
@@ -563,6 +580,7 @@ class BomTechnicalPackService
         return DB::transaction(function () use ($tenantId, $techPackVersionId, $actorId, $decision, $reason): object {
             abort_unless($this->admin($tenantId, $actorId), 403, 'Tenant owner or administrator approval is required.');
             $pack = $this->techPack($tenantId, $techPackVersionId, true);
+            $this->assertStyleScope($tenantId, $actorId, (string) $pack->style_id, 'APPROVE');
             abort_unless($pack->status === 'PENDING_APPROVAL', 422, 'Technical pack is not awaiting a decision.');
             abort_unless($pack->created_by !== $actorId, 403, 'The technical pack author cannot approve or reject their own version.');
 
@@ -595,9 +613,10 @@ class BomTechnicalPackService
         });
     }
 
-    public function releaseReadiness(string $tenantId, string $techPackVersionId): array
+    public function releaseReadiness(string $tenantId, string $techPackVersionId, string $actorId): array
     {
         $pack = $this->techPack($tenantId, $techPackVersionId);
+        $this->assertStyleScope($tenantId, $actorId, (string) $pack->style_id, 'READ');
         $bom = $this->bom($tenantId, $pack->bom_version_id);
         $assets = DB::table('tech_pack_assets')
             ->where('tenant_id', $tenantId)
@@ -659,7 +678,8 @@ class BomTechnicalPackService
         return DB::transaction(function () use ($tenantId, $techPackVersionId, $actorId): array {
             abort_unless($this->admin($tenantId, $actorId), 403, 'Tenant owner or administrator release approval is required.');
             $pack = $this->techPack($tenantId, $techPackVersionId, true);
-            $readiness = $this->releaseReadiness($tenantId, $techPackVersionId);
+            $this->assertStyleScope($tenantId, $actorId, (string) $pack->style_id, 'APPROVE');
+            $readiness = $this->releaseReadiness($tenantId, $techPackVersionId, $actorId);
 
             if (! $readiness['release_ready']) {
                 return [
@@ -701,6 +721,38 @@ class BomTechnicalPackService
                 'release_manifest_sha256' => $releaseManifest,
             ];
         });
+    }
+
+
+    private function assertStyleScope(
+        string $tenantId,
+        string $actorId,
+        string $styleId,
+        string $permission,
+    ): void {
+        $scope = DB::table('styles as s')
+            ->join('product_briefs as pb', function ($join): void {
+                $join->on('pb.tenant_id', '=', 's.tenant_id')
+                    ->on('pb.id', '=', 's.product_brief_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'pb.tenant_id')
+                    ->on('c.id', '=', 'pb.collection_id');
+            })
+            ->leftJoin('brands as b', function ($join): void {
+                $join->on('b.tenant_id', '=', 'c.tenant_id')
+                    ->on('b.id', '=', 'c.brand_id');
+            })
+            ->where('s.tenant_id', $tenantId)
+            ->where('s.id', $styleId)
+            ->first(['c.brand_id', 'c.target_market', 'b.owner_entity_id']);
+
+        abort_if($scope === null, 404, 'The style does not resolve to a tenant-owned brand and collection.');
+        $this->scopes->assertBrand($tenantId, $actorId, (string) $scope->brand_id, $permission);
+        $this->scopes->assertMarket($tenantId, $actorId, (string) $scope->target_market, $permission);
+        if ($scope->owner_entity_id !== null) {
+            $this->scopes->assertEntity($tenantId, $actorId, (string) $scope->owner_entity_id, $permission);
+        }
     }
 
     private function style(string $tenantId, string $styleId, bool $lock = false): ?object
