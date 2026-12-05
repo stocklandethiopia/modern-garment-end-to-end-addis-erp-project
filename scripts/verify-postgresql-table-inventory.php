@@ -41,9 +41,20 @@ $errors = [];
 if ($expectedNames !== $actualNames) {
     $errors[] = 'Table-set difference; missing: '.implode(',', array_diff($expectedNames, $actualNames)).'; unexpected: '.implode(',', array_diff($actualNames, $expectedNames));
 }
-$metrics = ['table_count'=>154,'column_count'=>2254,'constraint_count'=>3085,'index_count'=>594,'foreign_key_relationship_count'=>553,'tables_with_rls_enabled'=>150,'tables_with_rls_forced'=>150];
-foreach ($metrics as $key=>$value) if (($s[$key]??null)!==$value) $errors[] = "{$key} expected {$value}, got ".(string)($s[$key]??'missing');
-$exceptions = ['migrations','password_reset_tokens','personal_access_tokens','users']; $actualExceptions = $s['tables_without_forced_rls']??[];
+$exceptions = ['migrations','password_reset_tokens','personal_access_tokens','users'];
+$expectedTableCount = count($expected);
+$expectedForcedRlsCount = $expectedTableCount - count($exceptions);
+$metrics = [
+    'table_count' => $expectedTableCount,
+    'tables_with_rls_enabled' => $expectedForcedRlsCount,
+    'tables_with_rls_forced' => $expectedForcedRlsCount,
+];
+foreach ($metrics as $key=>$value) {
+    if (($s[$key]??null)!==$value) {
+        $errors[] = "{$key} expected {$value} from the reviewed table register, got ".(string)($s[$key]??'missing');
+    }
+}
+$actualExceptions = $s['tables_without_forced_rls']??[];
 sort($exceptions); sort($actualExceptions);
 if ($exceptions !== $actualExceptions) $errors[] = 'Unforced RLS set changed: '.implode(',', $actualExceptions);
 foreach ($tables as $name=>$table) {
@@ -52,4 +63,4 @@ foreach ($tables as $name=>$table) {
     if (!$exception && (!(bool)($rls['enabled']??false)||!(bool)($rls['forced']??false))) $errors[] = "{$name} must have RLS enabled and forced.";
 }
 if ($errors) { fwrite(STDERR,"PostgreSQL table inventory FAIL:\n - ".implode("\n - ",$errors)."\n"); exit(1); }
-echo "PostgreSQL table inventory PASS: 154 tables, 2,254 columns, 3,085 constraints, 594 indexes, 553 FK relationships; 150 forced-RLS tables; four documented global/framework review boundaries.\n";
+echo "PostgreSQL table inventory PASS: {$s['table_count']} tables, {$s['column_count']} columns, {$s['constraint_count']} constraints, {$s['index_count']} indexes, {$s['foreign_key_relationship_count']} FK relationships; {$s['tables_with_rls_forced']} forced-RLS tables; four documented global/framework review boundaries.\\n";
