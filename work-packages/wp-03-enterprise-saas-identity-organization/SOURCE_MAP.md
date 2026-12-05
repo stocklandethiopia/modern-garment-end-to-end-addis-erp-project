@@ -85,3 +85,10 @@ The dedicated WP-03 working branch `work/wp03-tenant-application-boundary-2026-1
 - Tenant middleware requires both an active membership and an ACTIVE global user identity. A regression test exercises a deactivated identity with an otherwise active membership.
 
 These browser controls are defense-in-depth only. Laravel membership checks, authorization policies, platform control-function isolation, PostgreSQL forced RLS and restricted database roles remain authoritative. This increment does not close GAR-ENT-001–010, full resource-scope enforcement, platform lifecycle, privacy/retention, MFA/SSO, or WP-03 as a whole.
+
+
+## 6 December 2026 — customer-resource authorization extension
+
+The cross-cutting resource-scope service now supports CUSTOMER as a distinct resource type in addition to BRAND, SITE, MARKET, ENTITY, DEPARTMENT, WAREHOUSE and CHANNEL. The scope grant security-definer API validates that a customer account is ACTIVE and belongs to the requested tenant before it writes the audited grant. The access-scope HTTP contract and read filter expose this scope without replacing or merging the 128 R3 register or 120 legacy GAR records.
+
+Customer-order creation and its credit/confirmation/reservation/dispatch transitions assert the target customer's exact grant together with the legal entity and channel. This is a WP-12 consumer of the WP-03 scope foundation, not evidence that resource enforcement for every WP-01–WP-16 API, report, export, background job, device, integration or agent is complete. Full tenant/customer boundary qualification, privacy and retention, recovery, MFA/SSO and lifecycle work remain open under their existing WP tasks.
