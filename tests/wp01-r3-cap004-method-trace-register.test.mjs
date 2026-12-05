@@ -142,6 +142,7 @@ test('NFR evidence and owner are independently required and parsed', () => {
     ['Query plan, interactive result size, queue completion and reconciliation report; WP-12/WP-13/WP-15/WP-16', 'WP-12/WP-13/WP-15/WP-16'],
     ['Browser trace, route measurements, axe scan and manual keyboard test evidence; WP-03–WP-15', 'WP-03–WP-15'],
     ['Load report, failed-job metrics, rollback tests and recovery artifact; all WPs', 'all WPs'],
+    ['Scripted browser journeys and usability task checklist with review evidence; WP-03–WP-15', 'WP-03–WP-15'],
   ];
   for (const [cell, owner] of validCases) {
     const parsed = validateNfrEvidenceOwnerCell(cell);
