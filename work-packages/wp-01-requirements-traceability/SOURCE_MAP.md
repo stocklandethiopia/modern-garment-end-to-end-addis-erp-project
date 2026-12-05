@@ -187,3 +187,13 @@ The trace fields separately identify controller/service source, API route file/f
 Confirmed major missing/partial layers include customer-neutral CRM, costing engine, full distribution network, workflow engine/KPI catalogue, connector/provider registry and durable outbox dispatcher, MRP, HR employee lifecycle, learning/certification, HSE/performance lifecycle, transportation/returns, dedicated maintenance, full WMS/OMS, finance subledgers, time/attendance/payroll workbench, full PLM CAD/3D, and WP-specific operator runbooks. The rows identify what to build rather than treating intake/sample artifacts as application source.
 
 No duplicated runtime has been added under `work-packages/`; canonical executable code remains under `backend/`, `frontend/`, migrations, tests and CI.
+
+
+## 6 December 2026 — CAP-004 Codex review corrections
+
+- Corrected category-specific cancellation, hold and rework paths for CRM-001–CRM-005. Scenarios now address party/role lifecycle, legal identity and account hierarchy, supplier qualification, buyer/RFQ/quotation handling, and restricted party/contract/bank-detail/compliance-document changes. Initiative, range, assortment, forecast and OTB scenarios are not accepted as substitutes for CRM lifecycle coverage.
+- Extended `scripts/wp01-r3-exception-scenarios.mjs` to enforce these CRM-specific paths and reject unrelated merchandising lifecycle language for the three affected scenario categories.
+- Added `scripts/wp01-nfr-evidence.mjs`; the CAP-004 verifier now validates substantive evidence text separately from the WP owner field. Owner-only, evidence-only and unsupported-owner cells fail.
+- Added regression cases for the CRM scenario misclassification and NFR owner-only bypass. The full 128-row verifier preserves canonical R3 IDs, task mappings, implementation states and acceptance states.
+- Existing task disposition remains: PROD-WP01-005 scenario catalogue; PROD-WP01-006 exact-SHA requirement verification. PROD-WP01-004 source-to-test trace remains open. No new WP, CAP, R3, GAR or PROD-WP identifiers are created.
+- Verification is pending on the exact commit produced by this branch; prior workflow results are not carried forward.

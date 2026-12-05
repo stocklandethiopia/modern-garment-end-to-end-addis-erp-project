@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { validateRequirementExceptionScenarios } from '../scripts/wp01-r3-exception-scenarios.mjs';
+import { validateNfrEvidenceOwnerCell } from '../scripts/wp01-nfr-evidence.mjs';
 import {
   findMissingTraceSourcePaths,
   hasRequiredSupportingTasks,
@@ -21,7 +22,7 @@ test('CAP-004 method trace register preserves all 128 R3 records and honest trac
   assert.match(output, /related foundations are distinguished from dedicated implementations; missing paths are explicit and no requirement is accepted by the trace/);
   assert.match(output, /Requirement decomposition: 128\/128 rows include accountable roles, preconditions, workflows, data, outputs, controls, downstream consumers and mapping rationale/);
   assert.match(output, /Business scenario catalogue: 128\/128 requirements define rejection, retry, cancellation, reversal, hold, rework, expiry, concurrency and recovery/);
-  assert.match(output, /NFR qualification: 33\/33 unique targets include verification evidence and an owning WP/);
+  assert.match(output, /NFR qualification: 33\/33 unique targets include substantive verification evidence and separately validated WP ownership/);
   assert.match(output, /all 128 acceptance states remain NOT_VERIFIED/);
   assert.match(output, /not business acceptance or requirement completion/);
 });
@@ -111,4 +112,44 @@ test('not-applicable reversal requires an explicit domain reason and every scena
   assert.equal(validateRequirementExceptionScenarios(valid,'R3-002').valid,true);
   assert.equal(validateRequirementExceptionScenarios(valid.replace('not applicable to this requirement because it changes a versioned master record and does not post a ledger or inventory movement','nothing'),'R3-002').valid,false);
   assert.equal(validateRequirementExceptionScenarios(valid,'R3-999').valid,false);
+});
+
+
+test('CRM cancellation, hold and rework scenarios must describe party and supplier lifecycles', () => {
+  const requirementId = 'CRM-003';
+  const valid = [
+    'Rejection[APPLICABLE]: For CRM-003, reject supplier qualification when due-diligence evidence or required authority is absent, preserve the prior supplier record, and assert that no sourcing eligibility is granted.',
+    'Retry[APPLICABLE]: For CRM-003, replay the identical supplier qualification command and evidence hash, return the same decision, and assert that one qualification history entry is committed.',
+    'Cancellation[APPLICABLE]: For CRM-003, withdraw a draft supplier qualification before sourcing eligibility; for an already approved supplier, record controlled suspension or disqualification and review open purchase orders.',
+    'Reversal[NOT_APPLICABLE]: For CRM-003, not applicable to this requirement because supplier qualification changes a governed master-data status and does not post a stock, finance or production ledger effect.',
+    'Hold[APPLICABLE]: For CRM-003, hold supplier qualification when due-diligence evidence, conflict declarations, screening results, quality certificates or licences are missing, stale or unresolved.',
+    'Rework[APPLICABLE]: For CRM-003, return the supplier due-diligence pack for correction, capture missing beneficial ownership and quality evidence, preserve prior findings, and require independent requalification.',
+    'Expiry[APPLICABLE]: For CRM-003, expire supplier certificates and periodic reviews by their effective dates, block sourcing eligibility after expiry, and preserve the prior qualification decision.',
+    'Concurrency[APPLICABLE]: For CRM-003, race two supplier qualification decisions and permit only one valid version transition while recording the losing actor and stale evidence.',
+    'Recovery[APPLICABLE]: For CRM-003, recover supplier qualification after a database or worker failure by rolling back partial state, replaying durable work and reconciling the final supplier status.',
+  ].join(' || ');
+  assert.equal(validateRequirementExceptionScenarios(valid, requirementId).valid, true);
+  const misclassified = valid
+    .replace(/Cancellation\[APPLICABLE\]:[^|]+/, 'Cancellation[APPLICABLE]: For CRM-003, withdraw a draft initiative, range or assortment before downstream commitment and preserve its versioned merchandising history.')
+    .replace(/Hold\[APPLICABLE\]:[^|]+/, 'Hold[APPLICABLE]: For CRM-003, hold initiative, range or assortment release while merchandising approvals and forecast assumptions are incomplete.')
+    .replace(/Rework\[APPLICABLE\]:[^|]+/, 'Rework[APPLICABLE]: For CRM-003, revise initiative assumptions, range, assortment, forecast and pricing inputs and rerun demand planning.');
+  assert.equal(validateRequirementExceptionScenarios(misclassified, requirementId).valid, false);
+});
+
+test('NFR evidence and owner are independently required and parsed', () => {
+  const validCases = [
+    ['k6 result artifact, endpoint group and percentile output; WP-16', 'WP-16'],
+    ['Query plan, interactive result size, queue completion and reconciliation report; WP-12/WP-13/WP-15/WP-16', 'WP-12/WP-13/WP-15/WP-16'],
+    ['Browser trace, route measurements, axe scan and manual keyboard test evidence; WP-03–WP-15', 'WP-03–WP-15'],
+    ['Load report, failed-job metrics, rollback tests and recovery artifact; all WPs', 'all WPs'],
+  ];
+  for (const [cell, owner] of validCases) {
+    const parsed = validateNfrEvidenceOwnerCell(cell);
+    assert.equal(parsed.valid, true, cell);
+    assert.equal(parsed.owner, owner);
+    assert.ok(parsed.evidence.length >= 20);
+  }
+  for (const cell of ['WP-16', '; WP-16', 'Substantive test report and result artifact', 'WP-16; WP-16', 'just an owner label; backend team']) {
+    assert.equal(validateNfrEvidenceOwnerCell(cell).valid, false, cell);
+  }
 });
