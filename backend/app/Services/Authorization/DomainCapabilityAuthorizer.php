@@ -90,6 +90,7 @@ class DomainCapabilityAuthorizer
         'workforce.assign-operations',
         'workforce.confirm-assignments',
         'commerce.manage-customer-account-details',
+        'commerce.approve-customer-accounts',
         'commerce.create-customer-order',
         'commerce.review-credit',
         'commerce.approve-credit-exception',
