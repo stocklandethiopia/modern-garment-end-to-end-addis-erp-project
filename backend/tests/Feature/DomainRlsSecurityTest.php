@@ -244,7 +244,7 @@ SQL);
         );
     }
 
-    
+
     public function test_platform_audit_events_are_forced_rls_and_inaccessible_to_customer_runtime(): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
@@ -278,7 +278,7 @@ SQL);
         self::assertFalse((bool) $table->runtime_delete, 'Customer runtime must not delete platform audit records.');
     }
 
-public function test_runtime_cannot_read_any_tenant_owned_table_without_a_tenant_context(): void
+    public function test_runtime_cannot_read_any_tenant_owned_table_without_a_tenant_context(): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
             $this->markTestSkipped('PostgreSQL RLS verification requires PostgreSQL.');
