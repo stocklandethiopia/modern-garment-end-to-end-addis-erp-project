@@ -96,7 +96,7 @@ class CustomerAccountBoundaryTest extends TestCase
                     'valid_from' => now()->toDateString(),
                     'valid_to' => null,
                     'grant_reason' => 'Approved customer master governance role for regression verification.',
-                    'granted_by' => $this->ownerId,
+                    'granted_by' => $this->adminId,
                     'approved_by' => $this->ownerId,
                     'approved_at' => $now,
                     'revoked_by' => null,
