@@ -116,7 +116,7 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
     DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$UPGRADE_DB_NAME" \
     MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
     php artisan erp:database-catalog --schema=public --format=json --output="$CATALOG_FILE"
-  php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv
+  php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-12-06.csv
 )
 
 echo "Create an isolated clone to prove the last rollbackable migration (000046) rolls back and reapplies cleanly"
