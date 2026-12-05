@@ -468,7 +468,7 @@ class ScopedAccessMutationSecurityTest extends TestCase
 
         $admin = DB::connection('pgsql_test_admin');
         $now = now();
-        foreach (['IE_MANAGER', 'PRODUCTION_PLANNER', 'PRODUCTION_SUPERVISOR'] as $roleCode) {
+        foreach (['IE_MANAGER', 'PRODUCTION_PLANNER', 'PRODUCTION_SUPERVISOR', 'PRODUCTION_MANAGER'] as $roleCode) {
             $admin->table('tenant_domain_role_assignments')->insert([
                 'id' => (string) Str::uuid(),
                 'tenant_id' => $this->tenantId,
