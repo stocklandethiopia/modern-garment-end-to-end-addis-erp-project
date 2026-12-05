@@ -142,6 +142,7 @@ WITH tenant_relations AS (
       JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public'
        AND c.relkind IN ('r', 'p')
+       AND c.relname <> 'platform_audit_events'
        AND EXISTS (
            SELECT 1
              FROM pg_attribute a
@@ -243,7 +244,41 @@ SQL);
         );
     }
 
-    public function test_runtime_cannot_read_any_tenant_owned_table_without_a_tenant_context(): void
+    
+    public function test_platform_audit_events_are_forced_rls_and_inaccessible_to_customer_runtime(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL platform privilege verification requires PostgreSQL.');
+        }
+
+        $roles = DB::connection('pgsql_test_admin')->select("SELECT 1 FROM pg_roles WHERE rolname = 'app_runtime'");
+        if ($roles === []) {
+            $this->markTestSkipped('The app_runtime role is provisioned by the PostgreSQL CI environment.');
+        }
+
+        $table = DB::connection('pgsql_test_admin')->selectOne(<<<'SQL'
+SELECT c.relrowsecurity AS enabled,
+       c.relforcerowsecurity AS forced,
+       has_table_privilege('app_runtime', 'public.platform_audit_events', 'SELECT') AS runtime_select,
+       has_table_privilege('app_runtime', 'public.platform_audit_events', 'INSERT') AS runtime_insert,
+       has_table_privilege('app_runtime', 'public.platform_audit_events', 'UPDATE') AS runtime_update,
+       has_table_privilege('app_runtime', 'public.platform_audit_events', 'DELETE') AS runtime_delete
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = 'public'
+   AND c.relname = 'platform_audit_events'
+SQL);
+
+        self::assertNotNull($table, 'The platform audit table must exist.');
+        self::assertTrue((bool) $table->enabled, 'Platform audit storage must enable RLS.');
+        self::assertTrue((bool) $table->forced, 'Platform audit storage must force RLS.');
+        self::assertFalse((bool) $table->runtime_select, 'Customer runtime must not read platform audit records.');
+        self::assertFalse((bool) $table->runtime_insert, 'Customer runtime must not write platform audit records.');
+        self::assertFalse((bool) $table->runtime_update, 'Customer runtime must not update platform audit records.');
+        self::assertFalse((bool) $table->runtime_delete, 'Customer runtime must not delete platform audit records.');
+    }
+
+public function test_runtime_cannot_read_any_tenant_owned_table_without_a_tenant_context(): void
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
             $this->markTestSkipped('PostgreSQL RLS verification requires PostgreSQL.');
@@ -260,6 +295,7 @@ SELECT c.relname
   JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE n.nspname = 'public'
    AND c.relkind IN ('r', 'p')
+   AND c.relname <> 'platform_audit_events'
    AND EXISTS (
        SELECT 1
          FROM pg_attribute a
