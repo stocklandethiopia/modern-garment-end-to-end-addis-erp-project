@@ -22,7 +22,7 @@ class BomTechnicalPackController extends Controller
         $tenantId = $tenantContext->tenantId();
         $this->assertStyleScope($tenantId, $styleId, (string) request()->user()->getAuthIdentifier(), $scopedAccess, 'READ');
 
-        return response()->json(['data' => $service->bomVersions($tenantId, $styleId)]);
+        return response()->json(['data' => $service->bomVersions($tenantId, $styleId, (string) request()->user()->getAuthIdentifier())]);
     }
 
     public function createBomVersion(
@@ -50,11 +50,12 @@ class BomTechnicalPackController extends Controller
 
     public function bomLines(
         string $bomVersionId,
+        Request $request,
         TenantContext $tenantContext,
         BomTechnicalPackService $service,
     ): JsonResponse {
         return response()->json([
-            'data' => $service->bomLines($tenantContext->tenantId(), $bomVersionId),
+            'data' => $service->bomLines($tenantContext->tenantId(), $bomVersionId, (string) $request->user()->getAuthIdentifier()),
         ]);
     }
 
@@ -179,7 +180,7 @@ class BomTechnicalPackController extends Controller
         $tenantId = $tenantContext->tenantId();
         $this->assertStyleScope($tenantId, $styleId, (string) request()->user()->getAuthIdentifier(), $scopedAccess, 'READ');
 
-        return response()->json(['data' => $service->techPacks($tenantId, $styleId)]);
+        return response()->json(['data' => $service->techPacks($tenantId, $styleId, (string) request()->user()->getAuthIdentifier())]);
     }
 
     public function createTechPack(
@@ -312,11 +313,12 @@ class BomTechnicalPackController extends Controller
 
     public function releaseReadiness(
         string $techPackVersionId,
+        Request $request,
         TenantContext $tenantContext,
         BomTechnicalPackService $service,
     ): JsonResponse {
         return response()->json([
-            'data' => $service->releaseReadiness($tenantContext->tenantId(), $techPackVersionId),
+            'data' => $service->releaseReadiness($tenantContext->tenantId(), $techPackVersionId, (string) $request->user()->getAuthIdentifier()),
         ]);
     }
 
@@ -343,8 +345,28 @@ class BomTechnicalPackController extends Controller
         ScopedAccessService $scopedAccess,
         string $permission,
     ): void {
-        $style = DB::table('styles')->where('tenant_id', $tenantId)->where('id', $styleId)->first();
-        abort_if($style === null, 404);
-        $scopedAccess->assertBrand($tenantId, $actorId, $style->brand_id, $permission);
+        $scope = DB::table('styles as s')
+            ->join('product_briefs as pb', function ($join): void {
+                $join->on('pb.tenant_id', '=', 's.tenant_id')
+                    ->on('pb.id', '=', 's.product_brief_id');
+            })
+            ->join('collections as c', function ($join): void {
+                $join->on('c.tenant_id', '=', 'pb.tenant_id')
+                    ->on('c.id', '=', 'pb.collection_id');
+            })
+            ->leftJoin('brands as b', function ($join): void {
+                $join->on('b.tenant_id', '=', 'c.tenant_id')
+                    ->on('b.id', '=', 'c.brand_id');
+            })
+            ->where('s.tenant_id', $tenantId)
+            ->where('s.id', $styleId)
+            ->first(['c.brand_id', 'c.target_market', 'b.owner_entity_id']);
+
+        abort_if($scope === null, 404);
+        $scopedAccess->assertBrand($tenantId, $actorId, (string) $scope->brand_id, $permission);
+        $scopedAccess->assertMarket($tenantId, $actorId, (string) $scope->target_market, $permission);
+        if ($scope->owner_entity_id !== null) {
+            $scopedAccess->assertEntity($tenantId, $actorId, (string) $scope->owner_entity_id, $permission);
+        }
     }
 }
