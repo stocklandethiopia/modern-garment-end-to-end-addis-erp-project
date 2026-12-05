@@ -966,6 +966,8 @@ class TenantIsolationTest extends TestCase
             ],
         ]);
 
+        $this->withHeader('X-Tenant-Id', $this->tenantA);
+
         $this->putJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scope-mode', [
             'scope_mode' => 'SCOPED',
             'reason' => 'Restrict access to explicitly granted enterprise records.',
