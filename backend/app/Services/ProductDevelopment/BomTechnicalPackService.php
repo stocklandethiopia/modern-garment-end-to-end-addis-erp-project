@@ -715,7 +715,7 @@ class BomTechnicalPackService
 
             return [
                 'released' => true,
-                'readiness' => $this->releaseReadiness($tenantId, $techPackVersionId),
+                'readiness' => $this->releaseReadiness($tenantId, $techPackVersionId, $actorId),
                 'release_manifest_sha256' => $releaseManifest,
             ];
         });
