@@ -1247,7 +1247,6 @@ class RegulatorySourceGovernanceService
         }, 3);
     }
 
-
     public function sourceMonitor(string $tenantId, string $instrumentId, string $versionId): array
     {
         $instrument = $this->find('regulatory_instruments', $tenantId, $instrumentId);
