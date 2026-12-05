@@ -1,0 +1,572 @@
+{
+  "schema_version": "1.0.0",
+  "catalogue_id": "ET-AUTHORITY-DISCOVERY",
+  "catalogue_version": "1.0.0",
+  "country_code": "ET",
+  "status": "DISCOVERY_ONLY",
+  "purpose": "Versioned authority discovery catalogue derived only from the two pinned Ethiopia localization source documents. It is not legal verification, a rule seed, or statutory activation.",
+  "source_section": "docs/localization/ethiopia-legal-regulatory-register.md#2-authority-directory-and-sector-coverage",
+  "source_files": [
+    {
+      "path": "docs/localization/ethiopia-legal-regulatory-register.md",
+      "git_blob_sha1": "769dd9b48cf95994ae9a2e9cbe8374dff946dbfd",
+      "role": "Primary authority directory, sector coverage and regional applicability caveat"
+    },
+    {
+      "path": "docs/localization/ethiopia.md",
+      "git_blob_sha1": "63842bbcf94086a5765fd44f5cecef0a98d18d74",
+      "role": "Ethiopia localization source hierarchy, statutory-rule and qualified-review constraints"
+    }
+  ],
+  "import_policy": {
+    "explicit_selection_required": true,
+    "selection_limit": 11,
+    "requires_regulatory_manage_authorities": true,
+    "import_creates_authority_registry_records_only": true,
+    "legal_instruments_created": false,
+    "statutory_rules_created": false,
+    "statutory_activation": false,
+    "source_verification": false,
+    "auto_seed": false,
+    "idempotency_fields": [
+      "tenant_id",
+      "catalogue_id",
+      "catalogue_version",
+      "authority_code"
+    ],
+    "replay_policy": "A repeated import for the same tenant, catalogue version and stable authority code returns the original import receipt without duplicating the authority, audit event or outbox event."
+  },
+  "authority_level_mapping": {
+    "value": "OTHER",
+    "reason": "The two pinned source documents do not assign the runtime authority-level enum to these directory entries; OTHER prevents the catalogue from asserting FEDERAL, REGIONAL, PROFESSIONAL or STANDARD_BODY without source evidence."
+  },
+  "source_hierarchy_mapping": {
+    "value": 1,
+    "reason": "The listed entries are primary official authorities or the official Gazette/law discovery index in the source directory. This remains a source-directory default, not a claim that an individual legal instrument has been verified."
+  },
+  "authorities": [
+    {
+      "authority_code": "ET-MOJ-LAWS",
+      "authority_name": "Ministry of Justice — Laws and Directives",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "The two governing source documents do not classify this authority into the runtime authority-level enum; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://justice.gov.et/en/",
+      "official_domains": [
+        "justice.gov.et"
+      ],
+      "sector_codes": [
+        "LEGAL_PUBLICATION",
+        "CONSUMER_COMPETITION",
+        "PERSONAL_DATA_PROTECTION",
+        "ENVIRONMENT_INDUSTRIAL",
+        "TRADE_COMMERCIAL_INDEX",
+        "TEXTILE_PRODUCT_STANDARDS_INDEX"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://justice.gov.et/en/",
+        "https://justice.gov.et/en/sector/revenue/",
+        "https://justice.gov.et/en/entity/ministry-of-finance/",
+        "https://justice.gov.et/en/sector/taxation-customs/",
+        "https://justice.gov.et/en/sector/labor-employment-sector-specific-regulations/",
+        "https://justice.gov.et/en/sector/trade-commercial-regulations/",
+        "https://justice.gov.et/en/law/the-federal-public-procurement-and-property-administration-proclamation/",
+        "https://justice.gov.et/en/law/personal-data-protection-proclamation/",
+        "https://justice.gov.et/en/sector/environmental-protection-sustainability/"
+      ]
+    },
+    {
+      "authority_code": "ET-MOR",
+      "authority_name": "Ministry of Revenues",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://www.mor.gov.et/",
+      "official_domains": [
+        "mor.gov.et",
+        "justice.gov.et"
+      ],
+      "sector_codes": [
+        "FEDERAL_REVENUE",
+        "INCOME_TAX",
+        "WITHHOLDING",
+        "VAT_INVOICE_ADMINISTRATION"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://www.mor.gov.et/",
+        "https://justice.gov.et/en/sector/revenue/"
+      ]
+    },
+    {
+      "authority_code": "ET-MOF",
+      "authority_name": "Ministry of Finance",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://mof.gov.et/",
+      "official_domains": [
+        "mof.gov.et",
+        "justice.gov.et"
+      ],
+      "sector_codes": [
+        "VAT_POLICY",
+        "VAT_REGISTRATION",
+        "VAT_REFUNDS",
+        "INVESTMENT_INCENTIVES"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://mof.gov.et/",
+        "https://justice.gov.et/en/entity/ministry-of-finance/"
+      ]
+    },
+    {
+      "authority_code": "ET-ECC",
+      "authority_name": "Ethiopian Customs Commission",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://ecc.gov.et/",
+      "official_domains": [
+        "ecc.gov.et",
+        "justice.gov.et"
+      ],
+      "sector_codes": [
+        "CUSTOMS",
+        "IMPORT_EXPORT",
+        "LANDED_COST",
+        "BONDED_TEMPORARY_REGIMES"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://ecc.gov.et/",
+        "https://justice.gov.et/en/sector/taxation-customs/"
+      ]
+    },
+    {
+      "authority_code": "ET-NBE",
+      "authority_name": "National Bank of Ethiopia",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://nbe.gov.et/mandates/directives/",
+      "official_domains": [
+        "nbe.gov.et"
+      ],
+      "sector_codes": [
+        "FOREIGN_EXCHANGE",
+        "TRADE_PAYMENTS",
+        "FX_RETENTION",
+        "IMPORT_PAYMENT_MODALITIES"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://nbe.gov.et/mandates/directives/",
+        "https://nbe.gov.et/directives/foreign-exchange-management/"
+      ]
+    },
+    {
+      "authority_code": "ET-POESSA",
+      "authority_name": "Private Organization Employees' Social Security Administration (POESSA)",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://www.poessa.gov.et/",
+      "official_domains": [
+        "poessa.gov.et"
+      ],
+      "sector_codes": [
+        "PRIVATE_EMPLOYEE_PENSION",
+        "SOCIAL_SECURITY"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://www.poessa.gov.et/"
+      ]
+    },
+    {
+      "authority_code": "ET-MOLSA",
+      "authority_name": "Ministry of Labour and Skills",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://molsa.gov.et/",
+      "official_domains": [
+        "molsa.gov.et",
+        "justice.gov.et"
+      ],
+      "sector_codes": [
+        "LABOUR_RELATIONS",
+        "WORKING_TIME",
+        "LEAVE",
+        "OCCUPATIONAL_HEALTH",
+        "SKILLS"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://molsa.gov.et/",
+        "https://justice.gov.et/en/sector/labor-employment-sector-specific-regulations/"
+      ]
+    },
+    {
+      "authority_code": "ET-MOTRI",
+      "authority_name": "Ministry of Trade and Regional Integration",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://motri.gov.et/",
+      "official_domains": [
+        "motri.gov.et",
+        "justice.gov.et"
+      ],
+      "sector_codes": [
+        "COMMERCIAL_REGISTRATION",
+        "BUSINESS_LICENSING",
+        "BUSINESS_ACTIVITY_SCOPE"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://motri.gov.et/",
+        "https://justice.gov.et/en/sector/trade-commercial-regulations/"
+      ]
+    },
+    {
+      "authority_code": "ET-FPPA",
+      "authority_name": "Federal Public Procurement and Property Administration Agency",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://ppa.gov.et/",
+      "official_domains": [
+        "ppa.gov.et",
+        "justice.gov.et"
+      ],
+      "sector_codes": [
+        "PUBLIC_PROCUREMENT",
+        "PUBLIC_ASSET_CONTROLS"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://ppa.gov.et/",
+        "https://justice.gov.et/en/law/the-federal-public-procurement-and-property-administration-proclamation/"
+      ]
+    },
+    {
+      "authority_code": "ET-AABE",
+      "authority_name": "Accounting and Auditing Board of Ethiopia",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://aabe.gov.et/accounting-and-auditing-standards-2/",
+      "official_domains": [
+        "aabe.gov.et"
+      ],
+      "sector_codes": [
+        "ACCOUNTING_STANDARDS",
+        "FINANCIAL_REPORTING",
+        "AUDIT_PROFESSION"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://aabe.gov.et/accounting-and-auditing-standards-2/"
+      ]
+    },
+    {
+      "authority_code": "ET-ESI",
+      "authority_name": "Ethiopian Standards Institute",
+      "authority_level": "OTHER",
+      "authority_level_mapping_note": "Runtime authority-level classification is not stated in the two governing source documents; OTHER avoids an unsupported classification.",
+      "jurisdiction_code": "ET",
+      "official_website_url": "https://www.ethiostandards.org/",
+      "official_domains": [
+        "ethiostandards.org",
+        "justice.gov.et"
+      ],
+      "sector_codes": [
+        "TEXTILE_STANDARDS",
+        "PRODUCT_CONFORMITY",
+        "MATERIAL_STANDARDS",
+        "PRODUCT_SAFETY"
+      ],
+      "source_hierarchy_level": 1,
+      "official_starting_points": [
+        "https://www.ethiostandards.org/",
+        "https://justice.gov.et/en/"
+      ]
+    }
+  ],
+  "sectors": [
+    {
+      "sector_code": "LEGAL_PUBLICATION",
+      "sector_label": "Gazette, proclamations, regulations and registered directives",
+      "authority_codes": [
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Legal register",
+        "Change monitoring",
+        "Source documents",
+        "Rule governance"
+      ],
+      "starting_points": [
+        "https://justice.gov.et/en/"
+      ]
+    },
+    {
+      "sector_code": "FEDERAL_REVENUE",
+      "sector_label": "Federal tax administration, income tax, withholding, VAT invoice administration and digital creator tax",
+      "authority_codes": [
+        "ET-MOR",
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "GL",
+        "AP",
+        "AR",
+        "Payroll",
+        "POS",
+        "E-commerce",
+        "Creator payments",
+        "Tax returns/audit"
+      ],
+      "starting_points": [
+        "https://www.mor.gov.et/",
+        "https://justice.gov.et/en/sector/revenue/"
+      ]
+    },
+    {
+      "sector_code": "VAT_POLICY_INCENTIVES",
+      "sector_label": "VAT policy, VAT registration and refund directives, investment incentives",
+      "authority_codes": [
+        "ET-MOF",
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Tax registration",
+        "Input/output VAT",
+        "Refunds",
+        "Incentive treatment"
+      ],
+      "starting_points": [
+        "https://mof.gov.et/",
+        "https://justice.gov.et/en/entity/ministry-of-finance/"
+      ]
+    },
+    {
+      "sector_code": "CUSTOMS_IMPORT_EXPORT",
+      "sector_label": "Customs and import/export administration",
+      "authority_codes": [
+        "ET-ECC",
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Procurement",
+        "Import",
+        "Landed cost",
+        "Export",
+        "Bonded/temporary regimes"
+      ],
+      "starting_points": [
+        "https://ecc.gov.et/",
+        "https://justice.gov.et/en/sector/taxation-customs/"
+      ]
+    },
+    {
+      "sector_code": "FOREIGN_EXCHANGE",
+      "sector_label": "Foreign exchange, trade payments, FX retention and import payment modalities",
+      "authority_codes": [
+        "ET-NBE"
+      ],
+      "erp_domains": [
+        "Import",
+        "Export",
+        "Treasury",
+        "Bank",
+        "FX",
+        "Supplier payments"
+      ],
+      "starting_points": [
+        "https://nbe.gov.et/mandates/directives/",
+        "https://nbe.gov.et/directives/foreign-exchange-management/"
+      ]
+    },
+    {
+      "sector_code": "EMPLOYEE_SOCIAL_SECURITY",
+      "sector_label": "Private-sector employee pension/social security",
+      "authority_codes": [
+        "ET-POESSA"
+      ],
+      "erp_domains": [
+        "HR",
+        "Payroll",
+        "Pension contributions",
+        "Employee lifecycle"
+      ],
+      "starting_points": [
+        "https://www.poessa.gov.et/"
+      ]
+    },
+    {
+      "sector_code": "LABOUR_EMPLOYMENT",
+      "sector_label": "Employment, labour relations, working time, leave, occupational health and skills",
+      "authority_codes": [
+        "ET-MOLSA",
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "HR",
+        "Payroll",
+        "Time",
+        "Attendance",
+        "Safety",
+        "Learning",
+        "Factory operations"
+      ],
+      "starting_points": [
+        "https://molsa.gov.et/",
+        "https://justice.gov.et/en/sector/labor-employment-sector-specific-regulations/"
+      ]
+    },
+    {
+      "sector_code": "COMMERCIAL_REGISTRATION",
+      "sector_label": "Commercial registration, business licence and business activity scope",
+      "authority_codes": [
+        "ET-MOTRI",
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Tenant/company setup",
+        "Legal entity",
+        "Branches",
+        "Wholesale/retail/manufacturing permissions"
+      ],
+      "starting_points": [
+        "https://motri.gov.et/",
+        "https://justice.gov.et/en/sector/trade-commercial-regulations/"
+      ]
+    },
+    {
+      "sector_code": "PUBLIC_PROCUREMENT",
+      "sector_label": "Public procurement where the customer is statutorily covered",
+      "authority_codes": [
+        "ET-FPPA",
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Public procurement profile",
+        "Tender",
+        "Contract",
+        "Public asset controls"
+      ],
+      "starting_points": [
+        "https://ppa.gov.et/",
+        "https://justice.gov.et/en/law/the-federal-public-procurement-and-property-administration-proclamation/"
+      ]
+    },
+    {
+      "sector_code": "ACCOUNTING_AUDIT",
+      "sector_label": "Accounting/reporting standards and audit profession",
+      "authority_codes": [
+        "ET-AABE"
+      ],
+      "erp_domains": [
+        "GL",
+        "Consolidation",
+        "Financial statements",
+        "Audit evidence"
+      ],
+      "starting_points": [
+        "https://aabe.gov.et/accounting-and-auditing-standards-2/"
+      ]
+    },
+    {
+      "sector_code": "CONSUMER_COMPETITION",
+      "sector_label": "Consumer, competition and fair commercial practices",
+      "authority_codes": [
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Pricing",
+        "Promotions",
+        "Channel sales",
+        "Customer contracts",
+        "Complaints"
+      ],
+      "starting_points": [
+        "https://justice.gov.et/en/sector/trade-commercial-regulations/"
+      ]
+    },
+    {
+      "sector_code": "PERSONAL_DATA_PROTECTION",
+      "sector_label": "Personal data and privacy",
+      "authority_codes": [
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Employee/customer/creator identity",
+        "Payroll",
+        "Biometric",
+        "HR case data",
+        "Marketing"
+      ],
+      "starting_points": [
+        "https://justice.gov.et/en/law/personal-data-protection-proclamation/"
+      ],
+      "resolution_state": "DESIGNATED_AUTHORITY_UNNAMED",
+      "notes": "The source register refers to designated-authority official notices but does not name the authority. No synthetic authority record is created."
+    },
+    {
+      "sector_code": "ENVIRONMENT_INDUSTRIAL",
+      "sector_label": "Environment, industrial pollution, waste and hazardous materials",
+      "authority_codes": [
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Washing/dyeing",
+        "Chemicals",
+        "Effluent",
+        "Waste",
+        "Facilities",
+        "HSE"
+      ],
+      "starting_points": [
+        "https://justice.gov.et/en/sector/environmental-protection-sustainability/"
+      ]
+    },
+    {
+      "sector_code": "TEXTILE_PRODUCT_STANDARDS",
+      "sector_label": "Product/textile standards and conformity",
+      "authority_codes": [
+        "ET-ESI",
+        "ET-MOJ-LAWS"
+      ],
+      "erp_domains": [
+        "Fabric/material",
+        "Product safety",
+        "Label/care requirements",
+        "Testing",
+        "Quality release"
+      ],
+      "starting_points": [
+        "https://www.ethiostandards.org/",
+        "https://justice.gov.et/en/"
+      ]
+    }
+  ],
+  "unresolved_scope": [
+    {
+      "scope_code": "ESTABLISHMENT_LOCAL_AUTHORITIES",
+      "description": "Regional revenue bureaus, regional labour offices, municipal authorities, investment bureaus and local licensing authorities must be added per registered establishment. Federal sources do not automatically answer every regional or city-level obligation.",
+      "status": "REQUIRES_ESTABLISHMENT_CONTEXT",
+      "importable": false
+    },
+    {
+      "scope_code": "PERSONAL_DATA_PROTECTION_DESIGNATED_AUTHORITY",
+      "description": "The source register refers to a designated authority's official notices but does not name that authority.",
+      "status": "UNNAMED_IN_SOURCE",
+      "importable": false
+    }
+  ]
+}
