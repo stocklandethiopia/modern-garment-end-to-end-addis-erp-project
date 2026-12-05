@@ -517,5 +517,4 @@ class ScopedAccessMutationSecurityTest extends TestCase
             }
         }
     }
-
 }
