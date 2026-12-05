@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Agents\AgentGovernanceController;
+use App\Http\Controllers\Distribution\CustomerAccountController;
 use App\Http\Controllers\Distribution\FinishedGoodsController;
 use App\Http\Controllers\Enterprise\AccessScopeController;
 use App\Http\Controllers\Enterprise\EnterpriseOrganizationController;
@@ -84,6 +85,13 @@ Route::middleware(['auth:sanctum', 'token.ability:erp:access', 'tenant.context']
     });
 
     Route::prefix('distribution')->group(function (): void {
+        Route::get('/customer-accounts', [CustomerAccountController::class, 'index']);
+        Route::post('/customer-accounts', [CustomerAccountController::class, 'store']);
+        Route::get('/customer-accounts/{customerAccountId}', [CustomerAccountController::class, 'show']);
+        Route::post('/customer-accounts/{customerAccountId}/contacts', [CustomerAccountController::class, 'addContact']);
+        Route::post('/customer-accounts/{customerAccountId}/addresses', [CustomerAccountController::class, 'addAddress']);
+        Route::post('/customer-accounts/{customerAccountId}/activate', [CustomerAccountController::class, 'activate']);
+        Route::post('/customer-accounts/{customerAccountId}/status', [CustomerAccountController::class, 'changeStatus']);
         Route::post('/finished-goods/production-receipts', [FinishedGoodsController::class, 'receiveProductionOutput']);
         Route::post('/finished-goods/{lotId}/release', [FinishedGoodsController::class, 'releaseLot']);
         Route::post('/customer-orders', [FinishedGoodsController::class, 'storeCustomerOrder']);
