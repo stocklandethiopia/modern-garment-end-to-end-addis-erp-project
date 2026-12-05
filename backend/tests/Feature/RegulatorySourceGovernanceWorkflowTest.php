@@ -6,6 +6,7 @@ use App\Services\Finance\FinanceControlService;
 use App\Services\Integration\DocumentIntegrationService;
 use App\Services\Localization\RegulatorySourceGovernanceService;
 use App\Services\Localization\RegulatorySourceMonitorService;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -773,7 +774,6 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         ]);
     }
 
-
     public function test_official_source_monitor_records_baseline_and_holds_changed_bytes_for_review(): void
     {
         $versionId = $this->withinTenant(function (): string {
@@ -855,7 +855,6 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame(0, $state['rule_count']);
     }
 
-
     public function test_official_source_monitor_does_not_follow_redirects(): void
     {
         $versionId = $this->withinTenant(function (): string {
@@ -906,7 +905,6 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame('REDIRECT_BLOCKED', $observation->error_code);
     }
 
-
     public function test_source_monitor_tenant_discovery_is_app_control_only(): void
     {
         $this->withinTenant(function (): void {
@@ -937,7 +935,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         try {
             DB::connection('pgsql')->select('SELECT tenant_id FROM public.regulatory_source_monitor_due_tenants()');
             self::fail('app_runtime must not execute the cross-tenant scheduling locator.');
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             self::assertStringContainsString('permission denied', strtolower($exception->getMessage()));
         }
     }
