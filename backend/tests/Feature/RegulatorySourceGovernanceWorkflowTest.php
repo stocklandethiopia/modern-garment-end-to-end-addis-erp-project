@@ -906,6 +906,42 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame('REDIRECT_BLOCKED', $observation->error_code);
     }
 
+
+    public function test_source_monitor_tenant_discovery_is_app_control_only(): void
+    {
+        $this->withinTenant(function (): void {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $instrument = $this->captureSyntheticSource($service);
+            $version = DB::table('regulatory_instrument_versions')
+                ->where('tenant_id', $this->tenantId)
+                ->where('instrument_id', $instrument->id)
+                ->first();
+            $service->configureSourceMonitor(
+                $this->tenantId,
+                $this->actors[0],
+                $instrument->id,
+                $version->id,
+                [
+                    'enabled' => true,
+                    'interval_hours' => 24,
+                    'reason' => 'Enable the watch for the controlled tenant discovery regression.',
+                ],
+            );
+        });
+
+        $visibleTenants = DB::connection('pgsql_control')->select(
+            'SELECT tenant_id::text AS tenant_id FROM public.regulatory_source_monitor_due_tenants()'
+        );
+        self::assertContains($this->tenantId, array_map(static fn ($row): string => (string) $row->tenant_id, $visibleTenants));
+
+        try {
+            DB::connection('pgsql')->select('SELECT tenant_id FROM public.regulatory_source_monitor_due_tenants()');
+            self::fail('app_runtime must not execute the cross-tenant scheduling locator.');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            self::assertStringContainsString('permission denied', strtolower($exception->getMessage()));
+        }
+    }
+
     private function withinTenant(callable $callback): mixed
     {
         return DB::transaction(function () use ($callback): mixed {
