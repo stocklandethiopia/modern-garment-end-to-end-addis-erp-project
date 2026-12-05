@@ -1017,5 +1017,4 @@ class TenantIsolationTest extends TestCase
             ->assertJsonFragment(['id' => $visibleLocationId])
             ->assertJsonMissing(['id' => $hiddenLocationId]);
     }
-
 }
