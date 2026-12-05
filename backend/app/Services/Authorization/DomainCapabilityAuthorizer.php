@@ -37,6 +37,7 @@ class DomainCapabilityAuthorizer
         'planning.manage-ie-standard' => ['INDUSTRIAL_ENGINEER', 'IE_MANAGER'],
         'planning.approve-ie-standard' => ['IE_MANAGER', 'FACTORY_MANAGER'],
         'planning.create-production-plan' => ['PRODUCTION_PLANNER', 'PRODUCTION_MANAGER', 'IE_MANAGER'],
+        'planning.schedule-production-line' => ['PRODUCTION_PLANNER', 'PRODUCTION_MANAGER', 'IE_MANAGER'],
         'planning.approve-production-plan' => ['PRODUCTION_MANAGER', 'FACTORY_MANAGER'],
         'workforce.assess-skills' => ['SKILLS_ASSESSOR', 'TRAINING_MANAGER', 'HR_MANAGER', 'PRODUCTION_MANAGER'],
         'workforce.assign-operations' => ['PRODUCTION_SUPERVISOR', 'LINE_SUPERVISOR', 'PRODUCTION_MANAGER'],
@@ -75,6 +76,16 @@ class DomainCapabilityAuthorizer
         'agent.propose-action' => ['BUSINESS_USER', 'DOMAIN_MANAGER'],
         'agent.approve-action' => ['DOMAIN_APPROVER', 'PROCESS_OWNER'],
         'agent.execute-approved-draft' => ['DOMAIN_MANAGER', 'PROCESS_OWNER'],
+    ];
+
+    private const SCOPED_RESOURCE_ABILITIES = [
+        'planning.manage-capacity',
+        'planning.manage-ie-standard',
+        'planning.approve-ie-standard',
+        'planning.schedule-production-line',
+        'planning.approve-production-plan',
+        'workforce.assign-operations',
+        'workforce.confirm-assignments',
     ];
 
     private const TENANT_ADMIN_ABILITIES = [
@@ -128,15 +139,19 @@ class DomainCapabilityAuthorizer
             return false;
         }
 
-        // This initial role-assignment release is tenant-wide only. A member
-        // placed in SCOPED mode is denied by these gates until the endpoint
-        // also proves the exact site/brand/market scope for its target record.
         $scopeMode = DB::table('tenant_access_scope_modes')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $userId)
             ->value('scope_mode') ?? 'TENANT_WIDE';
 
-        if ($scopeMode !== 'TENANT_WIDE') {
+        if (! in_array($scopeMode, ['TENANT_WIDE', 'SCOPED'], true)) {
+            return false;
+        }
+
+        // These are the only scoped-member capabilities currently enabled.
+        // Each corresponding service re-resolves the target style, site,
+        // department, legal entity or production resource before mutation.
+        if ($scopeMode === 'SCOPED' && ! in_array($ability, self::SCOPED_RESOURCE_ABILITIES, true)) {
             return false;
         }
 
