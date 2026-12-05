@@ -326,7 +326,6 @@ class EnterpriseOrganizationController extends Controller
         return response()->json(['data' => $relation], 201);
     }
 
-
     private function assertPositionDepartmentScope(
         string $tenantId,
         string $actorId,
