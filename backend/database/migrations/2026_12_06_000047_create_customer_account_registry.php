@@ -132,7 +132,7 @@ WITH legacy_accounts AS (
     SELECT
         order_row.tenant_id,
         NULLIF(btrim(order_row.customer_reference), '') AS external_reference,
-        lower(regexp_replace(btrim(order_row.customer_name_snapshot), '\\s+', ' ', 'g')) AS normalized_name,
+        lower(regexp_replace(btrim(order_row.customer_name_snapshot), '\s+', ' ', 'g')) AS normalized_name,
         min(btrim(order_row.customer_name_snapshot)) AS display_name,
         min(order_row.created_by::text)::uuid AS created_by,
         min(order_row.created_at) AS created_at,
@@ -141,7 +141,7 @@ WITH legacy_accounts AS (
     GROUP BY
         order_row.tenant_id,
         NULLIF(btrim(order_row.customer_reference), ''),
-        lower(regexp_replace(btrim(order_row.customer_name_snapshot), '\\s+', ' ', 'g'))
+        lower(regexp_replace(btrim(order_row.customer_name_snapshot), '\s+', ' ', 'g'))
 )
 INSERT INTO public.customer_accounts (
     id, tenant_id, customer_code, account_type, legal_name, display_name,
@@ -178,7 +178,7 @@ UPDATE public.customer_orders order_row
    AND account.customer_code = 'LEGACY-' || upper(substr(md5(
        order_row.tenant_id::text || '|' ||
        coalesce(NULLIF(btrim(order_row.customer_reference), ''), '') || '|' ||
-       lower(regexp_replace(btrim(order_row.customer_name_snapshot), '\\s+', ' ', 'g'))
+       lower(regexp_replace(btrim(order_row.customer_name_snapshot), '\s+', ' ', 'g'))
    ), 1, 20));
 
 ALTER TABLE public.customer_orders
