@@ -595,6 +595,42 @@ class ScopedAccessMutationSecurityTest extends TestCase
                 ->assertCreated();
         }
 
+        $otherTenantId = (string) Str::uuid();
+        $otherCustomerId = (string) Str::uuid();
+        $admin->table('tenants')->insert([
+            'id' => $otherTenantId,
+            'code' => 'FOREIGN-CUSTOMER-'.Str::upper(Str::random(6)),
+            'name' => 'Foreign customer tenant',
+            'status' => 'ACTIVE',
+            'locale' => 'en',
+            'timezone' => 'Africa/Addis_Ababa',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $admin->table('customer_accounts')->insert([
+            'id' => $otherCustomerId,
+            'tenant_id' => $otherTenantId,
+            'customer_code' => 'FOREIGN-CUSTOMER-ACCOUNT',
+            'account_type' => 'BUSINESS',
+            'legal_name' => 'Foreign Customer PLC',
+            'display_name' => 'Foreign Customer',
+            'country_code' => 'ET',
+            'status' => 'ACTIVE',
+            'credit_status' => 'NOT_REVIEWED',
+            'data_classification' => 'CONFIDENTIAL',
+            'created_by' => $this->ownerId,
+            'activated_by' => $this->ownerId,
+            'activated_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->postJson('/api/v1/enterprise/members/'.$this->memberId.'/access-scopes', [
+            'scope_type' => 'CUSTOMER',
+            'scope_id' => $otherCustomerId,
+            'permission_code' => 'CREATE',
+            'grant_reason' => 'Attempt to grant access to another tenant customer.',
+        ])->assertUnprocessable();
+
         $this->actAs($this->memberId);
         $response = $this->postJson('/api/v1/distribution/customer-orders', [
             'legal_entity_id' => $entityId,
