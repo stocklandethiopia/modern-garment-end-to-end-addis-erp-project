@@ -86,7 +86,7 @@ jobs:
               "symfony/routing" => "8.1.12",
           ];
           foreach ($requirements as $name => $minimum) {
-              $installed = Composer\\InstalledVersions::getPrettyVersion($name);
+              $installed = \Composer\InstalledVersions::getPrettyVersion($name);
               if (!is_string($installed) || version_compare(ltrim($installed, "v"), $minimum, "<")) {
                   fwrite(STDERR, "$name must be at least ".$minimum." but found ".($installed ?? "missing").PHP_EOL);
                   exit(1);
