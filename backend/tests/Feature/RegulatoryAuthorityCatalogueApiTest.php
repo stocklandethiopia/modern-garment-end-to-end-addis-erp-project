@@ -111,6 +111,34 @@ class RegulatoryAuthorityCatalogueApiTest extends TestCase
         $this->withHeader('X-Tenant-Id', $this->tenantId);
     }
 
+    public function test_existing_wp02_migration_allows_every_regulatory_authorization_role(): void
+    {
+        $constraint = DB::connection('pgsql_test_admin')->selectOne(<<<'SQL'
+SELECT pg_get_constraintdef(constraint_row.oid) AS definition
+FROM pg_constraint AS constraint_row
+JOIN pg_class AS relation ON relation.oid = constraint_row.conrelid
+JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
+WHERE namespace.nspname = 'public'
+  AND relation.relname = 'tenant_domain_role_assignments'
+  AND constraint_row.conname = 'tenant_domain_role_assignments_role_code_check'
+SQL);
+
+        self::assertNotNull($constraint, 'The tenant domain-role assignment CHECK constraint must exist.');
+        $definition = (string) $constraint->definition;
+
+        foreach ([
+            'ETHIOPIA_COMPLIANCE_OWNER',
+            'REGULATORY_RESEARCHER',
+            'TAX_REVIEWER',
+            'CUSTOMS_REVIEWER',
+            'HR_COMPLIANCE',
+            'STATUTORY_ACTIVATOR',
+            'COMPLIANCE_AUDITOR',
+        ] as $roleCode) {
+            self::assertStringContainsString("'".$roleCode."'", $definition);
+        }
+    }
+
     public function test_owner_without_a_regulatory_domain_role_cannot_read_the_catalogue(): void
     {
         $this->actAsTenantActor($this->ownerId);
