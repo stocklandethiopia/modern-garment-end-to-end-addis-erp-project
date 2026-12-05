@@ -157,7 +157,7 @@ describe('RegulatoryWorkbenchComponent', () => {
     expect(api.listAuthorityCatalogue).toHaveBeenCalledOnce();
     expect(fixture.componentInstance.authorityCatalogue()?.catalogue_sha256).toBe('a'.repeat(64));
     expect(fixture.nativeElement.textContent).toContain('Ethiopia authority catalogue');
-    expect(fixture.nativeElement.textContent).toContain('DESIGNATED_AUTHORITY_UNNAMED'.replaceAll('_', ' '));
+    expect(fixture.nativeElement.textContent).toContain('Local authorities require establishment-specific research.');
 
     fixture.componentInstance.toggleAuthorityCatalogueSelection('ET-MOR', {
       target: { checked: true },
