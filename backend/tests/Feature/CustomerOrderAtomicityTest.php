@@ -19,6 +19,8 @@ class CustomerOrderAtomicityTest extends TestCase
 
     private string $legalEntityId;
 
+    private string $customerAccountId;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +28,7 @@ class CustomerOrderAtomicityTest extends TestCase
         $this->tenantId = (string) Str::uuid();
         $this->actorId = (string) Str::uuid();
         $this->legalEntityId = (string) Str::uuid();
+        $this->customerAccountId = (string) Str::uuid();
 
         $admin = DB::connection('pgsql_test_admin');
         $now = now();
@@ -75,6 +78,25 @@ class CustomerOrderAtomicityTest extends TestCase
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+
+            $admin->table('customer_accounts')->insert([
+                'id' => $this->customerAccountId,
+                'tenant_id' => $this->tenantId,
+                'customer_code' => 'ATOMIC-CUSTOMER-'.Str::upper(Str::random(6)),
+                'account_type' => 'BUSINESS',
+                'legal_name' => 'Test wholesale account PLC',
+                'display_name' => 'Test wholesale account',
+                'country_code' => 'ET',
+                'default_currency' => 'ETB',
+                'status' => 'ACTIVE',
+                'credit_status' => 'NOT_REVIEWED',
+                'data_classification' => 'CONFIDENTIAL',
+                'created_by' => $this->actorId,
+                'activated_by' => $this->actorId,
+                'activated_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
         });
     }
 
@@ -93,7 +115,7 @@ class CustomerOrderAtomicityTest extends TestCase
                 'legal_entity_id' => $this->legalEntityId,
                 'order_number' => $orderNumber,
                 'channel_code' => 'WHOLESALE',
-                'customer_name_snapshot' => 'Test wholesale account',
+                'customer_account_id' => $this->customerAccountId,
                 'currency' => 'ETB',
                 'lines' => [
                     [
@@ -176,5 +198,70 @@ class CustomerOrderAtomicityTest extends TestCase
             ->where('tenant_id', $this->tenantId)
             ->where('order_number', $orderNumber)
             ->count());
+    }    
+    public function test_customer_order_rejects_an_account_owned_by_another_tenant(): void
+    {
+        $otherTenantId = (string) Str::uuid();
+        $otherCustomerId = (string) Str::uuid();
+        $otherTenantCode = 'OTHER-CUSTOMER-'.Str::upper(Str::random(6));
+        $now = now();
+
+        DB::connection('pgsql_test_admin')->transaction(function () use ($otherTenantId, $otherCustomerId, $otherTenantCode, $now): void {
+            DB::connection('pgsql_test_admin')->table('tenants')->insert([
+                'id' => $otherTenantId,
+                'code' => $otherTenantCode,
+                'name' => 'Other customer tenant',
+                'status' => 'ACTIVE',
+                'locale' => 'en',
+                'timezone' => 'Africa/Addis_Ababa',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::connection('pgsql_test_admin')->table('customer_accounts')->insert([
+                'id' => $otherCustomerId,
+                'tenant_id' => $otherTenantId,
+                'customer_code' => 'OTHER-CUSTOMER-ACCOUNT',
+                'account_type' => 'BUSINESS',
+                'legal_name' => 'Other Tenant Customer PLC',
+                'display_name' => 'Other Tenant Customer',
+                'country_code' => 'ET',
+                'status' => 'ACTIVE',
+                'credit_status' => 'NOT_REVIEWED',
+                'data_classification' => 'CONFIDENTIAL',
+                'created_by' => $this->actorId,
+                'activated_by' => $this->actorId,
+                'activated_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        });
+
+        DB::connection('pgsql')->transaction(function () use ($otherCustomerId): void {
+            DB::connection('pgsql')->selectOne(
+                "SELECT set_config('app.current_tenant_id', ?, true)",
+                [$this->tenantId],
+            );
+
+            try {
+                app(FinishedGoodsService::class)->createCustomerOrder($this->tenantId, $this->actorId, [
+                    'legal_entity_id' => $this->legalEntityId,
+                    'customer_account_id' => $otherCustomerId,
+                    'order_number' => 'CROSS-TENANT-'.Str::upper(Str::random(8)),
+                    'channel_code' => 'WHOLESALE',
+                    'currency' => 'ETB',
+                    'lines' => [[
+                        'sku_code' => 'TSHIRT-001',
+                        'description' => 'Cross-tenant account must be rejected',
+                        'ordered_quantity' => '1.0000',
+                        'unit_price' => '1.000000',
+                    ]],
+                ]);
+                self::fail('A customer account from another tenant must not be accepted.');
+            } catch (\\Illuminate\\Validation\\ValidationException $exception) {
+                self::assertArrayHasKey('customer_account_id', $exception->errors());
+            }
+        });
     }
+
 }
