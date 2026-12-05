@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { validateRequirementExceptionScenarios } from './wp01-r3-exception-scenarios.mjs';
+import { validateNfrEvidenceOwnerCell } from './wp01-nfr-evidence.mjs';
 import {
   findMissingTraceSourcePaths,
   hasRequiredSupportingTasks,
@@ -376,8 +377,16 @@ for (const line of nfrLines) {
   if (!hasQuantifiedThreshold && !hasTestableInvariant) {
     fail(id + ' has no measurable threshold or explicitly testable invariant target');
   }
-  if (!/\bWP-\d{2}\b/.test(evidenceOwner) && !/\ball WPs\b/i.test(evidenceOwner)) fail(id + ' lacks a named WP or cross-WP evidence owner');
-  nfrById.set(id, { qualityAttribute, target, evidenceOwner });
+  const evidenceOwnerValidation = validateNfrEvidenceOwnerCell(evidenceOwner);
+  if (!evidenceOwnerValidation.valid) {
+    fail(id + ' lacks independently verifiable evidence and a valid WP owner: ' + evidenceOwnerValidation.errors.join('; '));
+  }
+  nfrById.set(id, {
+    qualityAttribute,
+    target,
+    verificationEvidence: evidenceOwnerValidation.evidence,
+    evidenceOwner: evidenceOwnerValidation.owner,
+  });
 }
 if (nfrById.size !== 33) fail('expected 33 unique measurable WP-01 NFR targets; found ' + nfrById.size);
 
@@ -389,7 +398,7 @@ console.log('Task mapping: 128/128 primary mappings; 110 primary tasks in the ow
 console.log('Source-to-runtime projection: 128/128 unique requirement rows; 18 columns isolate task ownership, implementation paths, verification evidence, and explicit runtime gaps.');
 console.log('Requirement decomposition: 128/128 rows include accountable roles, preconditions, workflows, data, outputs, controls, downstream consumers and mapping rationale.');
 console.log('Business scenario catalogue: 128/128 requirements define rejection, retry, cancellation, reversal, hold, rework, expiry, concurrency and recovery with justified N/A dispositions.');
-console.log('NFR qualification: 33/33 unique targets include verification evidence and an owning WP.');
+console.log('NFR qualification: 33/33 unique targets include substantive verification evidence and separately validated WP ownership.');
 console.log('Trace integrity: related foundations are distinguished from dedicated implementations; missing paths are explicit and no requirement is accepted by the trace.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
