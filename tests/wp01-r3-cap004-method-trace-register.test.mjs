@@ -154,3 +154,33 @@ test('NFR evidence and owner are independently required and parsed', () => {
     assert.equal(validateNfrEvidenceOwnerCell(cell).valid, false, cell);
   }
 });
+
+
+test('NFR placeholder evidence and nonexistent work-package owners are rejected', () => {
+  const invalid = [
+    'No verification evidence is defined for this item yet; WP-16',
+    'No test report is available for this target; WP-03',
+    'Verification evidence is pending and not yet provided; WP-12',
+    'Measurement report, load checks and artifact reference; WP-99',
+    'Measurement report, load checks and artifact reference; WP-03–WP-99',
+    'Measurement report, load checks and artifact reference; WP-03–WP-17',
+    'Measurement report, load checks and artifact reference; WP-16–WP-03',
+    'Measurement report, load checks and artifact reference; WP-03–WP-15/WP-09',
+  ];
+  for (const cell of invalid) {
+    assert.equal(validateNfrEvidenceOwnerCell(cell).valid, false, cell);
+  }
+
+  const valid = [
+    ['Migration test report, exact schema artifact and RLS assertions; WP-00', [0]],
+    ['Release evidence manifest, clean installer run and recovery report; WP-16', [16]],
+    ['Tenant isolation test matrix and adversarial export report; WP-03–WP-15', Array.from({ length: 13 }, (_, i) => i + 3)],
+    ['API contract tests, event replay report and latency measurements; WP-12/WP-13/WP-15/WP-16', [12, 13, 15, 16]],
+    ['Load test, restore rehearsal and reconciled artifact; all WPs', Array.from({ length: 17 }, (_, i) => i)],
+  ];
+  for (const [cell, expectedPackages] of valid) {
+    const result = validateNfrEvidenceOwnerCell(cell);
+    assert.equal(result.valid, true, cell);
+    assert.deepEqual(result.packages, expectedPackages);
+  }
+});
