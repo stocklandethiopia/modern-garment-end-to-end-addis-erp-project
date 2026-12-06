@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Finance\FinanceControlService;
 use App\Services\Integration\DocumentIntegrationService;
+use App\Services\Localization\OfficialSourceUrlPolicy;
 use App\Services\Localization\RegulatorySourceGovernanceService;
 use App\Services\Localization\RegulatorySourceMonitorService;
 use Illuminate\Database\QueryException;
@@ -993,6 +994,133 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
 
         self::assertSame('ERROR', $observation->outcome);
         self::assertSame('REDIRECT_BLOCKED', $observation->error_code);
+    }
+
+    public function test_official_source_url_policy_rejects_credentials_custom_ports_ip_literals_and_unlisted_domains(): void
+    {
+        $policy = app(OfficialSourceUrlPolicy::class);
+        $allowedDomains = ['laws.example.gov.et'];
+
+        $invalid = [
+            ['https://researcher:secret@laws.example.gov.et/source.pdf', $allowedDomains],
+            ['https://laws.example.gov.et:8443/source.pdf', $allowedDomains],
+            ['https://127.0.0.1/source.pdf', ['127.0.0.1']],
+            ['https://[::1]/source.pdf', ['::1']],
+            ['https://laws.example.gov.et.evil.test/source.pdf', $allowedDomains],
+            ['http://laws.example.gov.et/source.pdf', $allowedDomains],
+            ['https://localhost/source.pdf', ['localhost']],
+        ];
+
+        foreach ($invalid as [$url, $domains]) {
+            try {
+                $policy->assertAllowed($url, $domains);
+                self::fail('An unsafe or non-allowlisted source URL was accepted: '.$url);
+            } catch (\RuntimeException) {
+                self::assertTrue(true);
+            }
+        }
+
+        // Explicit HTTPS and the same official registrable domain may include
+        // a known authority subdomain, query parameters or a clause fragment.
+        $policy->assertAllowed(
+            'https://www.laws.example.gov.et/gazette.pdf?edition=2026#article-7',
+            $allowedDomains,
+        );
+        $policy->assertAllowed(
+            'https://laws.example.gov.et:443/source.pdf',
+            json_encode($allowedDomains, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function test_instrument_registration_rejects_credentials_and_custom_ports_on_an_allowlisted_host(): void
+    {
+        $this->withinTenant(function (): void {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $version = $this->captureSyntheticSource($service);
+            $instrument = DB::table('regulatory_instruments')
+                ->where('tenant_id', $this->tenantId)
+                ->where('id', $version->instrument_id)
+                ->first();
+
+            foreach ([
+                'https://reviewer:secret@laws.example.gov.et/source.pdf',
+                'https://laws.example.gov.et:8443/source.pdf',
+            ] as $index => $url) {
+                try {
+                    $service->registerInstrument($this->tenantId, $this->actors[0], [
+                        'authority_id' => $instrument->authority_id,
+                        'instrument_code' => 'TEST-UNSAFE-URL-'.$index.'-'.Str::upper(Str::random(6)),
+                        'instrument_type' => 'OTHER',
+                        'instrument_number' => 'TEST-UNSAFE-'.$index.'-'.Str::upper(Str::random(6)),
+                        'title' => 'Synthetic rejected URL fixture',
+                        'native_language_code' => 'en',
+                        'jurisdiction_code' => 'ET',
+                        'issued_on' => '2026-01-01',
+                        'published_on' => '2026-01-10',
+                        'source_document_reference' => $version->source_document_reference,
+                        'source_sha256' => $version->source_sha256,
+                        'source_url' => $url,
+                        'source_observed_at' => now()->toIso8601String(),
+                        'effective_from' => '2027-01-01',
+                        'source_language_code' => 'en',
+                        'version_note' => 'Must not be registered because the URL contains an unsafe authority endpoint.',
+                        'reason' => 'Reject unsafe official source URL before instrument registration.',
+                    ]);
+                    self::fail('Unsafe official URL should not register an instrument.');
+                } catch (ValidationException $exception) {
+                    self::assertArrayHasKey('source_url', $exception->errors());
+                }
+            }
+
+            self::assertSame(
+                1,
+                DB::table('regulatory_instruments')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('authority_id', $instrument->authority_id)
+                    ->count(),
+            );
+        });
+    }
+
+    public function test_source_monitor_rejects_unsafe_stored_url_before_network_request(): void
+    {
+        $this->withinTenant(function (): void {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $version = $this->captureSyntheticSource($service);
+            $service->configureSourceMonitor(
+                $this->tenantId,
+                $this->actors[0],
+                (string) $version->instrument_id,
+                (string) $version->id,
+                [
+                    'enabled' => true,
+                    'interval_hours' => 24,
+                    'reason' => 'Create a source monitor before simulating unsafe legacy URL data.',
+                ],
+            );
+
+            // Simulate an older/corrupt row written before the shared policy
+            // existed. The scheduler must still fail closed at fetch time.
+            DB::table('regulatory_instrument_versions')
+                ->where('tenant_id', $this->tenantId)
+                ->where('id', $version->id)
+                ->update(['source_url' => 'https://monitor:secret@laws.example.gov.et/source.pdf']);
+        });
+
+        Http::fake();
+
+        $summary = app(RegulatorySourceMonitorService::class)->runDue($this->tenantId);
+        self::assertSame(1, $summary['errors']);
+        Http::assertNothingSent();
+
+        $observations = $this->withinTenant(function () use (&$summary): array {
+            return DB::table('regulatory_source_monitor_observations')
+                ->where('tenant_id', $this->tenantId)
+                ->orderByDesc('observation_sequence')
+                ->pluck('error_code')
+                ->all();
+        });
+        self::assertSame(['FETCH_FAILED'], $observations);
     }
 
     public function test_source_monitor_tenant_discovery_is_app_control_only(): void
