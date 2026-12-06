@@ -1,0 +1,20 @@
+<div class="tenant-datetime-entry">
+  <input
+    [id]="inputId"
+    type="datetime-local"
+    [value]="displayValue()"
+    [disabled]="disabled()"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    [attr.aria-describedby]="error() ? inputId + '-error' : inputId + '-hint'"
+    autocomplete="off"
+    (input)="handleInput($any($event.target).value)"
+    (blur)="touch()"
+  >
+
+  <small [id]="inputId + '-hint'" class="tenant-datetime-hint">
+    {{ timeZoneHint }} {{ timeZoneLabel }}
+  </small>
+  @if (error()) {
+    <small [id]="inputId + '-error'" class="tenant-datetime-error" role="alert">{{ error() }}</small>
+  }
+</div>
