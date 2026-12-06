@@ -110,7 +110,7 @@
                   <td><strong>{{ invitation.email_normalized }}</strong><small>{{ invitation.reason }}</small></td>
                   <td><span class="role-pill">{{ invitation.membership_role }}</span></td>
                   <td><span class="status-pill" [class.revoked]="invitation.status === 'REVOKED' || invitation.status === 'DELIVERY_FAILED' || invitation.status === 'EXPIRED'">{{ invitation.status }}</span></td>
-                  <td>{{ invitation.expires_at | date:'medium' }}</td>
+                  <td>{{ invitation.expires_at | tenantTimestamp }}</td>
                   <td>{{ invitation.delivery_attempts }}</td>
                   <td class="actions">
                     @if (invitation.status === 'PENDING' || invitation.status === 'DELIVERY_FAILED') {
@@ -163,7 +163,7 @@
                   </td>
                   <td><span class="role-pill" [class.owner]="member.membership_role === 'OWNER'">{{ member.membership_role }}</span></td>
                   <td><span class="status-pill" [class.revoked]="member.status === 'REVOKED'">{{ member.status }}</span></td>
-                  <td>{{ member.joined_at ? (member.joined_at | date:'mediumDate') : '—' }}</td>
+                  <td>{{ member.joined_at ? (member.joined_at | tenantDate) : '—' }}</td>
                   <td class="actions">
                     @if (member.status === 'ACTIVE' && member.membership_role !== 'OWNER' && !isSelf(member)) {
                       @if (isOwner()) {
