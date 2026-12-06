@@ -1618,6 +1618,10 @@ class RegulatorySourceGovernanceService
                     'source_url' => $url,
                     'source_host' => $host,
                     'source_host_directory_authority_code' => $entry['source_host_directory_authority_code'] ?? null,
+                    'source_published_on' => $entry['source_published_on'],
+                    'source_listed_on' => $entry['source_listed_on'],
+                    'source_listing_url' => $entry['source_listing_url'],
+                    'source_publication_reference' => $entry['source_publication_reference'],
                     'source_kind' => $entry['source_kind'],
                     'instrument_type' => $entry['instrument_type'],
                     'related_identifiers' => json_encode($entry['related_identifiers'] ?? [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
@@ -1735,7 +1739,7 @@ class RegulatorySourceGovernanceService
         $catalogue = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
         if (! is_array($catalogue)
             || ($catalogue['catalogue_id'] ?? null) !== 'ET-LEGAL-SOURCE-DISCOVERY'
-            || ($catalogue['catalogue_version'] ?? null) !== '1.0.0'
+            || ($catalogue['catalogue_version'] ?? null) !== '1.1.0'
             || ($catalogue['catalogue_status'] ?? null) !== 'DISCOVERY_ONLY'
             || ($catalogue['country_code'] ?? null) !== 'ETH'
             || ($catalogue['source_register_path'] ?? null) !== 'docs/localization/ethiopia-legal-regulatory-register.md'
@@ -1757,6 +1761,16 @@ class RegulatorySourceGovernanceService
                 || ! is_array($entry['related_identifiers'] ?? null)
                 || ! is_array($entry['source_register_sections'] ?? null)
                 || ! is_array($entry['sector_codes'] ?? null)
+                || ! array_key_exists('source_published_on', $entry)
+                || ! array_key_exists('source_listed_on', $entry)
+                || ! array_key_exists('source_listing_url', $entry)
+                || ! array_key_exists('source_publication_reference', $entry)
+                || ($entry['source_published_on'] !== null && ! $this->isValidSourceDate($entry['source_published_on']))
+                || ($entry['source_listed_on'] !== null && ! $this->isValidSourceDate($entry['source_listed_on']))
+                || ($entry['source_listing_url'] !== null && ! is_string($entry['source_listing_url']))
+                || ($entry['source_publication_reference'] !== null && ! is_string($entry['source_publication_reference']))
+                || (($entry['source_published_on'] === null) !== ($entry['source_publication_reference'] === null))
+                || (($entry['source_listed_on'] === null) !== ($entry['source_listing_url'] === null))
                 || ($entry['discovery_status'] ?? null) !== 'DISCOVERED'
                 || ($entry['source_capture_status'] ?? null) !== 'NOT_CAPTURED'
                 || ($entry['source_integrity_status'] ?? null) !== 'NOT_VERIFIED'
@@ -1782,9 +1796,32 @@ class RegulatorySourceGovernanceService
                 || $host !== strtolower($entry['source_host'])) {
                 throw new RuntimeException('A legal-source discovery URL is not a matching HTTPS host.');
             }
+
+            if ($entry['source_listing_url'] !== null) {
+                $listingHost = strtolower((string) (parse_url($entry['source_listing_url'], PHP_URL_HOST) ?: ''));
+                if (parse_url($entry['source_listing_url'], PHP_URL_SCHEME) !== 'https'
+                    || $listingHost === ''
+                    || $listingHost !== strtolower($entry['source_host'])) {
+                    throw new RuntimeException('A legal-source listing URL is not a matching HTTPS host.');
+                }
+            }
         }
 
         return $catalogue;
+    }
+
+    private function isValidSourceDate(mixed $value): bool
+    {
+        if (! is_string($value) || ! preg_match('/^\\d{4}-\\d{2}-\\d{2}$/D', $value)) {
+            return false;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = DateTimeImmutable::getLastErrors();
+
+        return $date !== false
+            && $date->format('Y-m-d') === $value
+            && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0));
     }
 
     private function authorityCatalogueImportEventKey(string $catalogueId, string $catalogueVersion, string $authorityCode): string
