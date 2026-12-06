@@ -5,6 +5,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { AuthSessionService } from '../../core/auth/auth-session.service';
 import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { EthiopiaLocaleService } from '../../core/localization/ethiopia-locale.service';
+import { TenantDateTimeInputComponent } from '../../core/localization/tenant-datetime-input.component';
 import { AuthorityCatalogue, LegalSourceDiscoveryCatalogue, RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatorySourceMonitorSnapshot, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
 
 type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obligations';
@@ -12,7 +13,7 @@ type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obli
 @Component({
   selector: 'app-regulatory-workbench',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EthiopianDateInputComponent],
+  imports: [CommonModule, ReactiveFormsModule, EthiopianDateInputComponent, TenantDateTimeInputComponent],
   templateUrl: './regulatory-workbench.component.html',
   styleUrl: './regulatory-workbench.component.css',
 })
@@ -245,10 +246,6 @@ export class RegulatoryWorkbenchComponent {
     try{return this.locale.formatTimestamp(value);}catch{return 'Unparsed timestamp: '+value;}
   }
   displayTimeZone():string{return this.locale.profile.timeZone;}
-  private tenantDateTimeToUtc(value:string):string|null{
-    try{return this.locale.tenantLocalDateTimeToUtc(value);}
-    catch(error){this.errorMessage.set(error instanceof Error?error.message:'The tenant-local time could not be converted to UTC.');return null;}
-  }
   uploadInstrumentSource(event: Event): void { this.uploadSourceFile(event, 'instrument'); }
   uploadVersionSource(event: Event): void { this.uploadSourceFile(event, 'version'); }
 
@@ -465,7 +462,7 @@ export class RegulatoryWorkbenchComponent {
       this.errorMessage.set('Upload the authoritative source file here before registering the instrument.');
       return;
     }
-    const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);
+    const sourceObservedAt=v.source_observed_at;
     if(!sourceObservedAt)return;
     this.command(()=>this.api.createInstrument({
       authority_id:v.authority_id,instrument_code:v.instrument_code.trim(),instrument_type:v.instrument_type,
@@ -564,7 +561,7 @@ export class RegulatoryWorkbenchComponent {
       this.errorMessage.set('Upload the new source-version bytes before appending this version.');
       return;
     }
-    const sourceObservedAt=this.tenantDateTimeToUtc(v.source_observed_at);
+    const sourceObservedAt=v.source_observed_at;
     if(!sourceObservedAt)return;
     this.command(()=>this.api.addInstrumentVersion(i.id,{
       source_document_reference:v.source_document_reference.trim(),source_sha256:v.source_sha256.trim().toLowerCase(),
