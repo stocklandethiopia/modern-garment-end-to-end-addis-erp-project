@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Finance\FinanceControlService;
 use App\Services\Integration\DocumentIntegrationService;
+use App\Services\Localization\OfficialSourceUrlPolicy;
 use App\Services\Localization\RegulatorySourceGovernanceService;
 use App\Services\Localization\RegulatorySourceMonitorService;
 use Illuminate\Database\QueryException;
@@ -995,6 +996,131 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame('REDIRECT_BLOCKED', $observation->error_code);
     }
 
+    public function test_official_source_url_policy_rejects_credentials_custom_ports_ip_literals_and_unlisted_domains(): void
+    {
+        $policy = app(OfficialSourceUrlPolicy::class);
+        $allowedDomains = ['laws.example.gov.et'];
+
+        $invalid = [
+            ['https://researcher:secret@laws.example.gov.et/source.pdf', $allowedDomains],
+            ['https://laws.example.gov.et:8443/source.pdf', $allowedDomains],
+            ['https://127.0.0.1/source.pdf', ['127.0.0.1']],
+            ['https://[::1]/source.pdf', ['::1']],
+            ['https://laws.example.gov.et.evil.test/source.pdf', $allowedDomains],
+            ['http://laws.example.gov.et/source.pdf', $allowedDomains],
+            ['https://localhost/source.pdf', ['localhost']],
+        ];
+
+        foreach ($invalid as [$url, $domains]) {
+            try {
+                $policy->assertAllowed($url, $domains);
+                self::fail('An unsafe or non-allowlisted source URL was accepted: '.$url);
+            } catch (\RuntimeException) {
+                self::assertTrue(true);
+            }
+        }
+
+        // Explicit HTTPS and the same official registrable domain may include
+        // a known authority subdomain, query parameters or a clause fragment.
+        $policy->assertAllowed(
+            'https://www.laws.example.gov.et/gazette.pdf?edition=2026#article-7',
+            $allowedDomains,
+        );
+        $policy->assertAllowed(
+            'https://laws.example.gov.et:443/source.pdf',
+            json_encode($allowedDomains, JSON_THROW_ON_ERROR),
+        );
+        $policy->assertAllowed(
+            'https://portal.official-example.et/source.pdf',
+            [],
+            'https://official-example.et/',
+        );
+
+        try {
+            $policy->assertAllowed(
+                'https://unlisted-example.et/source.pdf',
+                [],
+                'http://unlisted-example.et/',
+            );
+            self::fail('An insecure authority website URL must not extend the official host allowlist.');
+        } catch (\RuntimeException) {
+            self::assertTrue(true);
+        }
+    }
+
+    public function test_instrument_registration_rejects_credentials_and_custom_ports_on_an_allowlisted_host(): void
+    {
+        $this->withinTenant(function (): void {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $version = $this->captureSyntheticSource($service);
+            $instrument = DB::table('regulatory_instruments')
+                ->where('tenant_id', $this->tenantId)
+                ->where('id', $version->instrument_id)
+                ->first();
+
+            foreach ([
+                'https://reviewer:secret@laws.example.gov.et/source.pdf',
+                'https://laws.example.gov.et:8443/source.pdf',
+            ] as $index => $url) {
+                try {
+                    $service->registerInstrument($this->tenantId, $this->actors[0], [
+                        'authority_id' => $instrument->authority_id,
+                        'instrument_code' => 'TEST-UNSAFE-URL-'.$index.'-'.Str::upper(Str::random(6)),
+                        'instrument_type' => 'OTHER',
+                        'instrument_number' => 'TEST-UNSAFE-'.$index.'-'.Str::upper(Str::random(6)),
+                        'title' => 'Synthetic rejected URL fixture',
+                        'native_language_code' => 'en',
+                        'jurisdiction_code' => 'ET',
+                        'issued_on' => '2026-01-01',
+                        'published_on' => '2026-01-10',
+                        'source_document_reference' => $version->source_document_reference,
+                        'source_sha256' => $version->source_sha256,
+                        'source_url' => $url,
+                        'source_observed_at' => now()->toIso8601String(),
+                        'effective_from' => '2027-01-01',
+                        'source_language_code' => 'en',
+                        'version_note' => 'Must not be registered because the URL contains an unsafe authority endpoint.',
+                        'reason' => 'Reject unsafe official source URL before instrument registration.',
+                    ]);
+                    self::fail('Unsafe official URL should not register an instrument.');
+                } catch (ValidationException $exception) {
+                    self::assertArrayHasKey('source_url', $exception->errors());
+                }
+            }
+
+            self::assertSame(
+                1,
+                DB::table('regulatory_instruments')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('authority_id', $instrument->authority_id)
+                    ->count(),
+            );
+        });
+    }
+
+    public function test_source_monitor_rejects_unsafe_source_url_before_network_request(): void
+    {
+        Http::fake();
+
+        $monitor = (object) [
+            'source_url' => 'https://monitor:secret@laws.example.gov.et/source.pdf',
+            'official_domains' => ['laws.example.gov.et'],
+            'official_website_url' => 'https://laws.example.gov.et',
+            'last_response_etag' => null,
+            'last_response_last_modified' => null,
+            'last_response_sha256' => null,
+        ];
+
+        // Exercise the exact fetch boundary with a legacy/corrupt source URL.
+        // The guard must reject it before Laravel's HTTP client is invoked.
+        $probe = new \ReflectionMethod(RegulatorySourceMonitorService::class, 'probe');
+        $observation = $probe->invoke(app(RegulatorySourceMonitorService::class), $monitor);
+
+        self::assertSame('ERROR', $observation['outcome']);
+        self::assertSame('FETCH_FAILED', $observation['error_code']);
+        Http::assertNothingSent();
+    }
+
     public function test_source_monitor_tenant_discovery_is_app_control_only(): void
     {
         $this->withinTenant(function (): void {
@@ -1071,6 +1197,40 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame(0, $counts['instruments']);
         self::assertSame(0, $counts['rules']);
         self::assertSame(0, $counts['discovery_items']);
+    }
+
+    public function test_pinned_legal_source_discovery_urls_use_the_shared_strict_host_policy(): void
+    {
+        $service = app(RegulatorySourceGovernanceService::class);
+        $validator = new \ReflectionMethod(
+            RegulatorySourceGovernanceService::class,
+            'assertLegalDiscoveryCatalogueSourceUrl',
+        );
+
+        $validator->invoke(
+            $service,
+            'https://justice.gov.et/en/law/sample-proclamation/?version=2026#article-1',
+            'justice.gov.et',
+        );
+
+        $invalid = [
+            ['https://reviewer:secret@justice.gov.et/source.pdf', 'justice.gov.et'],
+            ['https://justice.gov.et:8443/source.pdf', 'justice.gov.et'],
+            ['https://127.0.0.1/source.pdf', '127.0.0.1'],
+            ['https://eviljustice.gov.et/source.pdf', 'justice.gov.et'],
+            ['https://sub.justice.gov.et/source.pdf', 'justice.gov.et'],
+            ['http://justice.gov.et/source.pdf', 'justice.gov.et'],
+            ['https://justice.gov.et/source.pdf', 'www.justice.gov.et'],
+        ];
+
+        foreach ($invalid as [$url, $expectedHost]) {
+            try {
+                $validator->invoke($service, $url, $expectedHost);
+                self::fail('The pinned legal-source catalogue accepted an invalid URL/host pair: '.$url);
+            } catch (\RuntimeException) {
+                self::assertTrue(true);
+            }
+        }
     }
 
     public function test_legal_source_discovery_import_is_idempotent_and_appends_audit_and_outbox(): void
