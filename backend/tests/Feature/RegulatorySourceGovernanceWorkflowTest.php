@@ -827,7 +827,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             $observations = DB::table('regulatory_source_monitor_observations')
                 ->where('tenant_id', $this->tenantId)
                 ->where('monitor_id', $watch->id)
-                ->orderBy('checked_at')
+                ->orderBy('observation_sequence')
                 ->get();
 
             return [
