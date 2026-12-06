@@ -25,7 +25,7 @@ function isExplicitMissingSourceDisposition(value) {
 function trimPathToken(value) {
   return String(value ?? '')
     .trim()
-    .replace(/^[("'\\x60[{]+/, '')
+    .replace(/^[("'\x60[{]+/, '')
     .replace(/[.,;:!?)}\]]+$/, '');
 }
 
