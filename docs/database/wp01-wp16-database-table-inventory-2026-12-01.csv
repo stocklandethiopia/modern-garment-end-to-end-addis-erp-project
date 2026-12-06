@@ -156,3 +156,4 @@ work_centres,WP-06,navigation mapping only; not requirement acceptance
 work_shift_definitions,WP-06,navigation mapping only; not requirement acceptance
 workforce_assignments,WP-10,navigation mapping only; not requirement acceptance
 workforce_skill_records,WP-10,navigation mapping only; not requirement acceptance
+regulatory_legal_source_captures,WP-02,navigation mapping only; immutable tenant legal-source capture snapshot

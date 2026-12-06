@@ -555,3 +555,12 @@ Authority discovery does not assert that any named authority's current legal ins
 
 
 The regulatory role-code CHECK constraint is already extended by the existing WP-02 migration `backend/database/migrations/2026_12_01_000045_create_regulatory_source_governance.php`; the new API regression test verifies the seven regulatory role codes are present. No additional schema migration is introduced by this increment.
+
+### WP-02 statutory source capture
+
+The legal-source capture vertical spans:
+- `backend/database/migrations/2026_12_06_000049_create_regulatory_legal_source_captures.php` — tenant-isolated, forced-RLS append-only capture ledger.
+- `backend/app/Services/Integration/DocumentIntegrationService.php` — private object upload, tenant metadata persistence and compensating cleanup for dependent evidence writes.
+- `backend/app/Services/Localization/RegulatorySourceGovernanceService.php` — source-register import/capture idempotency, SHA-256 readback linkage, evidence audit/outbox and unverified capture history.
+- `backend/app/Http/Controllers/Localization/RegulatorySourceGovernanceController.php` + `backend/routes/domain-api.php` — capability-protected source capture endpoint.
+- `frontend/src/app/features/localization/regulatory-workbench.component.*` — source capture metadata, history and status UI.

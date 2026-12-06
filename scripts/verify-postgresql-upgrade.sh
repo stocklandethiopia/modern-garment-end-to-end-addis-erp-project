@@ -100,11 +100,12 @@ TRAIN_COUNT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT"
     '2026_12_01_000045_create_regulatory_source_governance',
     '2026_12_05_000046_bind_inventory_movement_idempotency_to_payload',
     '2026_12_06_000047_create_regulatory_source_monitoring',
-    '2026_12_06_000048_create_regulatory_legal_source_discovery_items'
+    '2026_12_06_000048_create_regulatory_legal_source_discovery_items',
+    '2026_12_06_000049_create_regulatory_legal_source_captures'
   )")"
 FINAL_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
   "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
-if [[ "$TRAIN_COUNT" != "16" || "$FINAL_LAST" != "2026_12_06_000048_create_regulatory_legal_source_discovery_items" ]]; then
+if [[ "$TRAIN_COUNT" != "17" || "$FINAL_LAST" != "2026_12_06_000049_create_regulatory_legal_source_captures" ]]; then
   echo "Upgrade migration history mismatch: train-count=$TRAIN_COUNT final=$FINAL_LAST." >&2
   exit 1
 fi
@@ -138,6 +139,31 @@ LEGAL_DISCOVERY_TABLE_SQL="SELECT count(*) FROM pg_class c JOIN pg_namespace n O
 LEGAL_DISCOVERY_RLS_SQL="SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname='regulatory_legal_source_discovery_items' AND c.relrowsecurity AND c.relforcerowsecurity"
 LEGAL_DISCOVERY_POLICY_SQL="SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename='regulatory_legal_source_discovery_items' AND policyname='tenant_isolation'"
 LEGAL_DISCOVERY_TRIGGER_SQL="SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname='regulatory_legal_source_discovery_items' AND t.tgname='regulatory_legal_source_discovery_immutable' AND NOT t.tgisinternal"
+LEGAL_CAPTURE_TABLE_SQL="SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname='regulatory_legal_source_captures'"
+LEGAL_CAPTURE_RLS_SQL="SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname='regulatory_legal_source_captures' AND c.relrowsecurity AND c.relforcerowsecurity"
+LEGAL_CAPTURE_POLICY_SQL="SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename='regulatory_legal_source_captures' AND policyname='tenant_isolation'"
+LEGAL_CAPTURE_TRIGGER_SQL="SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname='regulatory_legal_source_captures' AND t.tgname='regulatory_legal_source_captures_immutable' AND NOT t.tgisinternal"
+
+
+(
+  cd "$REPO_ROOT/backend"
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \
+    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
+    php artisan migrate:rollback --step=1 --force
+)
+
+ROLLBACK_CAPTURE_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_CAPTURE_TABLE_SQL")"
+ROLLBACK_CAPTURE_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000049_create_regulatory_legal_source_captures'")"
+RETAINED_DISCOVERY_TABLE="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_DISCOVERY_TABLE_SQL")"
+RETAINED_DISCOVERY_RLS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_DISCOVERY_RLS_SQL")"
+RETAINED_DISCOVERY_POLICY="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_DISCOVERY_POLICY_SQL")"
+RETAINED_DISCOVERY_TRIGGER="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_DISCOVERY_TRIGGER_SQL")"
+if [[ "$ROLLBACK_CAPTURE_TABLES" != "0" || "$ROLLBACK_CAPTURE_ROW" != "0" || "$RETAINED_DISCOVERY_TABLE" != "1" || "$RETAINED_DISCOVERY_RLS" != "1" || "$RETAINED_DISCOVERY_POLICY" != "1" || "$RETAINED_DISCOVERY_TRIGGER" != "1" ]]; then
+  echo "Migration 000049 rollback mismatch: capture table=$ROLLBACK_CAPTURE_TABLES history=$ROLLBACK_CAPTURE_ROW; retained discovery table=$RETAINED_DISCOVERY_TABLE RLS=$RETAINED_DISCOVERY_RLS policy=$RETAINED_DISCOVERY_POLICY immutable-trigger=$RETAINED_DISCOVERY_TRIGGER." >&2
+  exit 1
+fi
+echo "Migration 000049 rollback PASS; migration 000048 discovery register, forced RLS, tenant policy and immutability are preserved."
 
 (
   cd "$REPO_ROOT/backend"
@@ -241,9 +267,14 @@ ROLLFORWARD_DISCOVERY_TRIGGER="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_H
 ROLLFORWARD_048_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000048_create_regulatory_legal_source_discovery_items'")"
 ROLLFORWARD_REGULATORY_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$REGULATORY_TABLES_SQL")"
-if [[ "$ROLLFORWARD_COLUMNS" != "2" || "$ROLLFORWARD_CONSTRAINT" != "1" || "$ROLLFORWARD_046_ROW" != "1" || "$ROLLFORWARD_MONITOR_TABLES" != "2" || "$ROLLFORWARD_MONITOR_FUNCTION" != "1" || "$ROLLFORWARD_047_ROW" != "1" || "$ROLLFORWARD_DISCOVERY_TABLES" != "1" || "$ROLLFORWARD_DISCOVERY_RLS" != "1" || "$ROLLFORWARD_DISCOVERY_POLICY" != "1" || "$ROLLFORWARD_DISCOVERY_TRIGGER" != "1" || "$ROLLFORWARD_048_ROW" != "1" || "$ROLLFORWARD_REGULATORY_TABLES" != "14" ]]; then
+ROLLFORWARD_CAPTURE_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_CAPTURE_TABLE_SQL")"
+ROLLFORWARD_CAPTURE_RLS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_CAPTURE_RLS_SQL")"
+ROLLFORWARD_CAPTURE_POLICY="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_CAPTURE_POLICY_SQL")"
+ROLLFORWARD_CAPTURE_TRIGGER="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_CAPTURE_TRIGGER_SQL")"
+ROLLFORWARD_049_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000049_create_regulatory_legal_source_captures'")"
+if [[ "$ROLLFORWARD_CAPTURE_TABLES" != "1" || "$ROLLFORWARD_CAPTURE_RLS" != "1" || "$ROLLFORWARD_CAPTURE_POLICY" != "1" || "$ROLLFORWARD_CAPTURE_TRIGGER" != "1" || "$ROLLFORWARD_049_ROW" != "1" || "$ROLLFORWARD_COLUMNS" != "2" || "$ROLLFORWARD_CONSTRAINT" != "1" || "$ROLLFORWARD_046_ROW" != "1" || "$ROLLFORWARD_MONITOR_TABLES" != "2" || "$ROLLFORWARD_MONITOR_FUNCTION" != "1" || "$ROLLFORWARD_047_ROW" != "1" || "$ROLLFORWARD_DISCOVERY_TABLES" != "1" || "$ROLLFORWARD_DISCOVERY_RLS" != "1" || "$ROLLFORWARD_DISCOVERY_POLICY" != "1" || "$ROLLFORWARD_DISCOVERY_TRIGGER" != "1" || "$ROLLFORWARD_048_ROW" != "1" || "$ROLLFORWARD_REGULATORY_TABLES" != "14" ]]; then
   echo "Migration 000046/000047/000048 reapply mismatch: payload columns=$ROLLFORWARD_COLUMNS constraint=$ROLLFORWARD_CONSTRAINT; monitor tables=$ROLLFORWARD_MONITOR_TABLES function=$ROLLFORWARD_MONITOR_FUNCTION; discovery table=$ROLLFORWARD_DISCOVERY_TABLES RLS=$ROLLFORWARD_DISCOVERY_RLS policy=$ROLLFORWARD_DISCOVERY_POLICY immutable-trigger=$ROLLFORWARD_DISCOVERY_TRIGGER; history 046=$ROLLFORWARD_046_ROW 047=$ROLLFORWARD_047_ROW 048=$ROLLFORWARD_048_ROW; regulatory=$ROLLFORWARD_REGULATORY_TABLES." >&2
   exit 1
 fi
 
-echo "PostgreSQL upgrade rehearsal PASS: baseline -> 16 ordered migrations; 000048 discovery rollback, 000047 monitor rollback and 000046 payload rollback/reapply PASS; discovery RLS/policy/immutability restored; 14 WP-02 regulatory foundations and 157-table forced-RLS inventory pass."
+echo "PostgreSQL upgrade rehearsal PASS: baseline -> 17 ordered migrations; 000048 discovery rollback, 000047 monitor rollback and 000046 payload rollback/reapply PASS; discovery RLS/policy/immutability and source-capture RLS/policy/immutability restored; 14 WP-02 regulatory foundations and 157-table forced-RLS inventory pass."
