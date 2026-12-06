@@ -1476,6 +1476,211 @@ class RegulatorySourceGovernanceService
         ]);
     }
 
+
+    public function legalSourceCatalogue(string $tenantId): array
+    {
+        $catalogue = $this->readLegalSourceCatalogue();
+        $imported = DB::table('regulatory_legal_source_discovery_items')
+            ->where('tenant_id', $tenantId)
+            ->where('catalogue_id', $catalogue['catalogue_id'])
+            ->where('catalogue_version', $catalogue['catalogue_version'])
+            ->get(['source_code', 'id', 'imported_at'])
+            ->keyBy('source_code');
+
+        foreach ($catalogue['sources'] as &$source) {
+            $record = $imported->get($source['source_code']);
+            $source['tenant_import_status'] = $record === null ? 'NOT_IMPORTED' : 'IMPORTED';
+            $source['tenant_discovery_item_id'] = $record?->id;
+            $source['tenant_imported_at'] = $record?->imported_at;
+        }
+        unset($source);
+
+        $catalogue['catalogue_sha256'] = hash('sha256', $this->canonicalJson($catalogue));
+
+        return $catalogue;
+    }
+
+    /**
+     * Import selected register entries as discovery records only.
+     *
+     * A discovery record is deliberately separate from regulatory_instruments:
+     * it does not represent a captured or verified legal instrument.
+     *
+     * @param  array<int, string>  $sourceCodes
+     */
+    public function importLegalSourceCatalogue(
+        string $tenantId,
+        string $actorId,
+        array $sourceCodes,
+        string $catalogueVersion,
+        string $reason,
+    ): array {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 10 || mb_strlen($reason) > 1000) {
+            throw ValidationException::withMessages(['reason' => 'An import reason of 10 to 1000 characters is required.']);
+        }
+
+        $catalogue = $this->readLegalSourceCatalogue();
+        if (! hash_equals((string) $catalogue['catalogue_version'], $catalogueVersion)) {
+            throw ValidationException::withMessages(['catalogue_version' => 'The requested legal-source catalogue version is not available. Refresh the catalogue and submit the current version.']);
+        }
+
+        $entriesByCode = [];
+        foreach ($catalogue['sources'] as $entry) {
+            $entriesByCode[(string) $entry['source_code']] = $entry;
+        }
+
+        $requestedCodes = array_values(array_unique(array_map(
+            static fn ($code): string => strtoupper(trim((string) $code)),
+            $sourceCodes,
+        )));
+        if ($requestedCodes === []) {
+            throw ValidationException::withMessages(['source_codes' => 'Select at least one legal-source discovery entry.']);
+        }
+        if (count($requestedCodes) > 50) {
+            throw ValidationException::withMessages(['source_codes' => 'A single import is limited to 50 discovery entries.']);
+        }
+        $unknownCodes = array_values(array_diff($requestedCodes, array_keys($entriesByCode)));
+        if ($unknownCodes !== []) {
+            throw ValidationException::withMessages(['source_codes' => 'The selection contains source codes that are not in this catalogue version: '.implode(', ', $unknownCodes)]);
+        }
+
+        $catalogueId = (string) $catalogue['catalogue_id'];
+        $catalogueSha256 = hash('sha256', $this->canonicalJson($catalogue));
+        $sourceRegisterPin = (string) $catalogue['source_register_git_blob_sha1'];
+
+        return DB::transaction(function () use (
+            $tenantId,
+            $actorId,
+            $requestedCodes,
+            $entriesByCode,
+            $catalogueId,
+            $catalogueVersion,
+            $catalogueSha256,
+            $sourceRegisterPin,
+            $reason,
+        ): array {
+            $results = [];
+
+            foreach ($requestedCodes as $sourceCode) {
+                DB::selectOne(
+                    'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
+                    [$tenantId.':'.$catalogueId.':'.$catalogueVersion.':'.$sourceCode],
+                );
+
+                $existing = DB::table('regulatory_legal_source_discovery_items')
+                    ->where('tenant_id', $tenantId)
+                    ->where('catalogue_id', $catalogueId)
+                    ->where('catalogue_version', $catalogueVersion)
+                    ->where('source_code', $sourceCode)
+                    ->first();
+
+                if ($existing !== null) {
+                    $results[] = [
+                        'source_code' => $sourceCode,
+                        'discovery_item_id' => (string) $existing->id,
+                        'status' => 'ALREADY_IMPORTED',
+                    ];
+
+                    continue;
+                }
+
+                $entry = $entriesByCode[$sourceCode];
+                $url = (string) $entry['source_url'];
+                $host = strtolower((string) (parse_url($url, PHP_URL_HOST) ?: ''));
+                if (parse_url($url, PHP_URL_SCHEME) !== 'https' || $host === ''
+                    || $host !== strtolower((string) $entry['source_host'])) {
+                    throw ValidationException::withMessages([
+                        'source_codes' => 'A selected legal-source entry has a malformed HTTPS URL/host pair.',
+                    ]);
+                }
+
+                $now = now();
+                $itemId = (string) Str::uuid();
+                DB::table('regulatory_legal_source_discovery_items')->insert([
+                    'id' => $itemId,
+                    'tenant_id' => $tenantId,
+                    'catalogue_id' => $catalogueId,
+                    'catalogue_version' => $catalogueVersion,
+                    'catalogue_sha256' => $catalogueSha256,
+                    'source_register_git_blob_sha1' => $sourceRegisterPin,
+                    'source_code' => $sourceCode,
+                    'source_title' => trim((string) $entry['title']),
+                    'source_aliases' => json_encode($entry['aliases'] ?? [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'source_url' => $url,
+                    'source_host' => $host,
+                    'source_host_directory_authority_code' => $entry['source_host_directory_authority_code'] ?? null,
+                    'source_kind' => $entry['source_kind'],
+                    'instrument_type' => $entry['instrument_type'],
+                    'related_identifiers' => json_encode($entry['related_identifiers'] ?? [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'register_sections' => json_encode($entry['source_register_sections'] ?? [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'sector_codes' => json_encode($entry['sector_codes'] ?? [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'discovery_status' => 'DISCOVERED',
+                    'source_capture_status' => 'NOT_CAPTURED',
+                    'source_integrity_status' => 'NOT_VERIFIED',
+                    'official_source_verification_status' => 'NOT_VERIFIED',
+                    'legal_applicability_status' => 'NOT_DETERMINED',
+                    'statutory_activation_status' => 'NOT_ACTIVE',
+                    'rule_payload_seeded' => false,
+                    'statutory_rule_created' => false,
+                    'statutory_activation' => false,
+                    'imported_by' => $actorId,
+                    'import_reason' => $reason,
+                    'imported_at' => $now,
+                    'created_at' => $now,
+                ]);
+
+                $this->recordChange(
+                    $tenantId,
+                    $actorId,
+                    'REGULATORY_LEGAL_SOURCE_DISCOVERED',
+                    'REGULATORY_LEGAL_SOURCE_DISCOVERY_ITEM',
+                    $itemId,
+                    [
+                        'catalogue_id' => $catalogueId,
+                        'catalogue_version' => $catalogueVersion,
+                        'catalogue_sha256' => $catalogueSha256,
+                        'source_register_git_blob_sha1' => $sourceRegisterPin,
+                        'source_code' => $sourceCode,
+                        'source_title' => (string) $entry['title'],
+                        'source_url' => $url,
+                        'source_host_directory_authority_code' => $entry['source_host_directory_authority_code'] ?? null,
+                        'discovery_only' => true,
+                        'source_captured' => false,
+                        'official_source_verified' => false,
+                        'legal_applicability_determined' => false,
+                        'rule_payload_seeded' => false,
+                        'statutory_rule_created' => false,
+                        'statutory_activation' => false,
+                        'reason' => $reason,
+                    ],
+                    'RegulatoryLegalSourceDiscovered.v1',
+                );
+
+                $results[] = [
+                    'source_code' => $sourceCode,
+                    'discovery_item_id' => $itemId,
+                    'status' => 'IMPORTED',
+                ];
+            }
+
+            $importedCount = count(array_filter($results, static fn (array $row): bool => $row['status'] === 'IMPORTED'));
+
+            return [
+                'catalogue_id' => $catalogueId,
+                'catalogue_version' => $catalogueVersion,
+                'catalogue_sha256' => $catalogueSha256,
+                'source_register_git_blob_sha1' => $sourceRegisterPin,
+                'results' => $results,
+                'imported_count' => $importedCount,
+                'already_imported_count' => count($results) - $importedCount,
+                'discovery_only' => true,
+                'statutory_rules_created' => false,
+                'statutory_activation' => false,
+            ];
+        }, 3);
+    }
+
     private function readAuthorityCatalogue(): array
     {
         $path = base_path('resources/regulatory/ethiopia-authority-catalogue.v1.json');
@@ -1505,6 +1710,69 @@ class RegulatorySourceGovernanceService
                 || ! is_array($entry['sector_codes'] ?? null)
             ) {
                 throw new RuntimeException('An Ethiopia authority catalogue entry is incomplete.');
+            }
+        }
+
+        return $catalogue;
+    }
+
+    private function readLegalSourceCatalogue(): array
+    {
+        $path = base_path('resources/regulatory/ethiopia-legal-source-catalogue.v1.json');
+        $contents = file_get_contents($path);
+        if (! is_string($contents) || $contents === '') {
+            throw new RuntimeException('The versioned Ethiopia legal-source catalogue is missing or empty.');
+        }
+
+        $catalogue = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($catalogue)
+            || ($catalogue['catalogue_id'] ?? null) !== 'ET-LEGAL-SOURCE-DISCOVERY'
+            || ($catalogue['catalogue_version'] ?? null) !== '1.0.0'
+            || ($catalogue['catalogue_status'] ?? null) !== 'DISCOVERY_ONLY'
+            || ($catalogue['country_code'] ?? null) !== 'ETH'
+            || ($catalogue['source_register_path'] ?? null) !== 'docs/localization/ethiopia-legal-regulatory-register.md'
+            || ! preg_match('/^[a-f0-9]{40}$/D', (string) ($catalogue['source_register_git_blob_sha1'] ?? ''))
+            || ! is_array($catalogue['sources'] ?? null)
+            || count($catalogue['sources']) !== (int) ($catalogue['entry_count'] ?? 0)
+        ) {
+            throw new RuntimeException('The Ethiopia legal-source catalogue does not match its discovery schema.');
+        }
+
+        $seen = [];
+        foreach ($catalogue['sources'] as $entry) {
+            if (! is_array($entry)
+                || ! is_string($entry['source_code'] ?? null)
+                || ! is_string($entry['title'] ?? null)
+                || ! is_string($entry['source_url'] ?? null)
+                || ! is_string($entry['source_host'] ?? null)
+                || ! is_array($entry['aliases'] ?? null)
+                || ! is_array($entry['related_identifiers'] ?? null)
+                || ! is_array($entry['source_register_sections'] ?? null)
+                || ! is_array($entry['sector_codes'] ?? null)
+                || ($entry['discovery_status'] ?? null) !== 'DISCOVERED'
+                || ($entry['source_capture_status'] ?? null) !== 'NOT_CAPTURED'
+                || ($entry['source_integrity_status'] ?? null) !== 'NOT_VERIFIED'
+                || ($entry['official_source_verification_status'] ?? null) !== 'NOT_VERIFIED'
+                || ($entry['legal_applicability_status'] ?? null) !== 'NOT_DETERMINED'
+                || ($entry['statutory_activation_status'] ?? null) !== 'NOT_ACTIVE'
+                || ($entry['rate_parameters'] ?? null) !== null
+                || ($entry['rule_payload'] ?? null) !== null
+                || ($entry['requires_private_source_capture'] ?? false) !== true
+                || ($entry['requires_independent_source_verification'] ?? false) !== true
+            ) {
+                throw new RuntimeException('An Ethiopia legal-source discovery entry is incomplete or contains a prohibited legal-rule value.');
+            }
+
+            if (isset($seen[$entry['source_code']])) {
+                throw new RuntimeException('The Ethiopia legal-source catalogue contains duplicate source codes.');
+            }
+            $seen[$entry['source_code']] = true;
+
+            $host = strtolower((string) (parse_url($entry['source_url'], PHP_URL_HOST) ?: ''));
+            if (parse_url($entry['source_url'], PHP_URL_SCHEME) !== 'https'
+                || $host === ''
+                || $host !== strtolower($entry['source_host'])) {
+                throw new RuntimeException('A legal-source discovery URL is not a matching HTTPS host.');
             }
         }
 
