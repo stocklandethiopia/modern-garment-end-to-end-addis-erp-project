@@ -383,7 +383,7 @@
                       <h5>Immutable observation history</h5>
                       @for (observation of sourceMonitor()?.observations ?? []; track observation.id) {
                         <article class="source-monitor-observation">
-                          <div><strong>{{ formatCode(observation.outcome) }}</strong><time>{{ displayTimestamp(observation.checked_at) }}</time></div>
+                          <div><strong>#{{ observation.observation_sequence }} · {{ formatCode(observation.outcome) }}</strong><time>{{ displayTimestamp(observation.checked_at) }}</time></div>
                           @if (observation.response_sha256) { <code>{{ observation.response_sha256 }}</code> }
                           @if (observation.error_summary) { <small>{{ observation.error_summary }}</small> }
                           <small>{{ observation.response_bytes }} bytes · HTTP {{ observation.http_status ?? 'not received' }}</small>
