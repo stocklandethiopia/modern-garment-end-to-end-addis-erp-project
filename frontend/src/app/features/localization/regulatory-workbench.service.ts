@@ -168,6 +168,7 @@ export interface RegulatorySourceMonitor {
 
 export interface RegulatorySourceMonitorObservation {
   id: string;
+  observation_sequence: number;
   checked_at: string;
   outcome: 'BASELINED' | 'UNCHANGED' | 'CHANGED' | 'NOT_MODIFIED' | 'UNAVAILABLE' | 'ERROR';
   http_status: number | null;
