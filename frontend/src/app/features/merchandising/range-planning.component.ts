@@ -105,8 +105,8 @@ export class RangePlanningComponent {
     price_margin_envelope_json: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     budget_amount: new FormControl('', { nonNullable: true }),
     budget_currency: new FormControl('', { nonNullable: true }),
-    delivery_start: new FormControl('', { nonNullable: true }),
-    delivery_end: new FormControl('', { nonNullable: true }),
+    delivery_start: new FormControl<string | null>(null),
+    delivery_end: new FormControl<string | null>(null),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(5), Validators.maxLength(500)] }),
   });
 
@@ -148,7 +148,7 @@ export class RangePlanningComponent {
     range_line_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     variant_size_curve_json: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     planned_units: new FormControl('0', { nonNullable: true, validators: [Validators.required, Validators.min(0)] }),
-    launch_date: new FormControl('', { nonNullable: true }),
+    launch_date: new FormControl<string | null>(null),
     minimum_depth: new FormControl('', { nonNullable: true }),
     maximum_depth: new FormControl('', { nonNullable: true }),
   });
