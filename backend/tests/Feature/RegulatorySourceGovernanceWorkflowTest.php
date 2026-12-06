@@ -101,7 +101,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $catalogue['catalogue_sha256']);
         self::assertCount(11, $catalogue['authorities']);
         self::assertCount(14, $catalogue['sectors']);
-        self::assertSame('769dd9b48cf95994ae9a2e9cbe8374dff946dbfd', $catalogue['source_files'][0]['git_blob_sha1']);
+        self::assertSame('18f09f77895e7afeac3d618caa222ff68580a5b4', $catalogue['source_files'][0]['git_blob_sha1']);
         self::assertSame('63842bbcf94086a5765fd44f5cecef0a98d18d74', $catalogue['source_files'][1]['git_blob_sha1']);
         self::assertFalse($catalogue['import_policy']['statutory_activation']);
         self::assertFalse($catalogue['import_policy']['statutory_rules_created']);
