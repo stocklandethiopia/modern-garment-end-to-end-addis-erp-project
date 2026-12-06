@@ -142,9 +142,9 @@
         </div>
         <p class="route-reason">{{ route.route_reason }}</p>
         <div class="route-facts">
-          <span>Effective from {{ route.effective_from ? (route.effective_from | date:'d MMM y') : 'Not specified' }}</span>
-          <span>Effective through {{ route.effective_to ? (route.effective_to | date:'d MMM y') : 'Open-ended' }}</span>
-          <span>Created {{ route.created_at | date:'d MMM y, HH:mm' }}</span>
+          <span>Effective from {{ route.effective_from ? (route.effective_from | tenantDate) : 'Not specified' }}</span>
+          <span>Effective through {{ route.effective_to ? (route.effective_to | tenantDate) : 'Open-ended' }}</span>
+          <span>Created {{ route.created_at | tenantTimestamp }}</span>
           <span>{{ routeSteps().length }} ordered steps</span>
         </div>
 
