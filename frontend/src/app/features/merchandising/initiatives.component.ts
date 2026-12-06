@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -21,7 +20,7 @@ import {
 @Component({
   selector: 'app-initiatives',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, DecimalPipe, ReactiveFormsModule, RouterLink],
+  imports: [TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './initiatives.component.html',
   styleUrl: './initiatives.component.css',
 })
