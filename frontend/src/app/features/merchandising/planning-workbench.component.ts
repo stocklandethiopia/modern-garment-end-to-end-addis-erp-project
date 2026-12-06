@@ -4,6 +4,7 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import {
   ForecastDetail,
@@ -24,7 +25,7 @@ type PlanningTab = 'FORECAST' | 'OTB' | 'PRICING';
 @Component({
   selector: 'app-planning-workbench',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
   templateUrl: './planning-workbench.component.html',
   styleUrl: './planning-workbench.component.css',
 })
