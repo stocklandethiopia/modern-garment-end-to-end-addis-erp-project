@@ -107,6 +107,18 @@ export function extractTraceSourcePaths(value, pathExists = null) {
       resolved = resolveRelativeTracePath(candidate, contextDirectory, pathExists);
     }
 
+    if (!resolved && typeof pathExists === 'function' && !candidate.includes('/')) {
+      // A basename without directory context is valid only when the exact
+      // checkout contains one matching file. Preserve unresolved/ambiguous
+      // tokens so the verifier reports the gap instead of silently dropping it.
+      const basenameMatches = typeof pathExists.resolveBasename === 'function'
+        ? pathExists.resolveBasename(candidate)
+        : [];
+      resolved = Array.isArray(basenameMatches) && basenameMatches.length === 1
+        ? basenameMatches[0]
+        : candidate;
+    }
+
     if (!resolved) continue;
     if (!paths.includes(resolved)) paths.push(resolved);
     contextDirectory = path.posix.dirname(resolved);
