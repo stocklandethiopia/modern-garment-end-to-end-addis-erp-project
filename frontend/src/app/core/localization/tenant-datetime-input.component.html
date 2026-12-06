@@ -4,6 +4,7 @@
     type="datetime-local"
     [value]="displayValue()"
     [disabled]="disabled()"
+    [required]="required"
     [attr.aria-invalid]="error() ? 'true' : null"
     [attr.aria-describedby]="error() ? inputId + '-error' : inputId + '-hint'"
     autocomplete="off"
