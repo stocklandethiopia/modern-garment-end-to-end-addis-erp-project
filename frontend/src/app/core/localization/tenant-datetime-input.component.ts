@@ -31,6 +31,18 @@ import { EthiopiaLocaleService } from './ethiopia-locale.service';
 export class TenantDateTimeInputComponent implements ControlValueAccessor, Validator {
   @Input({ required: true }) inputId!: string;
 
+  private requiredValue = false;
+
+  @Input()
+  set required(value: boolean) {
+    this.requiredValue = value;
+    this.onValidatorChange();
+  }
+
+  get required(): boolean {
+    return this.requiredValue;
+  }
+
   private readonly locale = inject(EthiopiaLocaleService);
 
   readonly displayValue = signal('');
@@ -79,7 +91,10 @@ export class TenantDateTimeInputComponent implements ControlValueAccessor, Valid
   }
 
   validate(_control: AbstractControl): ValidationErrors | null {
-    return this.error() ? { tenantDateTimeInvalid: true } : null;
+    const errors: ValidationErrors = {};
+    if (this.error()) errors['tenantDateTimeInvalid'] = true;
+    if (this.requiredValue && !this.canonicalValue) errors['required'] = true;
+    return Object.keys(errors).length ? errors : null;
   }
 
   handleInput(value: string): void {
