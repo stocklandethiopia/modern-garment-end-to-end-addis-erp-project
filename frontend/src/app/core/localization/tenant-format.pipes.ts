@@ -50,6 +50,16 @@ export class TenantTimestampPipe implements PipeTransform {
   }
 }
 
+function finiteDecimal(value: string | number): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+
+  const normalized = value.trim();
+  if (!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(normalized)) return null;
+
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 /** Tenant-language number formatting without changing the stored numeric value. */
 @Pipe({
   name: 'tenantNumber',
@@ -59,11 +69,13 @@ export class TenantTimestampPipe implements PipeTransform {
 export class TenantNumberPipe implements PipeTransform {
   private readonly locale = inject(EthiopiaLocaleService);
 
-  transform(value: number | null | undefined, maximumFractionDigits = 2): string {
+  transform(value: string | number | null | undefined, maximumFractionDigits = 2): string {
     if (value === null || value === undefined) return '—';
+    const parsed = finiteDecimal(value);
+    if (parsed === null) return '—';
 
     try {
-      return this.locale.formatNumber(value, maximumFractionDigits);
+      return this.locale.formatNumber(parsed, maximumFractionDigits);
     } catch {
       return '—';
     }
@@ -79,13 +91,15 @@ export class TenantNumberPipe implements PipeTransform {
 export class TenantCurrencyPipe implements PipeTransform {
   private readonly locale = inject(EthiopiaLocaleService);
 
-  transform(value: number | null | undefined, currency?: string): string {
+  transform(value: string | number | null | undefined, currency?: string): string {
     if (value === null || value === undefined) return '—';
+    const parsed = finiteDecimal(value);
+    if (parsed === null) return '—';
 
     try {
       return currency
-        ? this.locale.formatCurrency(value, currency)
-        : this.locale.formatCurrency(value);
+        ? this.locale.formatCurrency(parsed, currency)
+        : this.locale.formatCurrency(parsed);
     } catch {
       return '—';
     }
