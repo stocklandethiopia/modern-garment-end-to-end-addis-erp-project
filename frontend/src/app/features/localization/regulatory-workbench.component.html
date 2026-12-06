@@ -206,6 +206,95 @@
         </div>
       </section>
     }
+    @if (legalSourceCatalogue(); as legalCatalogue) {
+      <section class="panel authority-catalogue legal-source-discovery" aria-labelledby="legal-source-discovery-heading">
+        <div class="panel-heading">
+          <div>
+            <span class="panel-kicker">SOURCE REGISTER · DISCOVERY ONLY</span>
+            <h2 id="legal-source-discovery-heading">Ethiopia legal-source discovery catalogue</h2>
+            <p>{{ legalCatalogue.entry_count }} source-register references from the accepted Ethiopia legal and regulatory register. These entries are not verified legal instruments and are not statutory rules.</p>
+          </div>
+          <span class="status-pill">Unverified discovery</span>
+        </div>
+
+        <div class="catalogue-integrity governance-note" role="note">
+          <strong class="full-span">Legal-source boundary</strong>
+          <p class="full-span">Importing adds source references to this tenant's discovery register only. It does not capture source bytes, verify an official instrument, determine legal applicability, seed tax or payroll values, create statutory rules, or activate any rule. The host-directory hint is not a legal-issuer determination.</p>
+          <div class="catalogue-source-pin legal-source-pin">
+            <span>Accepted source register · Git blob SHA-1</span>
+            <code>{{ legalCatalogue.source_register_git_blob_sha1 }}</code>
+            <span>Catalogue {{ legalCatalogue.catalogue_version }} · SHA-256</span>
+            <code>{{ legalCatalogue.catalogue_sha256 }}</code>
+          </div>
+        </div>
+
+        <div class="catalogue-entry-list legal-source-entry-list" aria-label="Select legal-source discovery entries">
+          @for (source of legalCatalogue.sources; track source.source_code) {
+            <article class="catalogue-entry legal-source-entry" [class.imported]="source.tenant_import_status === 'IMPORTED'">
+              <div class="catalogue-entry-selection legal-source-entry-heading">
+                <label [for]="'legal-source-'+source.source_code">
+                  <input
+                    type="checkbox"
+                    [id]="'legal-source-'+source.source_code"
+                    [checked]="selectedLegalSourceCodes().includes(source.source_code)"
+                    [disabled]="source.tenant_import_status === 'IMPORTED' || source.tenant_import_status === 'CONTENT_CONFLICT' || legalSourceImporting()"
+                    (change)="toggleLegalSourceSelection(source.source_code, $event)">
+                  <span class="catalogue-entry-content">
+                    <strong>{{ source.title }}</strong>
+                    <small>{{ source.source_code }} · {{ formatCode(source.instrument_type) }} · {{ formatCode(source.source_kind) }}</small>
+                  </span>
+                </label>
+                <span class="status-pill">{{ source.tenant_import_status === 'IMPORTED' ? 'Imported' : source.tenant_import_status === 'CONTENT_CONFLICT' ? 'Version conflict' : 'Discovered' }}</span>
+              </div>
+              @if (source.tenant_import_status === 'CONTENT_CONFLICT') {
+                <small role="alert">This source code was imported from different catalogue content under the same version. Publish a new catalogue version before importing it again.</small>
+              }
+              @if (source.aliases.length > 0) {
+                <small class="legal-source-aliases">Also indexed as: {{ source.aliases.join(' · ') }}</small>
+              }
+              @if (source.related_identifiers.length > 0) {
+                <div class="catalogue-entry-content"><small><strong>Identifiers</strong></small><small>{{ source.related_identifiers.join(', ') }}</small></div>
+              }
+              <div class="catalogue-entry-content"><small><strong>Register section</strong></small><small>{{ source.source_register_sections.join(' · ') }}</small></div>
+              <div class="catalogue-entry-content"><small><strong>ERP sector mapping</strong></small><small>{{ source.sector_codes.join(', ') }}</small></div>
+              <div class="catalogue-entry-content"><small><strong>Source host</strong></small><small>{{ source.source_host }}</small></div>
+              @if (source.source_host_directory_authority_code) {
+                <small class="legal-source-host-hint">Directory host hint: {{ source.source_host_directory_authority_code }} · not a legal-issuer assignment</small>
+              }
+              <div class="catalogue-links"><a [href]="source.source_url" target="_blank" rel="noopener noreferrer">Open source-register reference</a></div>
+              <div class="legal-source-state" aria-label="Source workflow state">
+                <span class="status-pill">Capture: {{ formatCode(source.source_capture_status) }}</span>
+                <span class="status-pill">Verification: {{ formatCode(source.official_source_verification_status) }}</span>
+                <span class="status-pill">Applicability: {{ formatCode(source.legal_applicability_status) }}</span>
+                <span class="status-pill">Activation: {{ formatCode(source.statutory_activation_status) }}</span>
+              </div>
+            </article>
+          }
+        </div>
+
+        <div class="catalogue-import-form legal-source-import-form">
+          <label for="legal-source-import-reason">Reason for importing selected discovery entries</label>
+          <textarea
+            id="legal-source-import-reason"
+            rows="3"
+            minlength="10"
+            maxlength="1000"
+            [value]="legalSourceImportReason()"
+            (input)="setLegalSourceImportReason($event)"
+            placeholder="Explain why these source-register references should be added to the tenant's discovery register."></textarea>
+          <div class="form-actions">
+            <span class="form-hint">{{ selectedLegalSourceCodes().length }} selected · tenant-scoped · replay-safe · no instrument or rule creation</span>
+            <button
+              class="primary-button"
+              type="button"
+              [disabled]="legalSourceImporting() || selectedLegalSourceCodes().length === 0 || legalSourceImportReason().trim().length < 10"
+              (click)="importSelectedLegalSources()">
+              {{ legalSourceImporting() ? 'Importing discovery entries…' : 'Import selected discovery entries' }}
+            </button>
+          </div>
+        </div>
+      </section>
+    }
   }
 
   @if (tab() === 'instruments') {

@@ -115,6 +115,7 @@ regulatory_clauses,WP-02,navigation mapping only; not requirement acceptance
 regulatory_instrument_relationships,WP-02,navigation mapping only; not requirement acceptance
 regulatory_instrument_versions,WP-02,navigation mapping only; not requirement acceptance
 regulatory_instruments,WP-02,navigation mapping only; not requirement acceptance
+regulatory_legal_source_discovery_items,WP-02,navigation mapping only; immutable tenant legal-source discovery snapshot
 regulatory_obligation_occurrences,WP-02,navigation mapping only; not requirement acceptance
 regulatory_obligations,WP-02,navigation mapping only; not requirement acceptance
 regulatory_proposal_impacts,WP-02,navigation mapping only; not requirement acceptance

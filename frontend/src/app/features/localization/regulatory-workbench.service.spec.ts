@@ -244,4 +244,76 @@ describe('RegulatoryWorkbenchService', () => {
   });
 
 
+
+  it('loads and imports pinned Ethiopia legal-source discovery entries only', () => {
+    service.listLegalSourceCatalogue().subscribe((response) => {
+      expect(response.data.catalogue_status).toBe('DISCOVERY_ONLY');
+      expect(response.data.sources).toHaveLength(1);
+      expect(response.data.sources[0]?.statutory_activation_status).toBe('NOT_ACTIVE');
+    });
+    const read = http.expectOne('/api/v1/regulatory/legal-source-catalogue');
+    expect(read.request.method).toBe('GET');
+    read.flush({ data: {
+      catalogue_id: 'ET-LEGAL-SOURCE-DISCOVERY',
+      catalogue_version: '1.0.0',
+      catalogue_status: 'DISCOVERY_ONLY',
+      country_code: 'ETH',
+      source_register_path: 'docs/localization/ethiopia-legal-regulatory-register.md',
+      source_register_git_blob_sha1: 'a'.repeat(40),
+      entry_count: 1,
+      catalogue_sha256: 'b'.repeat(64),
+      policy: { import_creates_statutory_rules: false, automatic_statutory_activation: false },
+      sources: [{
+        source_code: 'ET-LEGAL-001',
+        title: 'Income Tax Proclamation source',
+        aliases: [],
+        source_url: 'https://www.mor.gov.et/official-source.pdf',
+        source_host: 'www.mor.gov.et',
+        source_host_directory_authority_code: 'ET-MOR',
+        source_kind: 'OFFICIAL_SOURCE_FILE_LINK',
+        instrument_type: 'PROCLAMATION',
+        related_identifiers: ['1395/2025'],
+        source_register_sections: ['A. Income tax'],
+        sector_codes: ['INCOME_TAX'],
+        discovery_status: 'DISCOVERED',
+        source_capture_status: 'NOT_CAPTURED',
+        source_integrity_status: 'NOT_VERIFIED',
+        official_source_verification_status: 'NOT_VERIFIED',
+        legal_applicability_status: 'NOT_DETERMINED',
+        statutory_activation_status: 'NOT_ACTIVE',
+        rate_parameters: null,
+        rule_payload: null,
+        requires_private_source_capture: true,
+        requires_independent_source_verification: true,
+        tenant_import_status: 'NOT_IMPORTED',
+      }],
+    } });
+
+    service.importLegalSourceCatalogue({
+      catalogue_version: '1.0.0',
+      source_codes: ['ET-LEGAL-001'],
+      reason: 'Import this primary legal source reference into this tenant discovery register.',
+    }).subscribe((response) => {
+      expect(response.data.imported_count).toBe(1);
+      expect(response.data.statutory_rules_created).toBe(false);
+      expect(response.data.statutory_activation).toBe(false);
+    });
+    const importRequest = http.expectOne('/api/v1/regulatory/legal-source-catalogue/import');
+    expect(importRequest.request.method).toBe('POST');
+    expect(importRequest.request.body.source_codes).toEqual(['ET-LEGAL-001']);
+    importRequest.flush({ data: {
+      catalogue_id: 'ET-LEGAL-SOURCE-DISCOVERY',
+      catalogue_version: '1.0.0',
+      catalogue_sha256: 'b'.repeat(64),
+      source_register_git_blob_sha1: 'a'.repeat(40),
+      results: [{ source_code: 'ET-LEGAL-001', discovery_item_id: 'discovery-1', status: 'IMPORTED' }],
+      imported_count: 1,
+      already_imported_count: 0,
+      discovery_only: true,
+      statutory_rules_created: false,
+      statutory_activation: false,
+    } });
+  });
+
+
 });

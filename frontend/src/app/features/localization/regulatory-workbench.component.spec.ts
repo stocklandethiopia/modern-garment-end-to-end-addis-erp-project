@@ -72,6 +72,52 @@ const catalogue = {
   catalogue_sha256: 'a'.repeat(64),
 };
 
+
+const legalCatalogue = {
+  catalogue_id: 'ET-LEGAL-SOURCE-DISCOVERY',
+  catalogue_version: '1.0.0',
+  catalogue_status: 'DISCOVERY_ONLY' as const,
+  country_code: 'ETH' as const,
+  source_register_path: 'docs/localization/ethiopia-legal-regulatory-register.md',
+  source_register_git_blob_sha1: 'b'.repeat(40),
+  entry_count: 1,
+  catalogue_sha256: 'c'.repeat(64),
+  policy: {
+    source_register_is_research_input: true,
+    catalogue_entries_are_legal_instruments: false,
+    import_creates_statutory_rules: false,
+    import_performs_legal_applicability: false,
+    automatic_statutory_activation: false,
+    rates_thresholds_and_calculation_payloads_are_never_seeded: true,
+  },
+  sources: [{
+    source_code: 'ET-LEGAL-001',
+    title: 'Income Tax Amendment Proclamation source',
+    aliases: [],
+    source_url: 'https://www.mor.gov.et/official-source.pdf',
+    source_host: 'www.mor.gov.et',
+    source_host_directory_authority_code: 'ET-MOR',
+    source_kind: 'OFFICIAL_SOURCE_FILE_LINK',
+    instrument_type: 'PROCLAMATION',
+    related_identifiers: ['1395/2025'],
+    source_register_sections: ['A. Income tax, employment tax and digital content creator income'],
+    sector_codes: ['INCOME_TAX', 'PAYROLL'],
+    discovery_status: 'DISCOVERED' as const,
+    source_capture_status: 'NOT_CAPTURED' as const,
+    source_integrity_status: 'NOT_VERIFIED' as const,
+    official_source_verification_status: 'NOT_VERIFIED' as const,
+    legal_applicability_status: 'NOT_DETERMINED' as const,
+    statutory_activation_status: 'NOT_ACTIVE' as const,
+    rate_parameters: null,
+    rule_payload: null,
+    requires_private_source_capture: true as const,
+    requires_independent_source_verification: true as const,
+    tenant_import_status: 'NOT_IMPORTED' as const,
+    tenant_discovery_item_id: null,
+    tenant_imported_at: null,
+  }],
+};
+
 describe('RegulatoryWorkbenchComponent', () => {
   let fixture: ComponentFixture<RegulatoryWorkbenchComponent>;
   let tenantState: ReturnType<typeof signal>;
@@ -84,6 +130,8 @@ describe('RegulatoryWorkbenchComponent', () => {
     listInstrumentVersions: ReturnType<typeof vi.fn>;
     listAuthorityCatalogue: ReturnType<typeof vi.fn>;
     importAuthorityCatalogue: ReturnType<typeof vi.fn>;
+    listLegalSourceCatalogue: ReturnType<typeof vi.fn>;
+    importLegalSourceCatalogue: ReturnType<typeof vi.fn>;
     createAuthority: ReturnType<typeof vi.fn>;
     createInstrument: ReturnType<typeof vi.fn>;
     addInstrumentVersion: ReturnType<typeof vi.fn>;
@@ -119,6 +167,23 @@ describe('RegulatoryWorkbenchComponent', () => {
         })),
         imported_count: input.authority_codes.length,
         already_imported_count: 0,
+        statutory_activation: false as const,
+      } })),
+      listLegalSourceCatalogue: vi.fn(() => of({ data: legalCatalogue })),
+      importLegalSourceCatalogue: vi.fn((input: { catalogue_version: string; source_codes: string[]; reason: string }) => of({ data: {
+        catalogue_id: legalCatalogue.catalogue_id,
+        catalogue_version: input.catalogue_version,
+        catalogue_sha256: legalCatalogue.catalogue_sha256,
+        source_register_git_blob_sha1: legalCatalogue.source_register_git_blob_sha1,
+        results: input.source_codes.map((sourceCode) => ({
+          source_code: sourceCode,
+          discovery_item_id: 'discovery-item-1',
+          status: 'IMPORTED' as const,
+        })),
+        imported_count: input.source_codes.length,
+        already_imported_count: 0,
+        discovery_only: true as const,
+        statutory_rules_created: false as const,
         statutory_activation: false as const,
       } })),
       createAuthority: vi.fn(() => of({ data: authority })),
@@ -225,6 +290,51 @@ describe('RegulatoryWorkbenchComponent', () => {
     expect(fixture.componentInstance.successMessage()).toBe('');
     expect(fixture.componentInstance.authorityCatalogueImporting()).toBe(false);
     expect(fixture.componentInstance.selectedAuthorityCodes()).toEqual([]);
+  });
+
+
+  it('blocks legal-source imports when a catalogue version has conflicting tenant content', () => {
+    api.listLegalSourceCatalogue.mockReturnValueOnce(of({ data: {
+      ...legalCatalogue,
+      sources: legalCatalogue.sources.map((source) => ({
+        ...source,
+        tenant_import_status: 'CONTENT_CONFLICT' as const,
+      })),
+    } }));
+
+    fixture.detectChanges();
+
+    const checkbox = fixture.nativeElement.querySelector('#legal-source-ET-LEGAL-001') as HTMLInputElement;
+    expect(checkbox.disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Version conflict');
+    expect(fixture.nativeElement.textContent).toContain('Publish a new catalogue version');
+  });
+
+  it('loads and imports selected Ethiopia legal-source discovery entries without creating legal rules', () => {
+    fixture.detectChanges();
+
+    expect(api.listLegalSourceCatalogue).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.legalSourceCatalogue()?.catalogue_sha256).toBe('c'.repeat(64));
+    expect(fixture.nativeElement.textContent).toContain('Ethiopia legal-source discovery catalogue');
+    expect(fixture.nativeElement.textContent).toContain('NOT VERIFIED');
+    expect(fixture.nativeElement.textContent).toContain('not a legal-issuer determination');
+
+    fixture.componentInstance.toggleLegalSourceSelection('ET-LEGAL-001', {
+      target: { checked: true },
+    } as unknown as Event);
+    fixture.componentInstance.setLegalSourceImportReason({
+      target: { value: 'Import this primary legal-source reference into the tenant discovery register.' },
+    } as unknown as Event);
+    fixture.componentInstance.importSelectedLegalSources();
+
+    expect(api.importLegalSourceCatalogue).toHaveBeenCalledWith({
+      catalogue_version: '1.0.0',
+      source_codes: ['ET-LEGAL-001'],
+      reason: 'Import this primary legal-source reference into the tenant discovery register.',
+    });
+    expect(fixture.componentInstance.selectedLegalSourceCodes()).toEqual([]);
+    expect(fixture.componentInstance.successMessage()).toContain('1 legal-source discovery entry imported');
+    expect(fixture.componentInstance.successMessage()).toContain('No source was verified');
   });
 
   it('formats legal-source dates in Gregorian and Ethiopian calendars for the active tenant', () => {

@@ -178,3 +178,8 @@
 .source-monitor-observation time,
 .source-monitor-observation small { color: var(--erp-muted, #5b6575); }
 .status-attention { border-color: #b7791f; color: #7c4a03; }
+
+
+.legal-source-discovery{margin-top:14px}
+.legal-source-aliases,.legal-source-host-hint{color:#64748b;font-size:8px;line-height:1.45;overflow-wrap:anywhere}
+.legal-source-state{display:flex;flex-wrap:wrap;gap:5px}

@@ -196,6 +196,9 @@ jobs:
       - name: Verify source pins and discovery-only import policy
         run: node scripts/verify-ethiopia-authority-catalogue.mjs
 
+      - name: Verify Ethiopia legal-source discovery catalogue and exact register pin
+        run: node scripts/verify-ethiopia-legal-source-catalogue.mjs
+
   lockfiles:
     name: Commit resolved dependency lockfiles
     if: github.event_name == 'push' && github.ref == 'refs/heads/delivery/autonomous-wp-01-16'
