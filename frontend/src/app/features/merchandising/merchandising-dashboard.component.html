@@ -20,7 +20,7 @@
 @if (dashboard(); as data) {
   <div class="dashboard-meta">
     <span>Tenant role: <strong>{{ data.tenant_role }}</strong></span>
-    <span>Generated {{ data.generated_at | date:'d MMM y · HH:mm' }}</span>
+    <span>Generated {{ data.generated_at | tenantTimestamp }}</span>
   </div>
 
   <section class="kpi-grid" aria-label="Verified merchandising indicators">
@@ -32,7 +32,7 @@
           {{ statusLabel(kpi.status) }}
         </span>
         @if (kpi.numerator !== null && kpi.denominator !== null) {
-          <small>{{ kpi.numerator | number }} / {{ kpi.denominator | number }}</small>
+          <small>{{ kpi.numerator | tenantNumber:0 }} / {{ kpi.denominator | tenantNumber:0 }}</small>
         }
         <p>{{ kpi.definition }}</p>
         <small class="source-list">Source: {{ kpi.sources.join(', ') }}</small>
@@ -56,7 +56,7 @@
           @for (item of data.initiative_funnel; track item.status) {
             <div class="status-row">
               <span>{{ statusLabel(item.status) }}</span>
-              <strong>{{ item.count | number }}</strong>
+              <strong>{{ item.count | tenantNumber:0 }}</strong>
             </div>
           }
         </div>
@@ -82,8 +82,8 @@
               @for (item of data.range_lifecycle_mix; track item.lifecycle_type) {
                 <tr>
                   <td>{{ statusLabel(item.lifecycle_type) }}</td>
-                  <td class="numeric">{{ item.range_line_count | number }}</td>
-                  <td class="numeric">{{ item.planned_units | number }}</td>
+                  <td class="numeric">{{ item.range_line_count | tenantNumber:0 }}</td>
+                  <td class="numeric">{{ item.planned_units | tenantNumber:0 }}</td>
                 </tr>
               }
             </tbody>
@@ -113,8 +113,8 @@
               <tr>
                 <td>{{ item.category_code }}</td>
                 <td>{{ item.target_tier ?? 'Not set' }}</td>
-                <td class="numeric">{{ item.range_line_count | number }}</td>
-                <td class="numeric">{{ item.planned_units | number }}</td>
+                <td class="numeric">{{ item.range_line_count | tenantNumber:0 }}</td>
+                <td class="numeric">{{ item.planned_units | tenantNumber:0 }}</td>
               </tr>
             }
           </tbody>
@@ -144,7 +144,7 @@
               <div>
                 <strong>{{ item.title }}</strong>
                 <span>{{ item.code }} · {{ statusLabel(item.stage) }}</span>
-                <small>{{ item.created_at | date:'d MMM y · HH:mm' }}</small>
+                <small>{{ item.created_at | tenantTimestamp }}</small>
               </div>
               <a [routerLink]="item.href">Review</a>
             </article>
@@ -171,7 +171,7 @@
               <div>
                 <strong>{{ item.title }}</strong>
                 <span>{{ item.code }} · {{ statusLabel(item.stage) }}</span>
-                <small>{{ item.created_at | date:'d MMM y · HH:mm' }}</small>
+                <small>{{ item.created_at | tenantTimestamp }}</small>
               </div>
               <a [routerLink]="item.href">Open</a>
             </article>
@@ -186,7 +186,7 @@
       <div>
         <span class="panel-kicker">EVIDENCE PROVENANCE</span>
         <h2>Market evidence register</h2>
-        <p>{{ data.evidence_register.source_count | number }} sources · {{ data.evidence_register.insight_count | number }} captured insights · {{ data.evidence_register.approved_policy_count | number }} approved active policies.</p>
+        <p>{{ data.evidence_register.source_count | tenantNumber:0 }} sources · {{ data.evidence_register.insight_count | tenantNumber:0 }} captured insights · {{ data.evidence_register.approved_policy_count | tenantNumber:0 }} approved active policies.</p>
       </div>
       <a class="text-link" routerLink="/product/market-insights">Open evidence register</a>
     </div>
