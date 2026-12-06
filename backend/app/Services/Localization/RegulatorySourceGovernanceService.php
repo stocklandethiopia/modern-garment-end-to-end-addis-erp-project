@@ -1587,13 +1587,17 @@ class RegulatorySourceGovernanceService
 
                 $entry = $entriesByCode[$sourceCode];
                 $url = (string) $entry['source_url'];
-                $host = strtolower((string) (parse_url($url, PHP_URL_HOST) ?: ''));
-                if (parse_url($url, PHP_URL_SCHEME) !== 'https' || $host === ''
-                    || $host !== strtolower((string) $entry['source_host'])) {
+                try {
+                    $this->assertLegalDiscoveryCatalogueSourceUrl(
+                        $url,
+                        (string) $entry['source_host'],
+                    );
+                } catch (RuntimeException $exception) {
                     throw ValidationException::withMessages([
-                        'source_codes' => 'A selected legal-source entry has a malformed HTTPS URL/host pair.',
+                        'source_codes' => $exception->getMessage(),
                     ]);
                 }
+                $host = strtolower((string) (parse_url($url, PHP_URL_HOST) ?: ''));
 
                 $now = now();
                 $itemId = (string) Str::uuid();
@@ -1768,15 +1772,32 @@ class RegulatorySourceGovernanceService
             }
             $seen[$entry['source_code']] = true;
 
-            $host = strtolower((string) (parse_url($entry['source_url'], PHP_URL_HOST) ?: ''));
-            if (parse_url($entry['source_url'], PHP_URL_SCHEME) !== 'https'
-                || $host === ''
-                || $host !== strtolower($entry['source_host'])) {
-                throw new RuntimeException('A legal-source discovery URL is not a matching HTTPS host.');
-            }
+            $this->assertLegalDiscoveryCatalogueSourceUrl(
+                (string) $entry['source_url'],
+                (string) $entry['source_host'],
+            );
         }
 
         return $catalogue;
+    }
+
+    private function assertLegalDiscoveryCatalogueSourceUrl(string $url, string $expectedHost): void
+    {
+        try {
+            app(OfficialSourceUrlPolicy::class)->assertAllowed($url, [$expectedHost]);
+        } catch (RuntimeException $exception) {
+            throw new RuntimeException(
+                'A legal-source discovery URL failed strict official-host validation: '.$exception->getMessage(),
+                0,
+                $exception,
+            );
+        }
+
+        $actualHost = strtolower(rtrim((string) (parse_url($url, PHP_URL_HOST) ?: ''), '.'));
+        $normalizedExpectedHost = strtolower(rtrim(trim($expectedHost), '.'));
+        if ($actualHost === '' || $actualHost !== $normalizedExpectedHost) {
+            throw new RuntimeException('A legal-source discovery URL host must exactly match its pinned catalogue source_host.');
+        }
     }
 
     private function authorityCatalogueImportEventKey(string $catalogueId, string $catalogueVersion, string $authorityCode): string
