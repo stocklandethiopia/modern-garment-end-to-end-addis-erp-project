@@ -1,5 +1,20 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+## Current engineering checkpoint — 7 December 2026 (WP-02/CAP-008 official-source monitor DNS safety)
+
+**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `21b357c16621472e37a0dca1d02a0af15c2a54bd`.
+**Active work branch:** `work/wp02-cap008-source-monitor-ssrf-guard-2026-12-07`.
+**Existing ownership:** PROD-WP02-008; CAP-006/CAP-007; REG-001–REG-005. No new CAP, task or R3 identifier.
+
+- The existing scheduler, tenant-RLS monitor, immutable SHA-256 observations, outbox events and regulatory workbench were audited. The URL policy already required HTTPS, issuing-authority hostname allowlisting, no redirects and bounded streaming, but it did not constrain DNS answers or pin the resolved address.
+- This increment resolves the allowlisted host to public IPv4 only, fails closed if any A record is private/reserved/non-public, pins a deterministic address using cURL `CURLOPT_RESOLVE` and forces IPv4 while preserving TLS hostname/certificate verification.
+- Unsafe DNS resolution records `UNSAFE_DESTINATION` and makes no HTTP request. No rule payload or statutory activation can be changed by monitoring.
+- Tests cover public/private/reserved IPv4 ranges, deterministic selection, mixed DNS-answer rejection and a feature path proving no HTTP request is sent for unsafe resolution.
+- Exact-head ERP CI, migration static integrity and combined WP-00–WP-16 verification are required before integration.
+
+---
+
+
 
 ## Current engineering checkpoint — 6 December 2026 (WP-02/CAP-006–CAP-007 legal-source discovery catalogue)
 
