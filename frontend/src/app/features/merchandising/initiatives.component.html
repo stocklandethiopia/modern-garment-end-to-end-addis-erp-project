@@ -275,7 +275,7 @@
                   <div class="condition-heading">
                     <div>
                       <strong>Condition {{ condition.condition_no }} · {{ condition.condition_text }}</strong>
-                      <small>Review due {{ condition.due_date | date:'d MMM y' }}</small>
+                      <small>Review due {{ condition.due_date | tenantDate }}</small>
                     </div>
                     <span class="coverage-chip" [attr.data-status]="condition.status">{{ condition.status.replaceAll('_', ' ') }}</span>
                   </div>
@@ -285,14 +285,14 @@
                       <span class="detail-label">Evidence reference</span>
                       <p>{{ condition.evidence_reference }}</p>
                       <p>{{ condition.evidence_summary }}</p>
-                      <small>Submitted {{ condition.submitted_at | date:'d MMM y, HH:mm' }} · {{ condition.submitted_by }}</small>
+                      <small>Submitted {{ condition.submitted_at | tenantTimestamp }} · {{ condition.submitted_by }}</small>
                     </div>
                   }
                   @if (condition.review_reason) {
                     <div class="condition-review">
                       <span class="detail-label">{{ condition.status === 'VERIFIED' ? 'Verification decision' : 'Return reason' }}</span>
                       <p>{{ condition.review_reason }}</p>
-                      <small>Reviewed {{ condition.reviewed_at | date:'d MMM y, HH:mm' }} · {{ condition.reviewed_by }}</small>
+                      <small>Reviewed {{ condition.reviewed_at | tenantTimestamp }} · {{ condition.reviewed_by }}</small>
                     </div>
                   }
 
@@ -344,7 +344,7 @@
                     @for (event of condition.events; track event.id) {
                       <div class="condition-event">
                         <strong>{{ event.event_type.replaceAll('_', ' ') }}</strong>
-                        <small>{{ event.actor_user_id }} · {{ event.occurred_at | date:'d MMM y, HH:mm' }}</small>
+                        <small>{{ event.actor_user_id }} · {{ event.occurred_at | tenantTimestamp }}</small>
                       </div>
                     }
                   </details>
@@ -383,7 +383,7 @@
                 </div>
               } @else {
                 <div class="coverage-summary">
-                  <strong>{{ (coverageRecord.evidence_coverage.coverage_percent ?? 0) | number:'1.0-2' }}%</strong>
+                  <strong>{{ (coverageRecord.evidence_coverage.coverage_percent ?? 0) | tenantNumber:2 }}%</strong>
                   <span>{{ coverageRecord.evidence_coverage.mandatory_rules_met }} of {{ coverageRecord.evidence_coverage.mandatory_rules }} mandatory requirements met</span>
                   <small>{{ coverageRecord.evidence_coverage.policy?.code }} · v{{ coverageRecord.evidence_coverage.policy?.version_no }} · {{ coverageRecord.evidence_coverage.policy?.target_market || 'Tenant-wide policy' }}</small>
                 </div>
@@ -443,10 +443,10 @@
                 <div>
                   <strong>{{ decision.decision.replaceAll('_', ' ') }}</strong>
                   <p>{{ decision.reason }}</p>
-                  <small>{{ decision.stage }} · version {{ record.data.current_version }} · {{ decision.decided_at | date:'d MMM y, HH:mm' }}</small>
+                  <small>{{ decision.stage }} · version {{ record.data.current_version }} · {{ decision.decided_at | tenantTimestamp }}</small>
                 </div>
                 @if (decision.review_date) {
-                  <span class="confidence-chip">Review {{ decision.review_date | date:'d MMM y' }}</span>
+                  <span class="confidence-chip">Review {{ decision.review_date | tenantDate }}</span>
                 }
               </article>
             }
@@ -464,7 +464,7 @@
             <div class="version-row">
               <strong>Version {{ version.version_no }}</strong>
               <span>{{ version.change_reason }}</span>
-              <small>{{ version.created_at | date:'d MMM y, HH:mm' }}</small>
+              <small>{{ version.created_at | tenantTimestamp }}</small>
             </div>
           }
         </div>
