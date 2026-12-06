@@ -103,6 +103,76 @@ test('relative sibling and basename-only source paths resolve to exact repositor
   );
 });
 
+test('bare filenames resolve only when the exact repository tree has one matching basename', () => {
+  const files = new Set([
+    'backend/app/Http/Controllers/Distribution/FinishedGoodsController.php',
+    'backend/app/Services/Inventory/InventoryLedgerService.php',
+    'frontend/src/app/features/manufacturing/manufacturing-routes.service.spec.ts',
+  ]);
+  const basenameIndex = new Map([
+    ['FinishedGoodsController.php', ['backend/app/Http/Controllers/Distribution/FinishedGoodsController.php']],
+    ['InventoryLedgerService.php', ['backend/app/Services/Inventory/InventoryLedgerService.php']],
+    ['manufacturing-routes.service.spec.ts', ['frontend/src/app/features/manufacturing/manufacturing-routes.service.spec.ts']],
+  ]);
+  const lookup = sourcePath => files.has(sourcePath);
+  lookup.resolveBasename = basename => basenameIndex.get(basename) ?? [];
+
+  const distributionTrace = [
+    'Partial order foundation: backend/app/Http/Controllers/Distribution/FinishedGoodsController.php',
+    'InventoryLedgerService.php.',
+  ].join('; ');
+  assert.deepEqual(
+    extractTraceSourcePaths(distributionTrace, lookup),
+    [
+      'backend/app/Http/Controllers/Distribution/FinishedGoodsController.php',
+      'backend/app/Services/Inventory/InventoryLedgerService.php',
+    ],
+  );
+
+  const manufacturingTrace = [
+    'Test evidence: backend/tests/Unit/RouteConditionEvaluatorTest.php',
+    'manufacturing-routes.service.spec.ts',
+  ].join('; ');
+  const manufacturingLookup = sourcePath => sourcePath === 'backend/tests/Unit/RouteConditionEvaluatorTest.php'
+    || files.has(sourcePath);
+  manufacturingLookup.resolveBasename = basename => basenameIndex.get(basename) ?? [];
+  assert.deepEqual(
+    extractTraceSourcePaths(manufacturingTrace, manufacturingLookup),
+    [
+      'backend/tests/Unit/RouteConditionEvaluatorTest.php',
+      'frontend/src/app/features/manufacturing/manufacturing-routes.service.spec.ts',
+    ],
+  );
+});
+
+test('ambiguous bare filenames remain unresolved instead of selecting an arbitrary file', () => {
+  const files = new Set([
+    'backend/app/Services/Finance/PostingService.php',
+    'backend/app/Services/Inventory/PostingService.php',
+  ]);
+  const lookup = sourcePath => files.has(sourcePath);
+  lookup.resolveBasename = basename => basename === 'PostingService.php'
+    ? [...files]
+    : [];
+  const trace = [
+    'Finance implementation: backend/app/Services/Finance/FinanceControlService.php',
+    'PostingService.php',
+  ].join('; ');
+
+  const paths = extractTraceSourcePaths(trace, lookup);
+  assert.deepEqual(
+    paths,
+    [
+      'backend/app/Services/Finance/FinanceControlService.php',
+      'backend/app/Services/Finance/PostingService.php',
+    ],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths(trace, lookup),
+    ['backend/app/Services/Finance/PostingService.php'],
+  );
+});
+
 test('trailing sentence punctuation is removed before relative source path validation', () => {
   const first = 'backend/database/migrations/2026_11_26_000026_create_customer_credit_decision_controls.php';
   const second = 'backend/database/migrations/create_payroll_line_evidence_hash.php';
