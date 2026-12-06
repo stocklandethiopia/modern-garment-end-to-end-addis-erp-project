@@ -4,8 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { validateRequirementExceptionScenarios } from '../scripts/wp01-r3-exception-scenarios.mjs';
 import { validateNfrEvidenceOwnerCell } from '../scripts/wp01-nfr-evidence.mjs';
 import {
+  extractTraceSourcePaths,
   findMissingTraceSourcePaths,
   hasRequiredSupportingTasks,
+  isCompletionRuntimeDisposition,
 } from '../scripts/wp01-cap004-trace-integrity.mjs';
 
 const output = execFileSync('node', ['scripts/verify-wp01-r3-cap004-method-trace-register.mjs'], {
@@ -71,6 +73,80 @@ test('explicit no-source and NOT_FOUND dispositions remain valid gap evidence', 
     ),
     [],
   );
+});
+
+test('relative sibling and basename-only source paths resolve to exact repository files', () => {
+  const existing = new Set([
+    'backend/app/Http/Controllers/Auth/TokenController.php',
+    'backend/app/Http/Controllers/Enterprise/TenantController.php',
+    'backend/app/Http/Controllers/Enterprise/TenantInvitationController.php',
+    'backend/app/Http/Controllers/Enterprise/TenantMembershipController.php',
+    'backend/app/Http/Controllers/Enterprise/AccessScopeController.php',
+    'backend/app/Services/Tenant/TenantContextResolver.php',
+    'backend/app/Services/Tenant/TenantMembershipService.php',
+    'backend/app/Services/Tenant/ScopedAccessService.php',
+  ]);
+  const trace = [
+    'Existing identity/security foundations: backend/app/Http/Controllers/Auth/TokenController.php',
+    'Enterprise/TenantController.php',
+    'TenantInvitationController.php',
+    'TenantMembershipController.php',
+    'AccessScopeController.php',
+    'backend/app/Services/Tenant/TenantContextResolver.php',
+    'TenantMembershipService.php',
+    'ScopedAccessService.php',
+  ].join('; ');
+
+  assert.deepEqual(
+    extractTraceSourcePaths(trace, sourcePath => existing.has(sourcePath)),
+    [...existing],
+  );
+});
+
+test('trailing sentence punctuation is removed before relative source path validation', () => {
+  const first = 'backend/database/migrations/2026_11_26_000026_create_customer_credit_decision_controls.php';
+  const second = 'backend/database/migrations/create_payroll_line_evidence_hash.php';
+  const trace = [
+    'Migration: ' + first,
+    'create_payroll_line_evidence_hash.php.',
+  ].join('; ');
+
+  assert.deepEqual(
+    extractTraceSourcePaths(trace, sourcePath => sourcePath === first || sourcePath === second),
+    [first, second],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths(trace, sourcePath => sourcePath === first),
+    [second],
+  );
+});
+
+test('completion-prefixed dispositions reject Unicode dash variants without rejecting candidate states', () => {
+  for (const value of [
+    'ACCEPTED',
+    'ACCEPTED: exact acceptance has passed',
+    'COMPLETE — all requirements implemented',
+    'COMPLETED: verified',
+    'IMPLEMENTED: all source and acceptance tests passed',
+    'PRODUCTION_READY: ready for production',
+    'PRODUCTION READY — release qualified',
+    'PRODUCTION–READY: en dash cannot bypass the guard',
+    'PRODUCTION—READY: em dash cannot bypass the guard',
+    'PRODUCTION‐READY: unicode hyphen cannot bypass the guard',
+    'RELEASE QUALIFIED: all release gates passed',
+  ]) {
+    assert.equal(isCompletionRuntimeDisposition(value), true, value);
+  }
+
+  for (const value of [
+    'IMPLEMENTED_CANDIDATE: source exists but acceptance is open',
+    'PARTIAL_FOUND_NOT_ACCEPTED: foundations only',
+    'NO_DEDICATED_RUNTIME_SOURCE: implementation remains open',
+    'RELEASE_CONTROL_FOUND_NOT_ACCEPTED: release gates remain open',
+    'NOT_FOUND: no runtime source',
+  ]) {
+    assert.equal(isCompletionRuntimeDisposition(value), false, value);
+  }
 });
 
 test('cross-WP primary task mappings require at least one supporting task', () => {
