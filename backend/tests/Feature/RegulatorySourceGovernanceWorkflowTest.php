@@ -1118,10 +1118,15 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 ->where('catalogue_version', $catalogue['catalogue_version'])
                 ->where('source_code', 'ET-LEGAL-034')
                 ->first();
+            $eventPayload = json_decode((string) DB::table('integration_outbox_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('event_type', 'RegulatoryLegalSourceDiscovered.v1')
+                ->value('payload'), true, 512, JSON_THROW_ON_ERROR);
 
             return [
                 'entry' => $entry,
                 'item' => $item,
+                'event_attributes' => $eventPayload['attributes'] ?? [],
                 'instrument_count' => DB::table('regulatory_instruments')->where('tenant_id', $this->tenantId)->count(),
                 'rule_count' => DB::table('statutory_rule_versions')->where('tenant_id', $this->tenantId)->count(),
             ];
@@ -1133,6 +1138,10 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame($state['entry']['source_listing_url'], $state['item']->source_listing_url);
         self::assertSame($state['entry']['source_publication_reference'], $state['item']->source_publication_reference);
         self::assertSame($state['entry']['source_url'], $state['item']->source_url);
+        self::assertSame('2026-10-27', $state['event_attributes']['source_published_on']);
+        self::assertSame('2026-12-03', $state['event_attributes']['source_listed_on']);
+        self::assertSame($state['entry']['source_listing_url'], $state['event_attributes']['source_listing_url']);
+        self::assertSame($state['entry']['source_publication_reference'], $state['event_attributes']['source_publication_reference']);
         self::assertSame('NOT_CAPTURED', $state['item']->source_capture_status);
         self::assertSame('NOT_VERIFIED', $state['item']->source_integrity_status);
         self::assertSame('NOT_VERIFIED', $state['item']->official_source_verification_status);
