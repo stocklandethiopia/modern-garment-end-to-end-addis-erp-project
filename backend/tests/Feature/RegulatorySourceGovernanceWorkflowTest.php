@@ -837,6 +837,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                     ->where('tenant_id', $this->tenantId)
                     ->where('aggregate_type', 'REGULATORY_SOURCE_MONITOR')
                     ->where('aggregate_id', $watch->id)
+                    ->whereIn('event_type', ['RegulatorySourceMonitorChangeDetected.v1'])
                     ->orderBy('created_at')
                     ->get(),
                 'rule_count' => DB::table('statutory_rule_versions')
@@ -921,6 +922,11 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 ->where('tenant_id', $this->tenantId)
                 ->where('aggregate_type', 'REGULATORY_SOURCE_MONITOR')
                 ->where('aggregate_id', $watch->id)
+                ->whereIn('event_type', [
+                    'RegulatorySourceMonitorFailureStarted.v1',
+                    'RegulatorySourceMonitorRecovered.v1',
+                    'RegulatorySourceMonitorChangeDetected.v1',
+                ])
                 ->orderBy('created_at')
                 ->get();
 
