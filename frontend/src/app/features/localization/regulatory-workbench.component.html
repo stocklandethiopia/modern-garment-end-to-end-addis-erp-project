@@ -217,9 +217,9 @@
           <span class="status-pill">Unverified discovery</span>
         </div>
 
-        <div class="catalogue-integrity legal-source-policy" role="note">
-          <strong>Legal-source boundary</strong>
-          <p>Importing adds source references to this tenant's discovery register only. It does not capture source bytes, verify an official instrument, determine legal applicability, seed tax or payroll values, create statutory rules, or activate any rule. The host-directory hint is not a legal-issuer determination.</p>
+        <div class="catalogue-integrity governance-note" role="note">
+          <strong class="full-span">Legal-source boundary</strong>
+          <p class="full-span">Importing adds source references to this tenant's discovery register only. It does not capture source bytes, verify an official instrument, determine legal applicability, seed tax or payroll values, create statutory rules, or activate any rule. The host-directory hint is not a legal-issuer determination.</p>
           <div class="catalogue-source-pin legal-source-pin">
             <span>Accepted source register · Git blob SHA-1</span>
             <code>{{ legalCatalogue.source_register_git_blob_sha1 }}</code>
@@ -239,7 +239,7 @@
                     [checked]="selectedLegalSourceCodes().includes(source.source_code)"
                     [disabled]="source.tenant_import_status === 'IMPORTED' || source.tenant_import_status === 'CONTENT_CONFLICT' || legalSourceImporting()"
                     (change)="toggleLegalSourceSelection(source.source_code, $event)">
-                  <span class="legal-source-label-text">
+                  <span class="catalogue-entry-content">
                     <strong>{{ source.title }}</strong>
                     <small>{{ source.source_code }} · {{ formatCode(source.instrument_type) }} · {{ formatCode(source.source_kind) }}</small>
                   </span>
@@ -253,20 +253,20 @@
                 <small class="legal-source-aliases">Also indexed as: {{ source.aliases.join(' · ') }}</small>
               }
               @if (source.related_identifiers.length > 0) {
-                <div class="legal-source-meta"><strong>Identifiers</strong><span>{{ source.related_identifiers.join(', ') }}</span></div>
+                <div class="catalogue-entry-content"><small><strong>Identifiers</strong></small><small>{{ source.related_identifiers.join(', ') }}</small></div>
               }
-              <div class="legal-source-meta"><strong>Register section</strong><span>{{ source.source_register_sections.join(' · ') }}</span></div>
-              <div class="legal-source-meta"><strong>ERP sector mapping</strong><span>{{ source.sector_codes.join(', ') }}</span></div>
-              <div class="legal-source-meta"><strong>Source host</strong><span>{{ source.source_host }}</span></div>
+              <div class="catalogue-entry-content"><small><strong>Register section</strong></small><small>{{ source.source_register_sections.join(' · ') }}</small></div>
+              <div class="catalogue-entry-content"><small><strong>ERP sector mapping</strong></small><small>{{ source.sector_codes.join(', ') }}</small></div>
+              <div class="catalogue-entry-content"><small><strong>Source host</strong></small><small>{{ source.source_host }}</small></div>
               @if (source.source_host_directory_authority_code) {
                 <small class="legal-source-host-hint">Directory host hint: {{ source.source_host_directory_authority_code }} · not a legal-issuer assignment</small>
               }
-              <a class="legal-source-url" [href]="source.source_url" target="_blank" rel="noopener noreferrer">Open source-register reference</a>
+              <div class="catalogue-links"><a [href]="source.source_url" target="_blank" rel="noopener noreferrer">Open source-register reference</a></div>
               <div class="legal-source-state" aria-label="Source workflow state">
-                <span>Capture: {{ formatCode(source.source_capture_status) }}</span>
-                <span>Verification: {{ formatCode(source.official_source_verification_status) }}</span>
-                <span>Applicability: {{ formatCode(source.legal_applicability_status) }}</span>
-                <span>Activation: {{ formatCode(source.statutory_activation_status) }}</span>
+                <span class="status-pill">Capture: {{ formatCode(source.source_capture_status) }}</span>
+                <span class="status-pill">Verification: {{ formatCode(source.official_source_verification_status) }}</span>
+                <span class="status-pill">Applicability: {{ formatCode(source.legal_applicability_status) }}</span>
+                <span class="status-pill">Activation: {{ formatCode(source.statutory_activation_status) }}</span>
               </div>
             </article>
           }

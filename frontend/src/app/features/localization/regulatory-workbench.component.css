@@ -181,14 +181,5 @@
 
 
 .legal-source-discovery{margin-top:14px}
-.legal-source-policy>strong{grid-column:1/-1;color:#334155;font-size:10px}
-.legal-source-policy>p{grid-column:1/-1;margin:0;color:#64748b;font-size:9px;line-height:1.55}
-.legal-source-label-text{display:grid;gap:4px;min-width:0}
-.legal-source-label-text strong{color:#1e293b}
 .legal-source-aliases,.legal-source-host-hint{color:#64748b;font-size:8px;line-height:1.45;overflow-wrap:anywhere}
-.legal-source-meta{display:grid;gap:2px;min-width:0}
-.legal-source-meta strong{color:#64748b;font-size:8px;text-transform:uppercase;letter-spacing:.035em}
-.legal-source-meta span{color:#334155;font-size:9px;line-height:1.4;overflow-wrap:anywhere}
-.catalogue-links a,.legal-source-url{color:#334155;font-size:9px;line-height:1.4;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
 .legal-source-state{display:flex;flex-wrap:wrap;gap:5px}
-.legal-source-state span{padding:4px 6px;border-radius:4px;background:#f1f5f9;color:#475569;font-size:8px}
