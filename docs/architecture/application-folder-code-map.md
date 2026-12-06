@@ -559,6 +559,8 @@ Authority discovery does not assert that any named authority's current legal ins
 The regulatory role-code CHECK constraint is already extended by the existing WP-02 migration `backend/database/migrations/2026_12_01_000045_create_regulatory_source_governance.php`; the new API regression test verifies the seven regulatory role codes are present. No additional schema migration is introduced by this increment.
 
 
+The PostgreSQL upgrade/recovery verifier at `scripts/verify-postgresql-upgrade.sh` is part of this layer: it executes the new migration and checks source-date columns, pair constraints and app_runtime column grants through independent rollback and reapply while retaining the tenant-RLS discovery schema.
+
 ## WP-02 — source-date provenance for legal discovery item ET-LEGAL-034 (6 December 2026)
 
 | Layer | Canonical path | Executable responsibility |
