@@ -31,6 +31,7 @@ class PublicOfficialSourceAddressResolver
         [0xE0000000, 4],
         [0xF0000000, 4],
     ];
+
     public function resolve(string $hostname): string
     {
         $host = strtolower(rtrim(trim($hostname), '.'));
