@@ -1822,8 +1822,8 @@ class RegulatorySourceGovernanceService
             return false;
         }
 
-        $date = \\DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        $errors = \\DateTimeImmutable::getLastErrors();
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
 
         return $date !== false
             && $date->format('Y-m-d') === $value
