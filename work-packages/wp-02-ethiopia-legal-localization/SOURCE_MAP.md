@@ -304,7 +304,7 @@ This is a runtime localization adoption increment, not whole-task completion. Ad
 ### Canonical date-only entry
 
 - The existing `EthiopianDateInputComponent` is adopted across manufacturing route effective dates, evidence-policy dates, conditional initiative review date, forecast and OTB dates, range/assortment timelines, product-brief delivery need-by dates and sample required/session dates.
-- Thirty-four date-only business fields now use the CVA. It retains date-only semantics: the form/API value remains canonical Gregorian `YYYY-MM-DD`, while the operator may select Gregorian or Ethiopian calendar entry, including Pagume/leap-year behavior.
+- Forty-two date-only business fields now use the CVA. It retains date-only semantics: the form/API value remains canonical Gregorian `YYYY-MM-DD`, while the operator may select Gregorian or Ethiopian calendar entry, including Pagume/leap-year behavior.
 - Optional fields use nullable form controls; required controls keep their existing domain validators and the control's own required-state validator. Empty optional input is sent as null by the existing API mapping rather than as an empty string or a stale previous value.
 
 ### Tenant-local datetime entry
