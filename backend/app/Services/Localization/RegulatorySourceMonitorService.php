@@ -200,6 +200,7 @@ class RegulatorySourceMonitorService
             }
 
             $now = now();
+            $observationSequence = (int) $current->last_observation_sequence + 1;
             if ($current->last_checked_at !== null) {
                 $lastCheckedAt = Carbon::parse((string) $current->last_checked_at);
                 if ($now->lessThanOrEqualTo($lastCheckedAt)) {
@@ -211,6 +212,7 @@ class RegulatorySourceMonitorService
                 'id' => (string) Str::uuid(),
                 'tenant_id' => $tenantId,
                 'monitor_id' => $current->id,
+                'observation_sequence' => $observationSequence,
                 'checked_at' => $now,
                 'outcome' => $observation['outcome'],
                 'http_status' => $observation['http_status'],
@@ -238,6 +240,7 @@ class RegulatorySourceMonitorService
                         ? $observation['sha256']
                         : $current->last_response_sha256,
                     'last_observation_outcome' => $observation['outcome'],
+                    'last_observation_sequence' => $observationSequence,
                     'change_detected_at' => $changed ? $now : null,
                     'consecutive_failures' => $failed ? ((int) $current->consecutive_failures + 1) : 0,
                     'updated_at' => $now,
