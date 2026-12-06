@@ -9,6 +9,7 @@ import {
   hasRequiredSupportingTasks,
   isCompletionRuntimeDisposition,
   SOURCE_TO_RUNTIME_TRACE_FIELDS,
+  TRACE_SOURCE_ROOTS,
 } from './wp01-cap004-trace-integrity.mjs';
 
 const root = process.cwd();
@@ -24,6 +25,40 @@ const nfrCataloguePath = path.join(root, 'docs/requirements/wp01-nfr-engineering
 function fail(message) {
   console.error('FAIL WP-01 CAP-004 method trace register: ' + message);
   process.exit(1);
+}
+
+function createRepositorySourceLookup(repositoryRoot) {
+  const files = new Set();
+  const pathsByBasename = new Map();
+  const ignoredDirectories = new Set(['.git', 'node_modules', 'vendor', 'dist', 'coverage', 'storage']);
+
+  function visit(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) continue;
+
+      const absolutePath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (!ignoredDirectories.has(entry.name)) visit(absolutePath);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+
+      const relativePath = path.relative(repositoryRoot, absolutePath).split(path.sep).join('/');
+      files.add(relativePath);
+      const matches = pathsByBasename.get(entry.name) ?? [];
+      matches.push(relativePath);
+      pathsByBasename.set(entry.name, matches);
+    }
+  }
+
+  for (const sourceRoot of TRACE_SOURCE_ROOTS) {
+    const absoluteRoot = path.join(repositoryRoot, sourceRoot);
+    if (fs.existsSync(absoluteRoot)) visit(absoluteRoot);
+  }
+
+  const lookup = (sourcePath) => files.has(sourcePath);
+  lookup.resolveBasename = (basename) => pathsByBasename.get(basename) ?? [];
+  return lookup;
 }
 
 function parseCsv(source) {
@@ -228,6 +263,7 @@ if (!decompositionHeader || JSON.stringify(decompositionHeader) !== JSON.stringi
 if (decompositionRows.length !== 128) fail('expected 128 requirement decomposition rows; found ' + decompositionRows.length);
 const decompositionById = new Map();
 const mappingScopeCounts = {};
+const repositorySourceLookup = createRepositorySourceLookup(root);
 for (const values of decompositionRows) {
   if (values.length !== decompositionHeader.length) fail('decomposition row has an invalid column count');
   const item = Object.fromEntries(decompositionHeader.map((key, index) => [key, values[index]]));
@@ -316,7 +352,7 @@ for (const values of decompositionRows) {
   for (const traceField of SOURCE_TO_RUNTIME_TRACE_FIELDS) {
     const missingPaths = findMissingTraceSourcePaths(
       item[traceField],
-      (sourcePath) => fs.existsSync(path.join(root, sourcePath)),
+      repositorySourceLookup,
     );
     for (const sourcePath of missingPaths) {
       fail(id + ' ' + traceField + ' references a source path absent from this exact commit: ' + sourcePath);
