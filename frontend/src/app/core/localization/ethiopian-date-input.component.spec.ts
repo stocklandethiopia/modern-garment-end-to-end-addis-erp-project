@@ -9,7 +9,7 @@ import { EthiopianDateInputComponent } from './ethiopian-date-input.component';
 @Component({
   standalone: true,
   imports: [ReactiveFormsModule, EthiopianDateInputComponent],
-  template: '<label for="test-date">Test date</label><app-ethiopian-date-input inputId="test-date" [formControl]="date" /><app-ethiopian-date-input inputId="required-date" [formControl]="requiredDate" required />',
+  template: '<label for="test-date">Test date</label><app-ethiopian-date-input inputId="test-date" [formControl]="date" /><app-ethiopian-date-input inputId="required-date" [formControl]="requiredDate" [required]="true" />',
 })
 class DateInputHostComponent {
   readonly date = new FormControl<string | null>('2026-09-11');
