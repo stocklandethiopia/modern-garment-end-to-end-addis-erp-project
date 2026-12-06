@@ -58,6 +58,7 @@ class RegulatorySourceMonitorService
                         'monitor.id as monitor_id',
                         'monitor.tenant_id',
                         'monitor.interval_hours',
+                        'monitor.instrument_version_id',
                         'monitor.last_response_etag',
                         'monitor.last_response_last_modified',
                         'monitor.last_response_sha256',
@@ -199,7 +200,14 @@ class RegulatorySourceMonitorService
                 return false;
             }
 
+            // A different worker may have completed this due check while this
+            // request was in flight. Re-check the due time under the row lock
+            // before appending an observation or publishing an event.
             $now = now();
+            if ($current->next_check_at === null
+                || Carbon::parse((string) $current->next_check_at)->greaterThan($now)) {
+                return false;
+            }
             $observationSequence = (int) $current->last_observation_sequence + 1;
             if ($current->last_checked_at !== null) {
                 $lastCheckedAt = Carbon::parse((string) $current->last_checked_at);
@@ -227,6 +235,8 @@ class RegulatorySourceMonitorService
 
             $changed = $observation['outcome'] === 'CHANGED';
             $failed = in_array($observation['outcome'], ['UNAVAILABLE', 'ERROR'], true);
+            $previousFailures = (int) $current->consecutive_failures;
+            $nextFailures = $failed ? ($previousFailures + 1) : 0;
             $connection->table('regulatory_source_monitors')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $current->id)
@@ -242,12 +252,103 @@ class RegulatorySourceMonitorService
                     'last_observation_outcome' => $observation['outcome'],
                     'last_observation_sequence' => $observationSequence,
                     'change_detected_at' => $changed ? $now : null,
-                    'consecutive_failures' => $failed ? ((int) $current->consecutive_failures + 1) : 0,
+                    'consecutive_failures' => $nextFailures,
                     'updated_at' => $now,
                 ]);
 
+            $eventAttributes = [
+                'monitor_id' => (string) $current->id,
+                'instrument_version_id' => (string) $current->instrument_version_id,
+                'observation_id' => (string) $monitor->monitor_id.':'.$observationSequence,
+                'observation_sequence' => $observationSequence,
+                'source_url' => (string) ($monitor->source_url ?? ''),
+                'outcome' => $observation['outcome'],
+                'http_status' => $observation['http_status'],
+                'previous_response_sha256' => $current->last_response_sha256,
+                'response_sha256' => $observation['sha256'],
+                'response_bytes' => $observation['bytes'],
+                'error_code' => $observation['error_code'],
+                'error_summary' => $observation['error_summary'],
+                'checked_at' => $now->toIso8601String(),
+                'automatic_rule_update' => false,
+                'automatic_statutory_activation' => false,
+            ];
+
+            if ($changed) {
+                $this->publishMonitorEvent(
+                    $tenantId,
+                    (string) $current->id,
+                    $observationSequence,
+                    'RegulatorySourceMonitorChangeDetected.v1',
+                    $now,
+                    $eventAttributes,
+                );
+            } elseif ($failed && $previousFailures === 0) {
+                $this->publishMonitorEvent(
+                    $tenantId,
+                    (string) $current->id,
+                    $observationSequence,
+                    'RegulatorySourceMonitorFailureStarted.v1',
+                    $now,
+                    $eventAttributes + ['consecutive_failures' => $nextFailures],
+                );
+            } elseif (! $failed && $previousFailures > 0) {
+                $this->publishMonitorEvent(
+                    $tenantId,
+                    (string) $current->id,
+                    $observationSequence,
+                    'RegulatorySourceMonitorRecovered.v1',
+                    $now,
+                    $eventAttributes + ['recovered_after_consecutive_failures' => $previousFailures],
+                );
+            }
+
             return true;
         });
+    }
+
+    private function publishMonitorEvent(
+        string $tenantId,
+        string $monitorId,
+        int $observationSequence,
+        string $eventType,
+        Carbon $occurredAt,
+        array $attributes,
+    ): void {
+        $correlationId = (string) Str::uuid();
+        $payload = json_encode([
+            'schema_version' => 1,
+            'event_type' => $eventType,
+            'tenant_id' => $tenantId,
+            'aggregate_type' => 'REGULATORY_SOURCE_MONITOR',
+            'aggregate_id' => $monitorId,
+            'actor_id' => null,
+            'actor_type' => 'SYSTEM_MONITOR',
+            'correlation_id' => $correlationId,
+            'occurred_at' => $occurredAt->toIso8601String(),
+            'attributes' => $attributes,
+        ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        DB::table('integration_outbox_events')->insert([
+            'id' => (string) Str::uuid(),
+            'tenant_id' => $tenantId,
+            'endpoint_id' => null,
+            'event_key' => 'regulatory-source-monitor:'.$monitorId.':'.$observationSequence.':'.$eventType,
+            'event_type' => $eventType,
+            'aggregate_type' => 'REGULATORY_SOURCE_MONITOR',
+            'aggregate_id' => $monitorId,
+            'payload' => $payload,
+            'payload_sha256' => hash('sha256', $payload),
+            'status' => 'PENDING',
+            'attempt_count' => 0,
+            'available_at' => $occurredAt,
+            'locked_at' => null,
+            'delivered_at' => null,
+            'last_error_code' => null,
+            'last_error_summary' => null,
+            'created_at' => $occurredAt,
+            'updated_at' => $occurredAt,
+        ]);
     }
 
     private function assertAllowedOfficialUrl(string $url, mixed $officialDomains, ?string $officialWebsite): void
