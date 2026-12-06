@@ -100,11 +100,12 @@ TRAIN_COUNT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT"
     '2026_12_01_000045_create_regulatory_source_governance',
     '2026_12_05_000046_bind_inventory_movement_idempotency_to_payload',
     '2026_12_06_000047_create_regulatory_source_monitoring',
-    '2026_12_06_000048_create_regulatory_legal_source_discovery_items'
+    '2026_12_06_000048_create_regulatory_legal_source_discovery_items',
+    '2026_12_06_000049_add_legal_source_date_provenance'
   )")"
 FINAL_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
   "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
-if [[ "$TRAIN_COUNT" != "16" || "$FINAL_LAST" != "2026_12_06_000048_create_regulatory_legal_source_discovery_items" ]]; then
+if [[ "$TRAIN_COUNT" != "17" || "$FINAL_LAST" != "2026_12_06_000049_add_legal_source_date_provenance" ]]; then
   echo "Upgrade migration history mismatch: train-count=$TRAIN_COUNT final=$FINAL_LAST." >&2
   exit 1
 fi
@@ -119,7 +120,7 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
   php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv
 )
 
-echo "Clone the upgraded database and verify independent rollback/reapply for migrations 000048, 000047 and 000046"
+echo "Clone the upgraded database and verify independent rollback/reapply for migrations 000049, 000048, 000047 and 000046"
 PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
   -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$ROLLBACK_DB_NAME\" WITH (FORCE)"
 PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
@@ -138,6 +139,9 @@ LEGAL_DISCOVERY_TABLE_SQL="SELECT count(*) FROM pg_class c JOIN pg_namespace n O
 LEGAL_DISCOVERY_RLS_SQL="SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname='regulatory_legal_source_discovery_items' AND c.relrowsecurity AND c.relforcerowsecurity"
 LEGAL_DISCOVERY_POLICY_SQL="SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename='regulatory_legal_source_discovery_items' AND policyname='tenant_isolation'"
 LEGAL_DISCOVERY_TRIGGER_SQL="SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname='regulatory_legal_source_discovery_items' AND t.tgname='regulatory_legal_source_discovery_immutable' AND NOT t.tgisinternal"
+SOURCE_DATE_COLUMNS_SQL="SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='regulatory_legal_source_discovery_items' AND column_name IN ('source_published_on','source_listed_on','source_listing_url','source_publication_reference')"
+SOURCE_DATE_CONSTRAINTS_SQL="SELECT count(*) FROM pg_constraint WHERE conrelid='public.regulatory_legal_source_discovery_items'::regclass AND conname IN ('regulatory_legal_source_publication_pair_check','regulatory_legal_source_listing_pair_check')"
+SOURCE_DATE_PRIVILEGES_SQL="SELECT count(DISTINCT privilege_type || ':' || column_name) FROM information_schema.column_privileges WHERE table_schema='public' AND table_name='regulatory_legal_source_discovery_items' AND grantee='app_runtime' AND privilege_type IN ('INSERT','SELECT') AND column_name IN ('source_published_on','source_listed_on','source_listing_url','source_publication_reference')"
 
 (
   cd "$REPO_ROOT/backend"
@@ -148,6 +152,17 @@ LEGAL_DISCOVERY_TRIGGER_SQL="SELECT count(*) FROM pg_trigger t JOIN pg_class c O
 )
 
 ROLLBACK_DISCOVERY_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_DISCOVERY_TABLE_SQL")"
+ROLLBACK_SOURCE_DATE_COLUMNS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$SOURCE_DATE_COLUMNS_SQL")"
+ROLLBACK_SOURCE_DATE_CONSTRAINTS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$SOURCE_DATE_CONSTRAINTS_SQL")"
+ROLLBACK_SOURCE_DATE_PRIVILEGES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$SOURCE_DATE_PRIVILEGES_SQL")"
+ROLLBACK_049_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+  "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000049_add_legal_source_date_provenance'")"
+if [[ "$ROLLBACK_SOURCE_DATE_COLUMNS" != "0" || "$ROLLBACK_SOURCE_DATE_CONSTRAINTS" != "0" || "$ROLLBACK_SOURCE_DATE_PRIVILEGES" != "0" || "$ROLLBACK_049_ROW" != "0" ]]; then
+  echo "Migration 000049 rollback mismatch: source-date columns=$ROLLBACK_SOURCE_DATE_COLUMNS constraints=$ROLLBACK_SOURCE_DATE_CONSTRAINTS app_runtime privileges=$ROLLBACK_SOURCE_DATE_PRIVILEGES history=$ROLLBACK_049_ROW." >&2
+  exit 1
+fi
+echo "Migration 000049 rollback PASS; source-date columns, constraints and app_runtime column grants were removed."
+
 ROLLBACK_048_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000048_create_regulatory_legal_source_discovery_items'")"
 RETAINED_MONITOR_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$MONITOR_TABLES_SQL")"
@@ -240,10 +255,15 @@ ROLLFORWARD_DISCOVERY_POLICY="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HO
 ROLLFORWARD_DISCOVERY_TRIGGER="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$LEGAL_DISCOVERY_TRIGGER_SQL")"
 ROLLFORWARD_048_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000048_create_regulatory_legal_source_discovery_items'")"
+ROLLFORWARD_SOURCE_DATE_COLUMNS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$SOURCE_DATE_COLUMNS_SQL")"
+ROLLFORWARD_SOURCE_DATE_CONSTRAINTS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$SOURCE_DATE_CONSTRAINTS_SQL")"
+ROLLFORWARD_SOURCE_DATE_PRIVILEGES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$SOURCE_DATE_PRIVILEGES_SQL")"
+ROLLFORWARD_049_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+  "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000049_add_legal_source_date_provenance'")"
 ROLLFORWARD_REGULATORY_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$REGULATORY_TABLES_SQL")"
-if [[ "$ROLLFORWARD_COLUMNS" != "2" || "$ROLLFORWARD_CONSTRAINT" != "1" || "$ROLLFORWARD_046_ROW" != "1" || "$ROLLFORWARD_MONITOR_TABLES" != "2" || "$ROLLFORWARD_MONITOR_FUNCTION" != "1" || "$ROLLFORWARD_047_ROW" != "1" || "$ROLLFORWARD_DISCOVERY_TABLES" != "1" || "$ROLLFORWARD_DISCOVERY_RLS" != "1" || "$ROLLFORWARD_DISCOVERY_POLICY" != "1" || "$ROLLFORWARD_DISCOVERY_TRIGGER" != "1" || "$ROLLFORWARD_048_ROW" != "1" || "$ROLLFORWARD_REGULATORY_TABLES" != "14" ]]; then
-  echo "Migration 000046/000047/000048 reapply mismatch: payload columns=$ROLLFORWARD_COLUMNS constraint=$ROLLFORWARD_CONSTRAINT; monitor tables=$ROLLFORWARD_MONITOR_TABLES function=$ROLLFORWARD_MONITOR_FUNCTION; discovery table=$ROLLFORWARD_DISCOVERY_TABLES RLS=$ROLLFORWARD_DISCOVERY_RLS policy=$ROLLFORWARD_DISCOVERY_POLICY immutable-trigger=$ROLLFORWARD_DISCOVERY_TRIGGER; history 046=$ROLLFORWARD_046_ROW 047=$ROLLFORWARD_047_ROW 048=$ROLLFORWARD_048_ROW; regulatory=$ROLLFORWARD_REGULATORY_TABLES." >&2
+if [[ "$ROLLFORWARD_COLUMNS" != "2" || "$ROLLFORWARD_CONSTRAINT" != "1" || "$ROLLFORWARD_046_ROW" != "1" || "$ROLLFORWARD_MONITOR_TABLES" != "2" || "$ROLLFORWARD_MONITOR_FUNCTION" != "1" || "$ROLLFORWARD_047_ROW" != "1" || "$ROLLFORWARD_DISCOVERY_TABLES" != "1" || "$ROLLFORWARD_DISCOVERY_RLS" != "1" || "$ROLLFORWARD_DISCOVERY_POLICY" != "1" || "$ROLLFORWARD_DISCOVERY_TRIGGER" != "1" || "$ROLLFORWARD_048_ROW" != "1" || "$ROLLFORWARD_SOURCE_DATE_COLUMNS" != "4" || "$ROLLFORWARD_SOURCE_DATE_CONSTRAINTS" != "2" || "$ROLLFORWARD_SOURCE_DATE_PRIVILEGES" != "8" || "$ROLLFORWARD_049_ROW" != "1" || "$ROLLFORWARD_REGULATORY_TABLES" != "14" ]]; then
+  echo "Migration 000046/000047/000048/000049 reapply mismatch: payload columns=$ROLLFORWARD_COLUMNS constraint=$ROLLFORWARD_CONSTRAINT; monitor tables=$ROLLFORWARD_MONITOR_TABLES function=$ROLLFORWARD_MONITOR_FUNCTION; discovery table=$ROLLFORWARD_DISCOVERY_TABLES RLS=$ROLLFORWARD_DISCOVERY_RLS policy=$ROLLFORWARD_DISCOVERY_POLICY immutable-trigger=$ROLLFORWARD_DISCOVERY_TRIGGER; source-date columns=$ROLLFORWARD_SOURCE_DATE_COLUMNS constraints=$ROLLFORWARD_SOURCE_DATE_CONSTRAINTS grants=$ROLLFORWARD_SOURCE_DATE_PRIVILEGES; history 046=$ROLLFORWARD_046_ROW 047=$ROLLFORWARD_047_ROW 048=$ROLLFORWARD_048_ROW 049=$ROLLFORWARD_049_ROW; regulatory=$ROLLFORWARD_REGULATORY_TABLES." >&2
   exit 1
 fi
 
-echo "PostgreSQL upgrade rehearsal PASS: baseline -> 16 ordered migrations; 000048 discovery rollback, 000047 monitor rollback and 000046 payload rollback/reapply PASS; discovery RLS/policy/immutability restored; 14 WP-02 regulatory foundations and 157-table forced-RLS inventory pass."
+echo "PostgreSQL upgrade rehearsal PASS: baseline -> 17 ordered migrations; 000049 source-date provenance, 000048 discovery, 000047 source-monitoring and 000046 inventory-payload rollback/reapply PASS; source-date columns/constraints/grants restored; tenant discovery RLS/policy/immutability preserved; 14 WP-02 regulatory foundations and 157-table forced-RLS inventory pass."
