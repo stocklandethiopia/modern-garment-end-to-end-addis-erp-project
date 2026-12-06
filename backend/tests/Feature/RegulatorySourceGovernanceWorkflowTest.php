@@ -934,7 +934,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             return app(RegulatorySourceGovernanceService::class)->legalSourceCatalogue($this->tenantId);
         });
 
-        $registerBytes = file_get_contents(base_path('docs/localization/ethiopia-legal-regulatory-register.md'));
+        $registerBytes = file_get_contents(base_path('../docs/localization/ethiopia-legal-regulatory-register.md'));
         self::assertIsString($registerBytes);
         $expectedGitBlobSha1 = sha1('blob '.strlen($registerBytes)."\0".$registerBytes);
 
