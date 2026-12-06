@@ -31,7 +31,7 @@ The worker runs ordinary reads/writes through the runtime \`pgsql\` connection w
 - A request failure is recorded as an immutable \`ERROR\` or \`UNAVAILABLE\` observation and retried after the configured interval. No source state is replaced.
 - A changed response is held for review. Pause the watch if the source is retired; otherwise create a new instrument version from newly stored bytes and follow the standard source verification workflow.
 - If network policy, DNS, certificate, allowlist or source URL configuration changes, correct the issuing authority record through its existing governed workflow, then configure a new eligible source version. Do not bypass the allowlist or follow a redirect to an unregistered domain.
-- Observation history is append-only. Recovery is by new source version and new decisions, not by deleting or editing historical observations.
+- Observation history is append-only and carries a monotonically increasing per-monitor sequence number, so chronology remains deterministic even when multiple polls share the same timestamp precision. Recovery is by new source version and new decisions, not by deleting or editing historical observations.
 
 ## Release verification
 
