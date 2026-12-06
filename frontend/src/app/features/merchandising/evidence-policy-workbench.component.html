@@ -166,7 +166,7 @@
               <span>{{ policy.stage }}</span>
               <span>{{ policy.target_market || 'Tenant-wide fallback' }}</span>
               <span>{{ policy.rule_count ?? policy.rules?.length ?? 0 }} rules</span>
-              <span>Effective {{ policy.effective_from | date:'d MMM y' }}{{ policy.effective_to ? ' – ' + (policy.effective_to | date:'d MMM y') : ' onward' }}</span>
+              <span>Effective {{ policy.effective_from | tenantDate }}{{ policy.effective_to ? ' – ' + (policy.effective_to | tenantDate) : ' onward' }}</span>
             </div>
             <p class="change-reason">{{ policy.change_reason }}</p>
           </div>
