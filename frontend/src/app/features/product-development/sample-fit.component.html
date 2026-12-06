@@ -103,7 +103,7 @@
             <article class="round-card">
               <div class="record-title"><strong>Round {{ round.round_no }}</strong><span class="status-pill" [class.approved]="round.status === 'COMPLETED'">{{ round.status }}</span></div>
               <p>{{ round.round_reason }}</p>
-              <div class="round-facts"><span>Planned {{ round.planned_quantity }}</span><span>Actual {{ round.actual_quantity ?? '—' }}</span><span>Started {{ round.started_at | date:'medium' }}</span><span>Completed {{ round.completed_at | date:'medium' }}</span></div>
+              <div class="round-facts"><span>Planned {{ round.planned_quantity }}</span><span>Actual {{ round.actual_quantity ?? '—' }}</span><span>Started {{ round.started_at | tenantTimestamp }}</span><span>Completed {{ round.completed_at | tenantTimestamp }}</span></div>
               @if (round.completion_summary) { <small>{{ round.completion_summary }}</small> }
               <div class="button-row">
                 @if (round.status === 'REQUESTED' && round.round_no === detail.data.current_round_no && canManageStyle()) {
@@ -151,7 +151,7 @@
           @for (fit of detail.fit_sessions; track fit.id) {
             <article class="fit-card">
               <div class="record-title"><strong>{{ fit.fit_size_code }} · {{ fit.fit_model_code }}</strong><span class="status-pill" [class.approved]="fit.status === 'DECIDED'" [class.pending]="fit.status === 'SUBMITTED_FOR_REVIEW'">{{ fit.status }}</span></div>
-              <p>{{ fit.session_date | date:'mediumDate' }} · {{ fit.posture_code }} · Round {{ fit.sample_round_id }}</p>
+              <p>{{ fit.session_date | tenantDate }} · {{ fit.posture_code }} · Round {{ fit.sample_round_id }}</p>
               <small>{{ fit.condition_notes }}</small>
               <div class="button-row"><button class="text-button" type="button" (click)="selectFitSession(fit)">Review fit record</button></div>
             </article>
@@ -166,7 +166,7 @@
           @if (fit.observations?.length) {
             <div class="table-wrap"><table><thead><tr><th>Measurement point</th><th class="numeric">Target</th><th class="numeric">Tolerance − / +</th><th class="numeric">Observed</th><th>Unit</th><th>Result</th><th>Severity</th></tr></thead><tbody>
               @for (observation of fit.observations; track observation.id) {
-                <tr><td>{{ observation.measurement_point_id }}</td><td class="numeric">{{ observation.nominal_value | number:'1.0-2' }}</td><td class="numeric">{{ observation.tolerance_minus }} / {{ observation.tolerance_plus }}</td><td class="numeric">{{ observation.observed_value | number:'1.0-2' }}</td><td>{{ observation.unit_code }}</td><td><span class="result-pill" [class.good]="observation.within_tolerance" [class.bad]="!observation.within_tolerance">{{ observation.within_tolerance ? 'Within tolerance' : 'Out of tolerance' }}</span></td><td>{{ observation.severity }}</td></tr>
+                <tr><td>{{ observation.measurement_point_id }}</td><td class="numeric">{{ observation.nominal_value | tenantNumber:2 }}</td><td class="numeric">{{ observation.tolerance_minus | tenantNumber:2 }} / {{ observation.tolerance_plus | tenantNumber:2 }}</td><td class="numeric">{{ observation.observed_value | tenantNumber:2 }}</td><td>{{ observation.unit_code }}</td><td><span class="result-pill" [class.good]="observation.within_tolerance" [class.bad]="!observation.within_tolerance">{{ observation.within_tolerance ? 'Within tolerance' : 'Out of tolerance' }}</span></td><td>{{ observation.severity }}</td></tr>
                 @if (observation.finding || observation.corrective_action) { <tr><td colspan="7"><small>{{ observation.finding || '' }} {{ observation.corrective_action || '' }}</small></td></tr> }
               }
             </tbody></table></div>
@@ -188,7 +188,7 @@
           }
           @if (fit.decisions?.length) {
             <div class="decision-history">
-              @for (decision of fit.decisions; track decision.id) { <div><strong>{{ decision.decision }}</strong><span>{{ decision.reason }}</span><small>{{ decision.decided_at | date:'medium' }} · {{ decision.decided_by }}</small></div> }
+              @for (decision of fit.decisions; track decision.id) { <div><strong>{{ decision.decision }}</strong><span>{{ decision.reason }}</span><small>{{ decision.decided_at | tenantTimestamp }} · {{ decision.decided_by }}</small></div> }
             </div>
           }
         </div>
