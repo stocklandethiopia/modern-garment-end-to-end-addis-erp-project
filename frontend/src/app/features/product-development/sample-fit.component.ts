@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -24,7 +24,7 @@ import {
 @Component({
   selector: 'app-sample-fit',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, DecimalPipe, ReactiveFormsModule],
+  imports: [TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, ReactiveFormsModule],
   templateUrl: './sample-fit.component.html',
   styleUrl: './sample-fit.component.css',
 })
