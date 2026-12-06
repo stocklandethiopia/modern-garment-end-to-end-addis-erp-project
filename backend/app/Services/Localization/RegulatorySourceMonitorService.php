@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Localization;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
