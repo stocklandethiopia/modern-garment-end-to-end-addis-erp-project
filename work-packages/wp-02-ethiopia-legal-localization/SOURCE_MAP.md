@@ -345,6 +345,7 @@ The date-only and datetime controls are not interchangeable: date-only API value
 - `backend/app/Services/Localization/OfficialSourceUrlPolicy.php` is the shared validation policy for authority-host allowlists.
 - `RegulatorySourceGovernanceService::assertOfficialSourceUrl()` delegates to the shared policy before an instrument/version source URL is persisted.
 - `RegulatorySourceMonitorService::assertAllowedOfficialUrl()` delegates to the same policy before a scheduled request is made.
+- `RegulatorySourceGovernanceService::assertLegalDiscoveryCatalogueSourceUrl()` also applies it to every pinned legal-source discovery URL during both catalogue validation and import, then preserves the catalogue's exact `source_host` equality check. Catalogue discovery items remain `DISCOVERED` only and are not promoted into verified instruments.
 - The policy requires HTTPS, an FQDN on the authority's exact configured host or subdomain allowlist, and rejects URL credentials, IP literals, malformed/single-label hostnames, control/whitespace/backslash input and non-default ports. Explicit port 443 is equivalent to the HTTPS default. Query strings and fragments are preserved for official document/revision/section references.
 
 ### Regression coverage
