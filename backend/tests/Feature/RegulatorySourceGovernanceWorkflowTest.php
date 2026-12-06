@@ -1113,7 +1113,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
 
         // Exercise the exact fetch boundary with a legacy/corrupt source URL.
         // The guard must reject it before Laravel's HTTP client is invoked.
-        $probe = new \\ReflectionMethod(RegulatorySourceMonitorService::class, 'probe');
+        $probe = new \ReflectionMethod(RegulatorySourceMonitorService::class, 'probe');
         $observation = $probe->invoke(app(RegulatorySourceMonitorService::class), $monitor);
 
         self::assertSame('ERROR', $observation['outcome']);
