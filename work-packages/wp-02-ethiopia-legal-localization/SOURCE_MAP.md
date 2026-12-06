@@ -230,3 +230,28 @@ The seven regulatory role codes already exist in the CHECK constraint added by t
 - Exact-head ERP CI, migration-static integrity and combined WP-00–WP-16 verification must pass on the final PR SHA before integration. This is a source-monitoring increment, not whole-WP-02 completion.
 
 The 128 R3 requirement IDs and their implementation/acceptance state fields are unchanged; REG-001–REG-005 remain \`PARTIAL_FOUND_NOT_ACCEPTED\` until the remaining source inventory, rule packs, runtime consumers, local legal evidence and task-level verification are complete.
+
+
+## 6 December 2026 — Ethiopia legal-source discovery catalogue (existing PROD-WP02-001 / PROD-WP02-002; CAP-006 / CAP-007)
+
+**Active branch:** \`work/wp02-cap009-legal-source-discovery-catalogue-2026-12-06\`.  
+**Canonical base:** \`delivery/autonomous-wp-01-16\` at \`017a103a0405863bc48fac2667c13387e7faeb76\`.  
+**Source input:** accepted \`docs/localization/ethiopia-legal-regulatory-register.md\`, pinned by Git blob SHA-1 \`769dd9b48cf95994ae9a2e9cbe8374dff946dbfd\`.
+
+### Code layers
+
+- \`backend/resources/regulatory/ethiopia-legal-source-catalogue.v1.json\` — versioned discovery-only catalogue of 33 distinct HTTPS source references already present in the accepted legal register, including official file links, official indexes and catalogue records.
+- \`scripts/verify-ethiopia-legal-source-catalogue.mjs\` — recalculates the accepted source register Git blob SHA-1 and validates all 33 source URLs, hosts, identifier/sector metadata, unique codes and non-activation policy. ERP CI runs it on the exact commit.
+- \`backend/database/migrations/2026_12_06_000048_create_regulatory_legal_source_discovery_items.php\` — tenant-scoped discovery records, forced RLS, app_runtime SELECT/INSERT only and immutable database trigger.
+- \`RegulatorySourceGovernanceService\`, \`RegulatorySourceGovernanceController\` and \`backend/routes/domain-api.php\` — tenant capability-protected GET/POST catalogue and selection import, idempotent by tenant/catalogue version/source code, with audit/outbox evidence.
+- Angular regulatory workbench presents the source URLs, source-register sections, sector mappings, host-directory hint, capture/verification/applicability/activation state and explicit selection/reason for tenant import.
+
+### Legal and issuer boundary
+
+This catalogue is a discovery index derived from the accepted research register. A source URL host-directory code is stored only as a host hint, not as an issuing-authority or legal-issuer determination. Entries are not regulatory instruments. Import creates no \`regulatory_instruments\`, source version, source-verification record, clause, applicability profile, statutory rule, payroll/tax rate or activation event. All rows remain DISCOVERED / NOT_CAPTURED / NOT_VERIFIED / NOT_DETERMINED / NOT_ACTIVE until the separate private source capture and independent legal-governance workflow is completed.
+
+### Verification
+
+Regression tests cover the pinned 33-entry catalogue, tenant import replay/idempotency, audit/outbox receipt, unknown code/stale version rejection and absence of statutory rule creation. Frontend tests cover GET/import routes and workbench selection. The PostgreSQL inventory includes the new tenant discovery table; exact-head ERP CI, migration static integrity and combined WP-00–WP-16 verification are required before merge.
+
+This is an executable source-discovery increment under existing task/CAP ownership. It does not close PROD-WP02-001/002 or whole WP-02; regional/establishment source completeness, actual official instrument capture, legal applicability and effective-dated rule/domain integration remain in scope. The WP-01–WP-16 fixed sequence and all 128 R3 implementation states remain unchanged.
