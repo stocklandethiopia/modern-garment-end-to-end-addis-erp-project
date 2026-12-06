@@ -153,25 +153,37 @@ test('ambiguous bare filenames remain unresolved instead of selecting an arbitra
   ]);
   const lookup = sourcePath => files.has(sourcePath);
   lookup.resolveBasename = basename => basename === 'PostingService.php'
-    ? [...files]
+    ? [
+      'backend/app/Services/Finance/PostingService.php',
+      'backend/app/Services/Inventory/PostingService.php',
+    ]
     : [];
-  const trace = [
+
+  // With no preceding directory context, this basename is ambiguous in the
+  // exact checkout. The validator must retain it as an unresolved reference.
+  assert.deepEqual(
+    extractTraceSourcePaths('PostingService.php', lookup),
+    ['PostingService.php'],
+  );
+  assert.deepEqual(
+    findMissingTraceSourcePaths('PostingService.php', lookup),
+    ['PostingService.php'],
+  );
+
+  // Explicit directory context remains authoritative even when the basename
+  // occurs elsewhere in the repository.
+  const siblingTrace = [
     'Finance implementation: backend/app/Services/Finance/FinanceControlService.php',
     'PostingService.php',
   ].join('; ');
-
-  const paths = extractTraceSourcePaths(trace, lookup);
   assert.deepEqual(
-    paths,
+    extractTraceSourcePaths(siblingTrace, lookup),
     [
       'backend/app/Services/Finance/FinanceControlService.php',
       'backend/app/Services/Finance/PostingService.php',
     ],
   );
-  assert.deepEqual(
-    findMissingTraceSourcePaths(trace, lookup),
-    ['backend/app/Services/Finance/PostingService.php'],
-  );
+  assert.deepEqual(findMissingTraceSourcePaths(siblingTrace, lookup), []);
 });
 
 test('trailing sentence punctuation is removed before relative source path validation', () => {
