@@ -1,8 +1,7 @@
-import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 
-import { TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
+import { TenantNumberPipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { RouterLink } from '@angular/router';
 
 export interface MerchandisingKpi {
@@ -65,7 +64,7 @@ interface DashboardEnvelope {
 @Component({
   selector: 'app-merchandising-dashboard',
   standalone: true,
-  imports: [TenantTimestampPipe, DecimalPipe, RouterLink],
+  imports: [TenantTimestampPipe, TenantNumberPipe, RouterLink],
   templateUrl: './merchandising-dashboard.component.html',
   styleUrl: './merchandising-dashboard.component.css',
 })
