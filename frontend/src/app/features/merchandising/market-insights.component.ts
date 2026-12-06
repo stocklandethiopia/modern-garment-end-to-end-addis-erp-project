@@ -1,10 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import {
   Initiative,
   InsightSource,
@@ -19,7 +19,7 @@ import {
 @Component({
   selector: 'app-market-insights',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [TenantTimestampPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './market-insights.component.html',
   styleUrl: './market-insights.component.css',
 })
