@@ -237,15 +237,18 @@
                     type="checkbox"
                     [id]="'legal-source-'+source.source_code"
                     [checked]="selectedLegalSourceCodes().includes(source.source_code)"
-                    [disabled]="source.tenant_import_status === 'IMPORTED' || legalSourceImporting()"
+                    [disabled]="source.tenant_import_status === 'IMPORTED' || source.tenant_import_status === 'CONTENT_CONFLICT' || legalSourceImporting()"
                     (change)="toggleLegalSourceSelection(source.source_code, $event)">
                   <span>
                     <strong>{{ source.title }}</strong>
                     <small>{{ source.source_code }} · {{ formatCode(source.instrument_type) }} · {{ formatCode(source.source_kind) }}</small>
                   </span>
                 </label>
-                <span class="status-pill">{{ source.tenant_import_status === 'IMPORTED' ? 'Imported' : 'Discovered' }}</span>
+                <span class="status-pill">{{ source.tenant_import_status === 'IMPORTED' ? 'Imported' : source.tenant_import_status === 'CONTENT_CONFLICT' ? 'Version conflict' : 'Discovered' }}</span>
               </div>
+              @if (source.tenant_import_status === 'CONTENT_CONFLICT') {
+                <small role="alert">This source code was imported from different catalogue content under the same version. Publish a new catalogue version before importing it again.</small>
+              }
               @if (source.aliases.length > 0) {
                 <small class="legal-source-aliases">Also indexed as: {{ source.aliases.join(' · ') }}</small>
               }

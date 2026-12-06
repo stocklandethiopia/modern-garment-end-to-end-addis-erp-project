@@ -1063,6 +1063,78 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame(0, $state['rule_count']);
     }
 
+    public function test_legal_source_discovery_rejects_same_version_catalogue_content_conflicts(): void
+    {
+        $this->withinTenant(function (): void {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $catalogue = $service->legalSourceCatalogue($this->tenantId);
+            $source = $catalogue['sources'][0];
+            $now = now();
+
+            DB::table('regulatory_legal_source_discovery_items')->insert([
+                'id' => (string) Str::uuid(),
+                'tenant_id' => $this->tenantId,
+                'catalogue_id' => $catalogue['catalogue_id'],
+                'catalogue_version' => $catalogue['catalogue_version'],
+                'catalogue_sha256' => str_repeat('f', 64),
+                'source_register_git_blob_sha1' => $catalogue['source_register_git_blob_sha1'],
+                'source_code' => $source['source_code'],
+                'source_title' => $source['title'],
+                'source_aliases' => json_encode($source['aliases'], JSON_THROW_ON_ERROR),
+                'source_url' => $source['source_url'],
+                'source_host' => $source['source_host'],
+                'source_host_directory_authority_code' => $source['source_host_directory_authority_code'],
+                'source_kind' => $source['source_kind'],
+                'instrument_type' => $source['instrument_type'],
+                'related_identifiers' => json_encode($source['related_identifiers'], JSON_THROW_ON_ERROR),
+                'register_sections' => json_encode($source['source_register_sections'], JSON_THROW_ON_ERROR),
+                'sector_codes' => json_encode($source['sector_codes'], JSON_THROW_ON_ERROR),
+                'discovery_status' => 'DISCOVERED',
+                'source_capture_status' => 'NOT_CAPTURED',
+                'source_integrity_status' => 'NOT_VERIFIED',
+                'official_source_verification_status' => 'NOT_VERIFIED',
+                'legal_applicability_status' => 'NOT_DETERMINED',
+                'statutory_activation_status' => 'NOT_ACTIVE',
+                'rule_payload_seeded' => false,
+                'statutory_rule_created' => false,
+                'statutory_activation' => false,
+                'imported_by' => $this->actors[0],
+                'import_reason' => 'Seed a conflicting version-content receipt for this regression test.',
+                'imported_at' => $now,
+                'created_at' => $now,
+            ]);
+
+            $refreshed = $service->legalSourceCatalogue($this->tenantId);
+            $conflicting = array_values(array_filter(
+                $refreshed['sources'],
+                static fn (array $entry): bool => $entry['source_code'] === $source['source_code'],
+            ))[0];
+
+            self::assertSame('CONTENT_CONFLICT', $conflicting['tenant_import_status']);
+
+            try {
+                $service->importLegalSourceCatalogue(
+                    $this->tenantId,
+                    $this->actors[0],
+                    [$source['source_code']],
+                    $catalogue['catalogue_version'],
+                    'Reject same-version imports when the catalogue content hash has changed.',
+                );
+                self::fail('Different catalogue content must not be treated as an idempotent replay.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('catalogue_version', $exception->errors());
+            }
+
+            self::assertSame(
+                0,
+                DB::table('audit_events')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('action', 'REGULATORY_LEGAL_SOURCE_DISCOVERED')
+                    ->count(),
+            );
+        });
+    }
+
     public function test_legal_source_discovery_import_rejects_unknown_codes_and_stale_versions(): void
     {
         $this->withinTenant(function (): void {

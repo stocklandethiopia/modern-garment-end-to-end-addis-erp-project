@@ -293,6 +293,23 @@ describe('RegulatoryWorkbenchComponent', () => {
   });
 
 
+  it('blocks legal-source imports when a catalogue version has conflicting tenant content', () => {
+    api.listLegalSourceCatalogue.mockReturnValueOnce(of({ data: {
+      ...legalCatalogue,
+      sources: legalCatalogue.sources.map((source) => ({
+        ...source,
+        tenant_import_status: 'CONTENT_CONFLICT' as const,
+      })),
+    } }));
+
+    fixture.detectChanges();
+
+    const checkbox = fixture.nativeElement.querySelector('#legal-source-ET-LEGAL-001') as HTMLInputElement;
+    expect(checkbox.disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Version conflict');
+    expect(fixture.nativeElement.textContent).toContain('Publish a new catalogue version');
+  });
+
   it('loads and imports selected Ethiopia legal-source discovery entries without creating legal rules', () => {
     fixture.detectChanges();
 

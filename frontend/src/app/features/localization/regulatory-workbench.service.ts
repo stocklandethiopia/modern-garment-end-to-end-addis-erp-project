@@ -99,7 +99,7 @@ export interface LegalSourceDiscoveryEntry {
   rule_payload: null;
   requires_private_source_capture: true;
   requires_independent_source_verification: true;
-  tenant_import_status?: 'NOT_IMPORTED' | 'IMPORTED';
+  tenant_import_status?: 'NOT_IMPORTED' | 'IMPORTED' | 'CONTENT_CONFLICT';
   tenant_discovery_item_id?: string | null;
   tenant_imported_at?: string | null;
 }

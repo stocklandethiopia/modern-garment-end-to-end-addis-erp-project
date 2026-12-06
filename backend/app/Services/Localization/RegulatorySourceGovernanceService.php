@@ -1484,13 +1484,15 @@ class RegulatorySourceGovernanceService
             ->where('tenant_id', $tenantId)
             ->where('catalogue_id', $catalogue['catalogue_id'])
             ->where('catalogue_version', $catalogue['catalogue_version'])
-            ->get(['source_code', 'id', 'imported_at'])
+            ->get(['source_code', 'id', 'imported_at', 'catalogue_sha256'])
             ->keyBy('source_code');
 
         $catalogueSha256 = hash('sha256', $this->canonicalJson($catalogue));
         foreach ($catalogue['sources'] as &$source) {
             $record = $imported->get($source['source_code']);
-            $source['tenant_import_status'] = $record === null ? 'NOT_IMPORTED' : 'IMPORTED';
+            $source['tenant_import_status'] = $record === null
+                ? 'NOT_IMPORTED'
+                : (hash_equals((string) $record->catalogue_sha256, $catalogueSha256) ? 'IMPORTED' : 'CONTENT_CONFLICT');
             $source['tenant_discovery_item_id'] = $record?->id;
             $source['tenant_imported_at'] = $record?->imported_at;
         }
@@ -1577,6 +1579,12 @@ class RegulatorySourceGovernanceService
                     ->first();
 
                 if ($existing !== null) {
+                    if (! hash_equals((string) $existing->catalogue_sha256, $catalogueSha256)) {
+                        throw ValidationException::withMessages([
+                            'catalogue_version' => 'This source code was previously imported from different catalogue content under the same version. Publish a new catalogue version before retrying.',
+                        ]);
+                    }
+
                     $results[] = [
                         'source_code' => $sourceCode,
                         'discovery_item_id' => (string) $existing->id,
