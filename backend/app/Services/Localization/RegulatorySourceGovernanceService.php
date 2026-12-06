@@ -1385,23 +1385,15 @@ class RegulatorySourceGovernanceService
 
     private function assertOfficialSourceUrl(object $authority, string $url): void
     {
-        $parts = parse_url($url);
-        $host = strtolower((string) ($parts['host'] ?? ''));
-        if (($parts['scheme'] ?? null) !== 'https' || $host === '') {
-            throw ValidationException::withMessages(['source_url' => 'Official source URLs must use HTTPS and include a valid host.']);
+        try {
+            app(OfficialSourceUrlPolicy::class)->assertAllowed(
+                $url,
+                $authority->official_domains,
+                $authority->official_website_url,
+            );
+        } catch (RuntimeException $exception) {
+            throw ValidationException::withMessages(['source_url' => $exception->getMessage()]);
         }
-        $domains = $this->jsonArray($authority->official_domains);
-        $siteHost = strtolower((string) (parse_url((string) ($authority->official_website_url ?? ''), PHP_URL_HOST) ?: ''));
-        if ($siteHost !== '') {
-            $domains[] = $siteHost;
-        }
-        $domains = array_values(array_unique(array_map('strtolower', $domains)));
-        foreach ($domains as $domain) {
-            if ($host === $domain || str_ends_with($host, '.'.$domain)) {
-                return;
-            }
-        }
-        throw ValidationException::withMessages(['source_url' => 'The source URL host is not in the official-domain allowlist for the issuing authority.']);
     }
 
     private function find(string $table, string $tenantId, string $id, bool $lock = false): object
