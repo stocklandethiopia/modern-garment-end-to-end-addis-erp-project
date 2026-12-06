@@ -173,7 +173,7 @@ export class InitiativesComponent {
       nonNullable: true,
       validators: [Validators.maxLength(5000)],
     }),
-    review_date: new FormControl('', { nonNullable: true }),
+    review_date: new FormControl<string | null>(null),
   });
 
   readonly activeEvidenceConditionId = signal<string | null>(null);
