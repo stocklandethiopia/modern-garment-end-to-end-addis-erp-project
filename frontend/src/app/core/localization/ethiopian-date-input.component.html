@@ -15,6 +15,7 @@
     [type]="calendar() === 'ethiopic' ? 'text' : 'date'"
     [value]="displayValue()"
     [disabled]="disabled()"
+    [required]="required"
     [placeholder]="calendar() === 'ethiopic' ? 'YYYY-MM-DD (E.C.)' : null"
     [attr.aria-invalid]="error() ? 'true' : null"
     [attr.aria-describedby]="error() ? inputId + '-error' : inputId + '-hint'"
