@@ -1199,6 +1199,40 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame(0, $counts['discovery_items']);
     }
 
+    public function test_pinned_legal_source_discovery_urls_use_the_shared_strict_host_policy(): void
+    {
+        $service = app(RegulatorySourceGovernanceService::class);
+        $validator = new \\ReflectionMethod(
+            RegulatorySourceGovernanceService::class,
+            'assertLegalDiscoveryCatalogueSourceUrl',
+        );
+
+        $validator->invoke(
+            $service,
+            'https://justice.gov.et/en/law/sample-proclamation/?version=2026#article-1',
+            'justice.gov.et',
+        );
+
+        $invalid = [
+            ['https://reviewer:secret@justice.gov.et/source.pdf', 'justice.gov.et'],
+            ['https://justice.gov.et:8443/source.pdf', 'justice.gov.et'],
+            ['https://127.0.0.1/source.pdf', '127.0.0.1'],
+            ['https://eviljustice.gov.et/source.pdf', 'justice.gov.et'],
+            ['https://sub.justice.gov.et/source.pdf', 'justice.gov.et'],
+            ['http://justice.gov.et/source.pdf', 'justice.gov.et'],
+            ['https://justice.gov.et/source.pdf', 'www.justice.gov.et'],
+        ];
+
+        foreach ($invalid as [$url, $expectedHost]) {
+            try {
+                $validator->invoke($service, $url, $expectedHost);
+                self::fail('The pinned legal-source catalogue accepted an invalid URL/host pair: '.$url);
+            } catch (\\RuntimeException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
     public function test_legal_source_discovery_import_is_idempotent_and_appends_audit_and_outbox(): void
     {
         $state = $this->withinTenant(function (): array {
