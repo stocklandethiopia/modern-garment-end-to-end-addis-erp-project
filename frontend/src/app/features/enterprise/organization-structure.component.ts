@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { BusinessSite, BusinessSiteService } from './business-site.service';
 import { LegalEntity, LegalEntityService } from './legal-entity.service';
 import {
@@ -18,7 +19,7 @@ import {
 @Component({
   selector: 'app-organization-structure',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, ReactiveFormsModule],
   templateUrl: './organization-structure.component.html',
   styleUrl: './organization-structure.component.css',
 })
@@ -160,8 +161,8 @@ export class OrganizationStructureComponent {
       validators: [Validators.required, Validators.maxLength(180)],
     }),
     unit_type: new FormControl('DEPARTMENT', { nonNullable: true, validators: [Validators.required] }),
-    valid_from: new FormControl('2026-01-01', { nonNullable: true, validators: [Validators.required] }),
-    valid_to: new FormControl('', { nonNullable: true }),
+    valid_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    valid_to: new FormControl<string | null>(null),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(1000)] }),
   });
 
@@ -178,15 +179,15 @@ export class OrganizationStructureComponent {
     job_family: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
     grade: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(80)] }),
     position_class: new FormControl('PROFESSIONAL', { nonNullable: true, validators: [Validators.required] }),
-    valid_from: new FormControl('2026-01-01', { nonNullable: true, validators: [Validators.required] }),
-    valid_to: new FormControl('', { nonNullable: true }),
+    valid_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    valid_to: new FormControl<string | null>(null),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(1000)] }),
   });
 
   readonly managerForm = new FormGroup({
     manager_position_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    valid_from: new FormControl('2026-01-01', { nonNullable: true, validators: [Validators.required] }),
-    valid_to: new FormControl('', { nonNullable: true }),
+    valid_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    valid_to: new FormControl<string | null>(null),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(1000)] }),
   });
 
@@ -194,8 +195,8 @@ export class OrganizationStructureComponent {
     subject_position_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     manager_position_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     reporting_type: new FormControl<'SOLID_LINE' | 'FUNCTIONAL'>('SOLID_LINE', { nonNullable: true }),
-    valid_from: new FormControl('2026-01-01', { nonNullable: true, validators: [Validators.required] }),
-    valid_to: new FormControl('', { nonNullable: true }),
+    valid_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    valid_to: new FormControl<string | null>(null),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(1000)] }),
   });
 
@@ -398,13 +399,13 @@ export class OrganizationStructureComponent {
       job_family: '',
       grade: '',
       position_class: 'PROFESSIONAL',
-      valid_from: '2026-01-01',
-      valid_to: '',
+      valid_from: null,
+      valid_to: null,
     });
     this.managerForm.reset({
       manager_position_id: '',
-      valid_from: '2026-01-01',
-      valid_to: '',
+      valid_from: null,
+      valid_to: null,
       reason: '',
     });
   }
@@ -501,8 +502,8 @@ export class OrganizationStructureComponent {
           unit_code: '',
           unit_name: '',
           unit_type: 'DEPARTMENT',
-          valid_from: '2026-01-01',
-          valid_to: '',
+          valid_from: null,
+          valid_to: null,
           reason: '',
         });
         this.successMessage.set('Organizational unit created. Add its positions and reporting structure; no transaction authority is granted by this record.');
@@ -552,8 +553,8 @@ export class OrganizationStructureComponent {
           job_family: '',
           grade: '',
           position_class: 'PROFESSIONAL',
-          valid_from: '2026-01-01',
-          valid_to: '',
+          valid_from: null,
+          valid_to: null,
           reason: '',
         });
         this.successMessage.set('Job position created as a vacant-capable slot. It is not a person, employee or login account.');
@@ -591,7 +592,7 @@ export class OrganizationStructureComponent {
         this.loadManagerPage(tenantId, 1, unitId);
         this.savingManager.set(false);
         this.showManagerForm.set(false);
-        this.managerForm.reset({ manager_position_id: '', valid_from: '2026-01-01', valid_to: '', reason: '' });
+        this.managerForm.reset({ manager_position_id: '', valid_from: null, valid_to: null, reason: '' });
         this.successMessage.set('Manager position assigned for the stated period. This identifies a job slot, not a human incumbent.');
       },
       error: (error: HttpErrorResponse) => {
@@ -633,8 +634,8 @@ export class OrganizationStructureComponent {
           subject_position_id: '',
           manager_position_id: '',
           reporting_type: 'SOLID_LINE',
-          valid_from: '2026-01-01',
-          valid_to: '',
+          valid_from: null,
+          valid_to: null,
           reason: '',
         });
         this.successMessage.set('Reporting relationship recorded. Solid-line and functional relationships are informational organization data, not approval rights.');
