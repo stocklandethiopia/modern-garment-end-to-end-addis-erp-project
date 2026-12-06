@@ -177,7 +177,7 @@
       <div class="record-list">
         @for (plan of rangePlans(); track plan.id) {
           <div class="record-row">
-            <div class="record-main"><strong>{{ plan.code }}</strong><span>{{ plan.plan_start | date:'mediumDate' }} – {{ plan.plan_end | date:'mediumDate' }}</span><small>Collection v{{ plan.collection_version }} · {{ plan.status }}</small></div>
+            <div class="record-main"><strong>{{ plan.code }}</strong><span>{{ plan.plan_start | tenantDate }} – {{ plan.plan_end | tenantDate }}</span><small>Collection v{{ plan.collection_version }} · {{ plan.status }}</small></div>
             <button type="button" class="text-button" (click)="selectRangePlan(plan)">View lines</button>
             @if (plan.status === 'DRAFT') { <button type="button" class="secondary-button" (click)="freezeRangePlan(plan)" [disabled]="saving() || !canApprove(plan.owner_user_id)">Freeze plan</button> }
             <span class="status-pill">{{ plan.status }}</span>
@@ -296,7 +296,7 @@
                       @if (terms.returns_policy_reference) { <small>{{ terms.returns_policy_reference }}</small> }
                     </td>
                     <td class="numeric">{{ terms.minimum_order_units }} / {{ terms.order_multiple_units }}</td>
-                    <td>{{ terms.effective_from | date:'mediumDate' }} – {{ terms.effective_to ? (terms.effective_to | date:'mediumDate') : 'Open end' }}</td>
+                    <td>{{ terms.effective_from | tenantDate }} – {{ terms.effective_to ? (terms.effective_to | tenantDate) : 'Open end' }}</td>
                     <td><span class="status-pill">{{ terms.status }}</span></td>
                     <td>
                       @if (canSubmitAccountTerms(terms)) {
@@ -338,7 +338,7 @@
                 <select formControlName="price_list_id">
                   <option value="">Select published price list</option>
                   @for (list of matchingPublishedPriceLists(plan); track list.id) {
-                    <option [value]="list.id">{{ list.code }} · v{{ list.version_no }} · {{ list.currency }} · {{ list.effective_from | date:'mediumDate' }} to {{ list.effective_to ? (list.effective_to | date:'mediumDate') : 'Open end' }}</option>
+                    <option [value]="list.id">{{ list.code }} · v{{ list.version_no }} · {{ list.currency }} · {{ list.effective_from | tenantDate }} to {{ list.effective_to ? (list.effective_to | tenantDate) : 'Open end' }}</option>
                   }
                 </select>
               </label>
