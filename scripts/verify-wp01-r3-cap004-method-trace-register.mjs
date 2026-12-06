@@ -7,7 +7,9 @@ import { validateNfrEvidenceOwnerCell } from './wp01-nfr-evidence.mjs';
 import {
   findMissingTraceSourcePaths,
   hasRequiredSupportingTasks,
+  isCompletionRuntimeDisposition,
   SOURCE_TO_RUNTIME_TRACE_FIELDS,
+  TRACE_SOURCE_ROOTS,
 } from './wp01-cap004-trace-integrity.mjs';
 
 const root = process.cwd();
@@ -23,6 +25,40 @@ const nfrCataloguePath = path.join(root, 'docs/requirements/wp01-nfr-engineering
 function fail(message) {
   console.error('FAIL WP-01 CAP-004 method trace register: ' + message);
   process.exit(1);
+}
+
+function createRepositorySourceLookup(repositoryRoot) {
+  const files = new Set();
+  const pathsByBasename = new Map();
+  const ignoredDirectories = new Set(['.git', 'node_modules', 'vendor', 'dist', 'coverage', 'storage']);
+
+  function visit(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) continue;
+
+      const absolutePath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (!ignoredDirectories.has(entry.name)) visit(absolutePath);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+
+      const relativePath = path.relative(repositoryRoot, absolutePath).split(path.sep).join('/');
+      files.add(relativePath);
+      const matches = pathsByBasename.get(entry.name) ?? [];
+      matches.push(relativePath);
+      pathsByBasename.set(entry.name, matches);
+    }
+  }
+
+  for (const sourceRoot of TRACE_SOURCE_ROOTS) {
+    const absoluteRoot = path.join(repositoryRoot, sourceRoot);
+    if (fs.existsSync(absoluteRoot)) visit(absoluteRoot);
+  }
+
+  const lookup = (sourcePath) => files.has(sourcePath);
+  lookup.resolveBasename = (basename) => pathsByBasename.get(basename) ?? [];
+  return lookup;
 }
 
 function parseCsv(source) {
@@ -227,6 +263,7 @@ if (!decompositionHeader || JSON.stringify(decompositionHeader) !== JSON.stringi
 if (decompositionRows.length !== 128) fail('expected 128 requirement decomposition rows; found ' + decompositionRows.length);
 const decompositionById = new Map();
 const mappingScopeCounts = {};
+const repositorySourceLookup = createRepositorySourceLookup(root);
 for (const values of decompositionRows) {
   if (values.length !== decompositionHeader.length) fail('decomposition row has an invalid column count');
   const item = Object.fromEntries(decompositionHeader.map((key, index) => [key, values[index]]));
@@ -315,14 +352,13 @@ for (const values of decompositionRows) {
   for (const traceField of SOURCE_TO_RUNTIME_TRACE_FIELDS) {
     const missingPaths = findMissingTraceSourcePaths(
       item[traceField],
-      (sourcePath) => fs.existsSync(path.join(root, sourcePath)),
+      repositorySourceLookup,
     );
     for (const sourcePath of missingPaths) {
       fail(id + ' ' + traceField + ' references a source path absent from this exact commit: ' + sourcePath);
     }
   }
-  const runtimeDisposition = item.runtime_trace_disposition.trim().toUpperCase();
-  if (['ACCEPTED', 'COMPLETE', 'IMPLEMENTED', 'PRODUCTION_READY'].includes(runtimeDisposition)) {
+  if (isCompletionRuntimeDisposition(item.runtime_trace_disposition)) {
     fail(id + ' runtime trace incorrectly claims acceptance/completion');
   }
   decompositionById.set(id, item);
@@ -399,6 +435,7 @@ console.log('Source-to-runtime projection: 128/128 unique requirement rows; 18 c
 console.log('Requirement decomposition: 128/128 rows include accountable roles, preconditions, workflows, data, outputs, controls, downstream consumers and mapping rationale.');
 console.log('Business scenario catalogue: 128/128 requirements define rejection, retry, cancellation, reversal, hold, rework, expiry, concurrency and recovery with justified N/A dispositions.');
 console.log('NFR qualification: 33/33 unique targets include substantive verification evidence and separately validated WP ownership.');
+console.log('Trace integrity: root-qualified, relative sibling, basename-only and punctuated paths resolve against the exact checkout; completion-prefix claims are rejected.');
 console.log('Trace integrity: related foundations are distinguished from dedicated implementations; missing paths are explicit and no requirement is accepted by the trace.');
 console.log('All 128 implementation states remain not_started and all 128 acceptance states remain NOT_VERIFIED.');
 console.log('This validator checks trace-register integrity, not business acceptance or requirement completion.');
