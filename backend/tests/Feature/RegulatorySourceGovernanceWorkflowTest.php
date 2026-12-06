@@ -1202,7 +1202,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
     public function test_pinned_legal_source_discovery_urls_use_the_shared_strict_host_policy(): void
     {
         $service = app(RegulatorySourceGovernanceService::class);
-        $validator = new \\ReflectionMethod(
+        $validator = new \ReflectionMethod(
             RegulatorySourceGovernanceService::class,
             'assertLegalDiscoveryCatalogueSourceUrl',
         );
@@ -1227,7 +1227,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             try {
                 $validator->invoke($service, $url, $expectedHost);
                 self::fail('The pinned legal-source catalogue accepted an invalid URL/host pair: '.$url);
-            } catch (\\RuntimeException) {
+            } catch (\RuntimeException) {
                 self::assertTrue(true);
             }
         }
