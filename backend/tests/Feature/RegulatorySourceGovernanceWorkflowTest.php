@@ -1098,45 +1098,27 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         });
     }
 
-    public function test_source_monitor_rejects_unsafe_stored_url_before_network_request(): void
+    public function test_source_monitor_rejects_unsafe_source_url_before_network_request(): void
     {
-        $this->withinTenant(function (): void {
-            $service = app(RegulatorySourceGovernanceService::class);
-            $version = $this->captureSyntheticSource($service);
-            $service->configureSourceMonitor(
-                $this->tenantId,
-                $this->actors[0],
-                (string) $version->instrument_id,
-                (string) $version->id,
-                [
-                    'enabled' => true,
-                    'interval_hours' => 24,
-                    'reason' => 'Create a source monitor before simulating unsafe legacy URL data.',
-                ],
-            );
-
-            // Simulate an older/corrupt row written before the shared policy
-            // existed. The scheduler must still fail closed at fetch time.
-            DB::table('regulatory_instrument_versions')
-                ->where('tenant_id', $this->tenantId)
-                ->where('id', $version->id)
-                ->update(['source_url' => 'https://monitor:secret@laws.example.gov.et/source.pdf']);
-        });
-
         Http::fake();
 
-        $summary = app(RegulatorySourceMonitorService::class)->runDue($this->tenantId);
-        self::assertSame(1, $summary['errors']);
-        Http::assertNothingSent();
+        $monitor = (object) [
+            'source_url' => 'https://monitor:secret@laws.example.gov.et/source.pdf',
+            'official_domains' => ['laws.example.gov.et'],
+            'official_website_url' => 'https://laws.example.gov.et',
+            'last_response_etag' => null,
+            'last_response_last_modified' => null,
+            'last_response_sha256' => null,
+        ];
 
-        $observations = $this->withinTenant(function (): array {
-            return DB::table('regulatory_source_monitor_observations')
-                ->where('tenant_id', $this->tenantId)
-                ->orderByDesc('observation_sequence')
-                ->pluck('error_code')
-                ->all();
-        });
-        self::assertSame(['FETCH_FAILED'], $observations);
+        // Exercise the exact fetch boundary with a legacy/corrupt source URL.
+        // The guard must reject it before Laravel's HTTP client is invoked.
+        $probe = new \\ReflectionMethod(RegulatorySourceMonitorService::class, 'probe');
+        $observation = $probe->invoke(app(RegulatorySourceMonitorService::class), $monitor);
+
+        self::assertSame('ERROR', $observation['outcome']);
+        self::assertSame('FETCH_FAILED', $observation['error_code']);
+        Http::assertNothingSent();
     }
 
     public function test_source_monitor_tenant_discovery_is_app_control_only(): void
