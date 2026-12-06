@@ -137,7 +137,7 @@ A PR may be internally engineering-accepted without routine owner acceptance whe
 | Source | Exact evidence |
 |---|---|
 | Governance / delegation | `docs/agent/project-governance-agreement.md`, blob SHA `2b68433ae5053b819d7378a5307246408cde19c0` |
-| Product/build plan | `docs/work-packages/production-execution-plan-wp00-wp16.md`, blob SHA `e71153d6f62c38acd1f75b88f2e93352dd95feae` |
+| Product/build plan | `docs/work-packages/production-execution-plan-wp00-wp16.md`, blob SHA `ff2868d2c8caee273aa89b35b33188e09c0c2289` |
 | Platform architecture | `docs/architecture/platform-standard.md`, blob SHA `b1e4b49d97fbc48c4053d369314d5dca8e981a0a` |
 | Technology and agent platform | `docs/architecture/enterprise-technology-and-agent-platform-standard.md`, blob SHA `c3728de10d99d26a307e50f95a4fa2d8244552af` |
 | Code quality | `docs/engineering/code-quality.md`, blob SHA `56d48713f20e6dbd6bbb9bf3405a075d6b534356` |

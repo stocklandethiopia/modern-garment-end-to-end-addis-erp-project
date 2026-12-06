@@ -1,7 +1,31 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+## Current engineering checkpoint — 6 December 2026 (WP-01 traceability complete; WP-02 source provenance increment)
 
-## Current engineering checkpoint — 6 December 2026 (WP-02/CAP-006–CAP-007 legal-source discovery catalogue)
+**Canonical delivery base:** `delivery/autonomous-wp-01-16` at `21b357c16621472e37a0dca1d02a0af15c2a54bd`.  
+**Active work branch:** `work/wp02-cap006-vat-amendment-596-2026-12-06`.  
+**Existing ownership:** WP-02 / PROD-WP02-001 and PROD-WP02-002 / CAP-006–CAP-007. No new task, CAP, R3 or GAR identity.
+
+### Integrated engineering increments
+
+- **WP-01 / CAP-039:** PR #74 is merged in delivery at `f0c12106990094d524afed3b4dbc437c2df5ae76`. Exact candidate head `73d16c03475ebad1dc4f007e4f93200fff68961d` passed ERP CI run #47675011339, combined WP-01–WP-16 verification #47675011364 and migration static integrity #47675011319. The exact-checkout trace validator now covers all 128 R3 rows, rejects ambiguous/missing source references and prevents false completion-label claims.
+- **WP-01 task register:** PROD-WP01-001 through PROD-WP01-006 are checked complete in the execution plan. The requirement mapping/scenario catalogue and source-to-runtime trace model are complete. This does not complete the downstream ERP workflows: all 128 canonical R3 implementation states remain `not_started` and business acceptance states remain `NOT_VERIFIED`.
+- **WP-02 / PROD-WP02-004:** PR #77 is merged at `21b357c16621472e37a0dca1d02a0af15c2a54bd`. It adds reusable tenant-local datetime entry, DST gap/overlap rejection and date/time form adoption. Exact candidate workflows #47679430446 (ERP CI), #47679430333 (combined WP verification) and #47679430288 (migration static) passed.
+- **WP-02 existing statutory governance:** PRs #59 and #60 remain integrated for tenant source governance, review, applicability, approval and controlled activation; PR #63 supplies the private source upload and authority-discovery catalogue; PR #75 supplies durable source-monitor incident/recovery behavior. PR #76/#77 extend tenant-aware localization. These are source/workflow foundations, not full WP-02 closure.
+
+### Current source-code increment — Federal VAT Amendment Regulation No. 596/2026
+
+- The accepted source register now contains a 6 December 2026 update for official Federal VAT Amendment Regulation No. 596/2026. The Gazette identifies publication/effective date 27 October 2026 (Federal Negarit Gazette, 33rd Year No. 2, pages 20308–20312). The Ministry of Justice Finance & Tax index lists the record on 3 December 2026. Those dates are recorded separately.
+- The legal-source catalogue has been versioned from 1.0.0 to 1.1.0 and 34 entries. New entry ET-LEGAL-034 records the official Gazette PDF, Ministry listing index, 27 October publication date, 3 December listing date and Gazette reference.
+- Migration `2026_12_06_000049_add_legal_source_date_provenance.php` adds tenant discovery columns for source publication/listing dates, listing URL and the Gazette reference. The domain service writes these facts to the tenant discovery snapshot and audit/outbox event; the verifier checks the exact catalogue/register pin and date split.
+- Feature regression proves the dates survive import while the item remains DISCOVERED / NOT_CAPTURED / NOT_VERIFIED / NOT_DETERMINED / NOT_ACTIVE. It asserts that no regulatory instrument or statutory rule is created.
+- `scripts/verify-postgresql-upgrade.sh` now expects the 17-migration train ending in `000049` and independently verifies rollback/reapply of the source-date columns and pair constraints while preserving the existing app_runtime table-level SELECT/INSERT privileges and tenant-RLS discovery schema. The new Gazette PDF must still pass tenant-private byte capture/read-back hashing, independent source verification, clause-level capture, applicability and qualified Ethiopian tax/legal review before any rule implementation/activation.
+
+**Current branch verification:** exact-head ERP CI, migration static integrity, WP-01 source package verification and combined WP-01–WP-16 verification are required before merge. The new candidate must not inherit results from earlier SHAs.
+
+**Fixed package sequence:** WP-00 → WP-01 → WP-02 → WP-03 → WP-04 → WP-05 → WP-06 → WP-07 → WP-08 → WP-09 → WP-10 → WP-11 → WP-12 → WP-13 → WP-14 → WP-15 → WP-16. Continue the remaining WP-02 source inventory, full source-capture/provenance, effective-dated legal-rule implementation and country-pack tasks under their existing IDs. Do not mark WP-02 complete from this one discovery increment, and do not change the 128 R3 implementation states.
+
+## Prior engineering checkpoint — 6 December 2026 (WP-02/CAP-006–CAP-007 legal-source discovery catalogue)
 
 **Canonical delivery base:** \`delivery/autonomous-wp-01-16\` at \`017a103a0405863bc48fac2667c13387e7faeb76\`.  
 **Active work branch:** \`work/wp02-cap009-legal-source-discovery-catalogue-2026-12-06\`.  

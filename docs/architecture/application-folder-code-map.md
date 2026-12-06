@@ -557,3 +557,18 @@ Authority discovery does not assert that any named authority's current legal ins
 
 
 The regulatory role-code CHECK constraint is already extended by the existing WP-02 migration `backend/database/migrations/2026_12_01_000045_create_regulatory_source_governance.php`; the new API regression test verifies the seven regulatory role codes are present. No additional schema migration is introduced by this increment.
+
+
+The PostgreSQL upgrade/recovery verifier at `scripts/verify-postgresql-upgrade.sh` is part of this layer: it executes the new migration and checks source-date columns and pair constraints through independent rollback and reapply, while proving the original app_runtime table-level SELECT/INSERT privileges and tenant RLS remain unchanged.
+
+## WP-02 — source-date provenance for legal discovery item ET-LEGAL-034 (6 December 2026)
+
+| Layer | Canonical path | Executable responsibility |
+|---|---|---|
+| Legal source record | `docs/localization/ethiopia-legal-regulatory-register.md` | Captures the Gazette publication/effective date separately from the MoJ index listing date, with the official Gazette PDF and authority-index links. |
+| Catalogue | `backend/resources/regulatory/ethiopia-legal-source-catalogue.v1.json` | Version 1.1.0 retains the 33 prior discovery entries and adds ET-LEGAL-034 with publication/listing date and publication-reference metadata. |
+| Database | `backend/database/migrations/2026_12_06_000049_add_legal_source_date_provenance.php` | Adds nullable publication/listing date, listing URL and publication-reference columns to the tenant legal-source discovery table; adds pair constraints; the existing app_runtime table-level SELECT/INSERT privileges are retained unchanged under forced tenant RLS. |
+| Domain service | `backend/app/Services/Localization/RegulatorySourceGovernanceService.php` | Validates dates and HTTPS listing provenance; writes source-date facts into the tenant discovery record and immutable audit/outbox attributes. |
+| Regression | `backend/tests/Feature/RegulatorySourceGovernanceWorkflowTest.php` | Verifies 27 October 2026 Gazette date and 3 December 2026 MoJ listing date survive import and outbox, without creating a legal instrument/rule or activating a statutory workflow. |
+| Source verifier | `scripts/verify-ethiopia-legal-source-catalogue.mjs` | Verifies catalogue version/count, source-register blob pin, official URLs/host and ET-LEGAL-034 date provenance; all entries remain discovery-only and non-active. |
+

@@ -241,3 +241,24 @@ The ERP must model legal entity + licence category + activity + site/address + b
 Every executable statutory rule must retain its full Gazette/instrument and amendment chain, exact clause and applicability, original wording and controlled interpretation, effective/transition dates, qualified review, approved calculation bases/exceptions/rounding, independent test vectors, parallel reconciliation, accountable customer activation and immutable audit/reversal evidence. Historical posted records are not retroactively rewritten.
 
 **WP-02 conclusion:** the official-source inventory, high-impact 2025/2026 changes, authority mapping and explicit holds are documented. This is an engineering source register, not a blanket legal opinion for every Ethiopian taxpayer, region or facility. The legal-source registry and approval workflow may proceed; unverified statutory calculations remain inactive.
+
+## 10. 6 December 2026 — Federal VAT Amendment Regulation No. 596/2026
+
+**Source identification (preserve separate dates):**
+
+- **Gazette publication/effective date:** 27 October 2026, Federal Negarit Gazette, 33rd Year No. 2, Addis Ababa, pages 20308–20312. Article 5 states that the Regulation enters into force on the date of its Gazette publication.
+- **Ministry of Justice register listing date:** 3 December 2026. This is the date shown on the Ministry of Justice law record and its Finance & Tax sector index; it is not the Gazette publication date.
+- **Official Gazette source:** [Federal VAT (Amendment) Regulation No. 596/2026 — Gazette PDF](https://justice.gov.et/wp-content/uploads/2026/12/%E1%8B%B0%E1%8A%95%E1%89%A5-%E1%89%81%E1%8C%A5%E1%88%AD-596-2019.pdf).
+- **Official Ministry of Justice listing:** [Finance & Tax legal-source index](https://justice.gov.et/en/sector/finance-tax/).
+
+The Gazette identifies Regulation No. 596/2026 as the Federal Value Added Tax (Amendment) Regulation, issued under Article 72(1) of Federal VAT Proclamation No. 1341/2024. It amends Council of Ministers Federal VAT Regulation No. 570/2026. The published text:
+
+1. Inserts a new Article 4 on VAT registration after Article 3. The text refers to Category A taxpayers under the Income Tax Proclamation, specified book-keeping taxpayers whose annual supplies exceed ETB 100,000, and taxpayers whose total taxable and tax-exempt supplies exceed ETB 2,000,000; it also states that taxpayers registered under the specified sub-article collect VAT only on taxable transactions.
+2. Inserts a new Article 19 concerning cash transactions above the maximum permitted under the Income Tax Proclamation and their input-tax credit/refund treatment.
+3. Renumbers the previous Articles 4–66 as Articles 5–68.
+4. Adds Annex 1 items 13–18 concerning specified import/domestic-supply VAT exemptions.
+5. Repeals the Ministry of Finance Directive on Registration for Value Added Tax No. 1104/2025.
+
+**Implementation boundary:** these are source-discovery facts and a Gazette-content index only. They do not settle the legal meaning, taxpayer/category tests, calculation bases, transition treatment, evidence requirements or customer/site applicability. No threshold, exemption or cash-limit rule is activated or seeded from this register. The Gazette bytes must first be uploaded into tenant-private document storage, read back and checksum-verified; the exact instrument/version and clauses must then pass independent source verification, applicability assessment and qualified Ethiopian tax/legal review with approved test vectors.
+
+The ET-LEGAL-034 discovery record therefore carries source_published_on=2026-10-27 separately from source_listed_on=2026-12-03. Its source-capture, source-integrity, official-verification, applicability and activation states remain NOT_CAPTURED, NOT_VERIFIED, NOT_VERIFIED, NOT_DETERMINED and NOT_ACTIVE. No statutory rule payload is stored.

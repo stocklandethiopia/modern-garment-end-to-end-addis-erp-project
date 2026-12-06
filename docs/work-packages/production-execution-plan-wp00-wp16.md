@@ -106,12 +106,15 @@ Every task that creates or changes executable source must satisfy all applicable
   - **Acceptance:** no requirement remains as an untestable title or generic statement; ownership and upstream/downstream relation are defined.
 - [x] **PROD-WP01-003 — Functional and non-functional requirement coverage.** Reconcile workflow behavior, concurrency, scale, availability, recovery, privacy, auditability, accessibility, usability, performance, localization, interoperability and data-retention obligations.
   - **Acceptance:** measurable NFR targets and the test/monitoring evidence required to prove each target are recorded in the approved NFR catalogue.
-- [ ] **PROD-WP01-004 — Full source-to-test trace.** Map each requirement to backend service/command, API/OpenAPI operation, Angular route/component, database tables/constraints/RLS, events/jobs/integrations, unit/feature/E2E tests and operator documentation.
+- [x] **PROD-WP01-004 — Full source-to-test trace.** Map each requirement to backend service/command, API/OpenAPI operation, Angular route/component, database tables/constraints/RLS, events/jobs/integrations, unit/feature/E2E tests and operator documentation.
   - **Acceptance:** every requirement has exact repository paths and at least one positive and applicable negative acceptance scenario; missing paths become implementation tasks.
 - [x] **PROD-WP01-005 — Business scenario and exception catalogue.** Define standard, exception, rejection, retry, cancellation, reversal, hold, rework, expiry, concurrency and recovery journeys for every domain. Preserve actual apparel practice, not only happy-path CRUD.
   - **Acceptance:** named scenarios have preconditions, actors, input snapshots, expected state/ledger/event outputs and negative controls.
-- [ ] **PROD-WP01-006 — Requirement verification and change trace.** Validate test results on exact SHAs, maintain requirement status history and record accepted product changes through formal approval.
+- [x] **PROD-WP01-006 — Requirement verification and change trace.** Validate test results on exact SHAs, maintain requirement status history and record accepted product changes through formal approval.
   - **Acceptance:** WP-01 verification matrix is complete and consistent with the source package, domain specs, handover register and CI evidence.
+
+
+**WP-01 execution evidence — 6 December 2026:** all six existing WP-01 tasks are now reconciled against the current repository. CAP-004 verifies the immutable 128-row R3 register, the existing 126-task execution plan, requirement-specific scenario catalogue, source-to-runtime projection, exact-checkout paths and explicit implementation gaps. The WP-01 regression suite passed on PR #74 head `73d16c03475ebad1dc4f007e4f93200fff68961d`; ERP CI, migration-static integrity and combined WP-01–WP-16 verification passed on that exact candidate before merge commit `f0c12106990094d524afed3b4dbc437c2df5ae76`. This completes WP-01's traceability and verification model; it does not claim that the downstream ERP business capabilities are implemented. All 128 R3 implementation states remain `not_started`, and their business acceptance states remain `NOT_VERIFIED`.
 
 **Exit:** the requirements catalogue is reconciled and fully testable; each other WP can be accepted against a known task and scenario set.
 

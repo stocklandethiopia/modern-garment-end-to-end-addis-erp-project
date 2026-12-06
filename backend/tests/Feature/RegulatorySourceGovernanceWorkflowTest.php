@@ -101,7 +101,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $catalogue['catalogue_sha256']);
         self::assertCount(11, $catalogue['authorities']);
         self::assertCount(14, $catalogue['sectors']);
-        self::assertSame('769dd9b48cf95994ae9a2e9cbe8374dff946dbfd', $catalogue['source_files'][0]['git_blob_sha1']);
+        self::assertSame('18f09f77895e7afeac3d618caa222ff68580a5b4', $catalogue['source_files'][0]['git_blob_sha1']);
         self::assertSame('63842bbcf94086a5765fd44f5cecef0a98d18d74', $catalogue['source_files'][1]['git_blob_sha1']);
         self::assertFalse($catalogue['import_policy']['statutory_activation']);
         self::assertFalse($catalogue['import_policy']['statutory_rules_created']);
@@ -1037,12 +1037,35 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         $expectedGitBlobSha1 = sha1('blob '.strlen($registerBytes)."\0".$registerBytes);
 
         self::assertSame('ET-LEGAL-SOURCE-DISCOVERY', $catalogue['catalogue_id']);
-        self::assertSame('1.0.0', $catalogue['catalogue_version']);
+        self::assertSame('1.1.0', $catalogue['catalogue_version']);
         self::assertSame('DISCOVERY_ONLY', $catalogue['catalogue_status']);
-        self::assertSame(33, $catalogue['entry_count']);
-        self::assertCount(33, $catalogue['sources']);
+        self::assertSame(34, $catalogue['entry_count']);
+        self::assertCount(34, $catalogue['sources']);
         self::assertSame($expectedGitBlobSha1, $catalogue['source_register_git_blob_sha1']);
         self::assertSame('NOT_IMPORTED', $catalogue['sources'][0]['tenant_import_status']);
+
+        $vatAmendment = array_values(array_filter(
+            $catalogue['sources'],
+            static fn (array $source): bool => $source['source_code'] === 'ET-LEGAL-034',
+        ))[0] ?? null;
+        self::assertIsArray($vatAmendment);
+        self::assertSame('2026-10-27', $vatAmendment['source_published_on']);
+        self::assertSame('2026-12-03', $vatAmendment['source_listed_on']);
+        self::assertSame(
+            'https://justice.gov.et/en/sector/finance-tax/',
+            $vatAmendment['source_listing_url'],
+        );
+        self::assertSame(
+            'Federal Negarit Gazette, 33rd Year No. 2, Addis Ababa, 27 October 2026, pages 20308–20312',
+            $vatAmendment['source_publication_reference'],
+        );
+        self::assertSame('NOT_CAPTURED', $vatAmendment['source_capture_status']);
+        self::assertSame('NOT_VERIFIED', $vatAmendment['source_integrity_status']);
+        self::assertSame('NOT_VERIFIED', $vatAmendment['official_source_verification_status']);
+        self::assertSame('NOT_DETERMINED', $vatAmendment['legal_applicability_status']);
+        self::assertSame('NOT_ACTIVE', $vatAmendment['statutory_activation_status']);
+        self::assertNull($vatAmendment['rate_parameters']);
+        self::assertNull($vatAmendment['rule_payload']);
 
         $sourceCodes = array_column($catalogue['sources'], 'source_code');
         self::assertCount(count(array_unique($sourceCodes)), $sourceCodes);
@@ -1071,6 +1094,64 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame(0, $counts['instruments']);
         self::assertSame(0, $counts['rules']);
         self::assertSame(0, $counts['discovery_items']);
+    }
+
+    public function test_vat_amendment_596_preserves_gazette_and_authority_listing_dates_as_discovery_only(): void
+    {
+        $state = $this->withinTenant(function (): array {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $catalogue = $service->legalSourceCatalogue($this->tenantId);
+            $entry = collect($catalogue['sources'])->firstWhere('source_code', 'ET-LEGAL-034');
+            self::assertIsArray($entry);
+
+            $service->importLegalSourceCatalogue(
+                $this->tenantId,
+                $this->actors[0],
+                ['ET-LEGAL-034'],
+                $catalogue['catalogue_version'],
+                'Record the official Gazette publication and Ministry index listing dates separately.',
+            );
+
+            $item = DB::table('regulatory_legal_source_discovery_items')
+                ->where('tenant_id', $this->tenantId)
+                ->where('catalogue_id', $catalogue['catalogue_id'])
+                ->where('catalogue_version', $catalogue['catalogue_version'])
+                ->where('source_code', 'ET-LEGAL-034')
+                ->first();
+            $eventPayload = json_decode((string) DB::table('integration_outbox_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('event_type', 'RegulatoryLegalSourceDiscovered.v1')
+                ->value('payload'), true, 512, JSON_THROW_ON_ERROR);
+
+            return [
+                'entry' => $entry,
+                'item' => $item,
+                'event_attributes' => $eventPayload['attributes'] ?? [],
+                'instrument_count' => DB::table('regulatory_instruments')->where('tenant_id', $this->tenantId)->count(),
+                'rule_count' => DB::table('statutory_rule_versions')->where('tenant_id', $this->tenantId)->count(),
+            ];
+        });
+
+        self::assertNotNull($state['item']);
+        self::assertSame('2026-10-27', $state['item']->source_published_on);
+        self::assertSame('2026-12-03', $state['item']->source_listed_on);
+        self::assertSame($state['entry']['source_listing_url'], $state['item']->source_listing_url);
+        self::assertSame($state['entry']['source_publication_reference'], $state['item']->source_publication_reference);
+        self::assertSame($state['entry']['source_url'], $state['item']->source_url);
+        self::assertSame('2026-10-27', $state['event_attributes']['source_published_on']);
+        self::assertSame('2026-12-03', $state['event_attributes']['source_listed_on']);
+        self::assertSame($state['entry']['source_listing_url'], $state['event_attributes']['source_listing_url']);
+        self::assertSame($state['entry']['source_publication_reference'], $state['event_attributes']['source_publication_reference']);
+        self::assertSame('NOT_CAPTURED', $state['item']->source_capture_status);
+        self::assertSame('NOT_VERIFIED', $state['item']->source_integrity_status);
+        self::assertSame('NOT_VERIFIED', $state['item']->official_source_verification_status);
+        self::assertSame('NOT_DETERMINED', $state['item']->legal_applicability_status);
+        self::assertSame('NOT_ACTIVE', $state['item']->statutory_activation_status);
+        self::assertFalse((bool) $state['item']->rule_payload_seeded);
+        self::assertFalse((bool) $state['item']->statutory_rule_created);
+        self::assertFalse((bool) $state['item']->statutory_activation);
+        self::assertSame(0, $state['instrument_count']);
+        self::assertSame(0, $state['rule_count']);
     }
 
     public function test_legal_source_discovery_import_is_idempotent_and_appends_audit_and_outbox(): void

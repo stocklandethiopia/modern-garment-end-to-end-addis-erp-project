@@ -332,3 +332,28 @@ Date-only values remain date-only. Datetime values remain explicit instants. No 
 - Platform-wide operator effective-window dates remain outside tenant-calendar adoption as global control-plane dates.
 
 The date-only and datetime controls are not interchangeable: date-only API values remain Gregorian `YYYY-MM-DD`; datetime values are UTC instants. The new component tests cover the IANA-zone round-trip, tenant-zone changes and DST rejection, while Ethiopian date input tests include required and nullable values. No legal source capture/verification, statutory rule value, currency conversion or activation is inferred by this UI work.
+
+ 
+## 6 December 2026 — VAT Amendment Regulation 596/2026 source-date provenance (existing PROD-WP02-001 / PROD-WP02-002 / CAP-006–CAP-007)
+
+**Branch:** `work/wp02-cap006-vat-amendment-596-2026-12-06`.  
+**Canonical base:** `delivery/autonomous-wp-01-16` at `21b357c16621472e37a0dca1d02a0af15c2a54bd`.  
+**Catalogue:** `backend/resources/regulatory/ethiopia-legal-source-catalogue.v1.json`, version 1.1.0, 34 entries; new item `ET-LEGAL-034`.
+
+### Implemented source and data layers
+
+- `docs/localization/ethiopia-legal-regulatory-register.md` now records Regulation No. 596/2026 with two independently sourced dates: Gazette publication/effective date 27 October 2026 and Ministry of Justice register listing date 3 December 2026. It identifies Federal Negarit Gazette 33rd Year No. 2, pages 20308–20312, and links the official Gazette PDF and MoJ Finance & Tax index.
+- The catalogue is versioned from 1.0.0 to 1.1.0 rather than mutating the prior catalogue identity. The previous 33 discovery records are retained; the new 34th record links the PDF and index page, records related instruments and sector mappings, and leaves capture, integrity verification, official verification, applicability and activation in their non-complete states.
+- `backend/database/migrations/2026_12_06_000049_add_legal_source_date_provenance.php` adds tenant-row fields for source publication date, authority listing date, listing URL and Gazette publication reference. Pair constraints prevent a date/reference or listing date/URL from being stored incompletely. The existing app_runtime table-level SELECT/INSERT privileges are unchanged and remain governed by forced tenant RLS; no additional grant is required for added columns.
+- `RegulatorySourceGovernanceService.php` validates the 1.1.0 schema and date/HTTPS provenance, writes the new fields into the immutable tenant discovery snapshot, and includes them in the transactional audit/outbox payload.
+- `scripts/verify-ethiopia-legal-source-catalogue.mjs` checks the 34-entry catalogue, exact register Git blob SHA, official URL/host pins, the two source dates and their distinction, and the no-rule/no-activation boundary.
+- `RegulatorySourceGovernanceWorkflowTest.php` verifies both dates survive tenant import into the database and outbox event, while no instrument or statutory rule is created.
+
+The exact-SHA PostgreSQL upgrade rehearsal (`scripts/verify-postgresql-upgrade.sh`) now includes migration 000049 in the 17-step upgrade train and verifies independent rollback/reapply of the four date columns, two pair constraints and the existing app_runtime table-level SELECT/INSERT privileges while preserving the existing source-discovery table's forced RLS, tenant policy and immutability trigger.
+
+### Boundary retained
+
+The PDF is publicly listed, but its bytes have not yet been captured and read-back hashed in the tenant-private source store. ET-LEGAL-034 therefore remains DISCOVERED / NOT_CAPTURED / NOT_VERIFIED / NOT_DETERMINED / NOT_ACTIVE. Its Gazette content is source-register evidence only. No VAT registration, cash transaction, input-credit/refund, exemption or repeal rule is seeded, interpreted as tenant applicability, or activated by this increment. Source capture, full version/clause verification, applicability, qualified local tax/legal review and approved test vectors remain required under the existing WP-02 tasks.
+
+This is an executable extension of the existing WP-02 source inventory/provenance builder, not whole-WP-02 completion and not a new CAP/R3/PROD-WP item.
+
