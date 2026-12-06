@@ -57,7 +57,7 @@ export class ProductDevelopmentComponent {
     target_cost: new FormControl('', { nonNullable: true }),
     target_currency: new FormControl('ETB', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)] }),
     quality_tier: new FormControl('', { nonNullable: true }),
-    delivery_need_by: new FormControl('', { nonNullable: true }),
+    delivery_need_by: new FormControl<string | null>(null),
     sustainability_intent: new FormControl('', { nonNullable: true }),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(500)] }),
   });
