@@ -321,3 +321,14 @@ This is a runtime localization adoption increment, not whole-task completion. Ad
 - `ethiopia-locale.service.ts` provides matching English and Amharic hint/error messages. Application code map records the new controls and form adoption paths.
 
 Date-only values remain date-only. Datetime values remain explicit instants. No currency conversion, statutory rate, legal interpretation or activation state is introduced. This is a continuation of PROD-WP02-004, not whole-WP-02 completion; document numbering, full locale resource coverage, legal-source capture/rule packs and remaining localization tasks remain in scope.
+
+
+### Additional tenant form adoption — same PROD-WP02-004 / CAP-006–CAP-007 increment
+
+- Date-only entry uses the existing Gregorian/Ethiopian CVA in manufacturing route effective windows, evidence-policy effective windows, initiative conditional review, planning forecast/OTB periods, range/assortment season and delivery timelines, product brief delivery need-by, sample required-by/session date and tenant organization structure (unit/position/manager/reporting effective windows).
+- The organization-structure workbench no longer seeds a 2026 effective date into new records. Required start dates begin empty and remain validated; end dates are nullable.
+- Regulatory source-instrument and source-version `source_observed_at`, market insight `observed_at`, price-list effective instants, and promotion start/end instants now use `TenantDateTimeInputComponent`. The component writes UTC ISO instants into the form; each request sends that value directly instead of re-parsing a local browser string.
+- The two regulatory source-observation forms no longer use the local-time-to-UTC helper because the reusable CVA owns the single conversion boundary. Existing timezone-aware display remains in `EthiopiaLocaleService`.
+- Platform-wide operator effective-window dates remain outside tenant-calendar adoption as global control-plane dates.
+
+The date-only and datetime controls are not interchangeable: date-only API values remain Gregorian `YYYY-MM-DD`; datetime values are UTC instants. The new component tests cover the IANA-zone round-trip, tenant-zone changes and DST rejection, while Ethiopian date input tests include required and nullable values. No legal source capture/verification, statutory rule value, currency conversion or activation is inferred by this UI work.
