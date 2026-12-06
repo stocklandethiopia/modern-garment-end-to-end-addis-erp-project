@@ -1,0 +1,24 @@
+.tenant-datetime-entry {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.tenant-datetime-entry input {
+  width: 100%;
+  min-width: 0;
+}
+
+.tenant-datetime-hint,
+.tenant-datetime-error {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.tenant-datetime-hint {
+  color: var(--text-muted, #667085);
+}
+
+.tenant-datetime-error {
+  color: var(--color-danger, #b42318);
+}
