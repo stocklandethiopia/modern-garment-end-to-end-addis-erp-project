@@ -9,10 +9,11 @@ import { TenantDateTimeInputComponent } from './tenant-datetime-input.component'
 @Component({
   standalone: true,
   imports: [ReactiveFormsModule, TenantDateTimeInputComponent],
-  template: '<label for="test-date-time">Observed at</label><app-tenant-datetime-input inputId="test-date-time" [formControl]="dateTime" />',
+  template: '<label for="test-date-time">Observed at</label><app-tenant-datetime-input inputId="test-date-time" [formControl]="dateTime" /><app-tenant-datetime-input inputId="required-date-time" [formControl]="requiredDateTime" required />',
 })
 class DateTimeInputHostComponent {
   readonly dateTime = new FormControl<string | null>('2026-12-01T21:30:00.000Z');
+  readonly requiredDateTime = new FormControl<string | null>(null);
 }
 
 describe('TenantDateTimeInputComponent', () => {
@@ -97,6 +98,18 @@ describe('TenantDateTimeInputComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.dateTime.value).toBeNull();
     expect(fixture.componentInstance.dateTime.invalid).toBe(true);
+  });
+
+  it('enforces required tenant-local datetime input', () => {
+    expect(fixture.componentInstance.requiredDateTime.invalid).toBe(true);
+
+    const requiredInput = fixture.nativeElement.querySelector('#required-date-time') as HTMLInputElement;
+    requiredInput.value = '2026-12-02T00:30';
+    requiredInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.requiredDateTime.value).toBe('2026-12-01T21:30:00.000Z');
+    expect(fixture.componentInstance.requiredDateTime.valid).toBe(true);
   });
 
   it('marks the control touched on blur and respects disabled form state', () => {
