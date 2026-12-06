@@ -1,6 +1,22 @@
 # Delivery Handover Register — WP-00 to WP-16
 
 
+## Current engineering checkpoint — 6 December 2026 (WP-02/CAP-006–CAP-007 legal-source discovery catalogue)
+
+**Canonical delivery base:** \`delivery/autonomous-wp-01-16\` at \`017a103a0405863bc48fac2667c13387e7faeb76\`.  
+**Active work branch:** \`work/wp02-cap009-legal-source-discovery-catalogue-2026-12-06\`.  
+**Existing ownership:** PROD-WP02-001 / PROD-WP02-002; CAP-006 / CAP-007; no new CAP or R3 ID.
+
+- Adds a 33-entry versioned discovery-only legal-source catalogue pinned to the accepted Ethiopia legal register blob.
+- Adds a dedicated forced-RLS tenant discovery table and capability-protected GET/import endpoints; selected imports are idempotent with audit/outbox evidence.
+- Adds Angular selection/reason controls and source metadata; all imported rows remain DISCOVERED, NOT_CAPTURED, NOT_VERIFIED, NOT_DETERMINED and NOT_ACTIVE.
+- Import creates no legal instrument, source version, rule payload, payroll/tax rate or statutory activation. Domain host codes are discovery hints only, not legal issuer assignments.
+- Exact-head source-register verifier, backend tests, frontend tests and all GitHub release gates are required before integration.
+
+This increments the existing WP-02 source inventory/provenance work; the remainder of WP-02 and the fixed WP-00–WP-16 sequence remain open.
+
+
+
 ## Current engineering checkpoint — 6 December 2026 (WP-02/CAP-008 official-source monitoring)
 
 **Canonical delivery base:** \`delivery/autonomous-wp-01-16\` at \`24015dac510fbb15feafa1f31a387be0656f8f1f\`.  
