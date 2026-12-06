@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe, TenantNumberPipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { EvidencePolicyCoverage, EvidencePolicyService } from './evidence-policy.service';
 import { LegalEntity, LegalEntityService } from '../enterprise/legal-entity.service';
@@ -20,7 +21,7 @@ import {
 @Component({
   selector: 'app-initiatives',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, ReactiveFormsModule, RouterLink],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './initiatives.component.html',
   styleUrl: './initiatives.component.css',
 })
