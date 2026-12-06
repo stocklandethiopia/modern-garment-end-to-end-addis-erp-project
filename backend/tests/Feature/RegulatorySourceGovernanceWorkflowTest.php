@@ -1030,6 +1030,22 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             'https://laws.example.gov.et:443/source.pdf',
             json_encode($allowedDomains, JSON_THROW_ON_ERROR),
         );
+        $policy->assertAllowed(
+            'https://portal.official-example.et/source.pdf',
+            [],
+            'https://official-example.et/',
+        );
+
+        try {
+            $policy->assertAllowed(
+                'https://unlisted-example.et/source.pdf',
+                [],
+                'http://unlisted-example.et/',
+            );
+            self::fail('An insecure authority website URL must not extend the official host allowlist.');
+        } catch (\\RuntimeException) {
+            self::assertTrue(true);
+        }
     }
 
     public function test_instrument_registration_rejects_credentials_and_custom_ports_on_an_allowlisted_host(): void
@@ -1113,7 +1129,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame(1, $summary['errors']);
         Http::assertNothingSent();
 
-        $observations = $this->withinTenant(function () use (&$summary): array {
+        $observations = $this->withinTenant(function (): array {
             return DB::table('regulatory_source_monitor_observations')
                 ->where('tenant_id', $this->tenantId)
                 ->orderByDesc('observation_sequence')
