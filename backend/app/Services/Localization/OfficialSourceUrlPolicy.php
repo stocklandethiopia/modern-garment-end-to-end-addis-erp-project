@@ -54,12 +54,22 @@ final class OfficialSourceUrlPolicy
             throw new RuntimeException('The issuing authority has no valid official-domain allowlist.');
         }
 
-        $websiteHost = strtolower(rtrim(
-            (string) (parse_url((string) $officialWebsite, PHP_URL_HOST) ?: ''),
-            '.',
-        ));
-        if ($websiteHost !== '') {
-            $domains[] = $websiteHost;
+        $websiteParts = $officialWebsite !== null ? parse_url($officialWebsite) : false;
+        if (is_array($websiteParts)) {
+            $websiteHost = strtolower(rtrim((string) ($websiteParts['host'] ?? ''), '.'));
+            $websitePort = $websiteParts['port'] ?? null;
+            $websiteIsSecureDnsHost = strtolower((string) ($websiteParts['scheme'] ?? '')) === 'https'
+                && $websiteHost !== ''
+                && ! isset($websiteParts['user'])
+                && ! isset($websiteParts['pass'])
+                && ($websitePort === null || (int) $websitePort === 443)
+                && filter_var($websiteHost, FILTER_VALIDATE_IP) === false
+                && filter_var($websiteHost, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
+                && str_contains($websiteHost, '.');
+
+            if ($websiteIsSecureDnsHost) {
+                $domains[] = $websiteHost;
+            }
         }
 
         foreach (array_unique(array_map(
