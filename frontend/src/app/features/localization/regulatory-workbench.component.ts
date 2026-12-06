@@ -5,7 +5,7 @@ import { forkJoin, Observable } from 'rxjs';
 import { AuthSessionService } from '../../core/auth/auth-session.service';
 import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { EthiopiaLocaleService } from '../../core/localization/ethiopia-locale.service';
-import { AuthorityCatalogue, RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatorySourceMonitorSnapshot, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
+import { AuthorityCatalogue, LegalSourceDiscoveryCatalogue, RegulatoryApplicabilityProfile, RegulatoryAuthority, RegulatoryChangeProposal, RegulatoryClause, RegulatoryInstrument, RegulatoryInstrumentVersion, RegulatoryObligation, RegulatorySourceMonitorSnapshot, RegulatoryWorkbenchService, UploadedStatutorySource } from './regulatory-workbench.service';
 
 type Tab = 'authorities' | 'instruments' | 'applicability' | 'proposals' | 'obligations';
 
@@ -27,6 +27,10 @@ export class RegulatoryWorkbenchComponent {
   readonly selectedAuthorityCodes = signal<string[]>([]);
   readonly authorityCatalogueReason = signal('');
   readonly authorityCatalogueImporting = signal(false);
+  readonly legalSourceCatalogue = signal<LegalSourceDiscoveryCatalogue | null>(null);
+  readonly selectedLegalSourceCodes = signal<string[]>([]);
+  readonly legalSourceImportReason = signal('');
+  readonly legalSourceImporting = signal(false);
   readonly instruments = signal<RegulatoryInstrument[]>([]);
   readonly versions = signal<RegulatoryInstrumentVersion[]>([]);
   readonly clauses = signal<RegulatoryClause[]>([]);
@@ -52,6 +56,7 @@ export class RegulatoryWorkbenchComponent {
   private instrumentSourceUploadSequence = 0;
   private versionSourceUploadSequence = 0;
   private authorityCatalogueImportSequence = 0;
+  private legalSourceImportSequence = 0;
 
   readonly authorityLevels = ['FEDERAL','REGIONAL','CITY','MUNICIPAL','PROFESSIONAL','STANDARD_BODY','OTHER'];
   readonly instrumentTypes = ['PROCLAMATION','REGULATION','DIRECTIVE','CIRCULAR','NOTICE','GAZETTE','RULING','FORM','GUIDANCE','STANDARD','PERMIT','OTHER'];
@@ -137,6 +142,10 @@ export class RegulatoryWorkbenchComponent {
       this.instrumentSourceUploadSequence += 1;
       this.versionSourceUploadSequence += 1;
       this.authorityCatalogueImportSequence += 1;
+      this.legalSourceImportSequence += 1;
+      this.legalSourceImporting.set(false);
+      this.selectedLegalSourceCodes.set([]);
+      this.legalSourceImportReason.set('');
       this.authorityCatalogueImporting.set(false);
       this.selectedAuthorityCodes.set([]);
       this.authorityCatalogueReason.set('');
@@ -155,14 +164,14 @@ export class RegulatoryWorkbenchComponent {
     this.loading.set(true);
     forkJoin({
       authorities:this.api.listAuthorities(), instruments:this.api.listInstruments(),
-      authorityCatalogue:this.api.listAuthorityCatalogue(),
+      authorityCatalogue:this.api.listAuthorityCatalogue(), legalSourceCatalogue:this.api.listLegalSourceCatalogue(),
       applicability:this.api.listApplicabilityProfiles(), proposals:this.api.listChangeProposals(),
       obligations:this.api.listObligations(),
     }).subscribe({
       next: r => {
         if (seq !== this.sequence) return;
         this.authorities.set(r.authorities.data); this.instruments.set(r.instruments.data);
-        this.authorityCatalogue.set(r.authorityCatalogue.data);
+        this.authorityCatalogue.set(r.authorityCatalogue.data); this.legalSourceCatalogue.set(r.legalSourceCatalogue.data);
         this.applicability.set(r.applicability.data); this.proposals.set(r.proposals.data);
         this.obligations.set(r.obligations.data); this.loading.set(false);
       },
@@ -183,7 +192,9 @@ export class RegulatoryWorkbenchComponent {
     this.instrumentSourceUploadSequence += 1;
     this.versionSourceUploadSequence += 1;
     this.authorityCatalogueImportSequence += 1;
-    this.authorities.set([]); this.authorityCatalogue.set(null);
+    this.legalSourceImportSequence += 1;
+    this.authorities.set([]); this.authorityCatalogue.set(null); this.legalSourceCatalogue.set(null);
+    this.selectedLegalSourceCodes.set([]); this.legalSourceImportReason.set(''); this.legalSourceImporting.set(false);
     this.selectedAuthorityCodes.set([]); this.authorityCatalogueReason.set('');
     this.authorityCatalogueImporting.set(false);
     this.instruments.set([]); this.versions.set([]); this.clauses.set([]);
@@ -372,6 +383,69 @@ export class RegulatoryWorkbenchComponent {
     });
   }
 
+
+
+  setLegalSourceImportReason(event: Event): void {
+    this.legalSourceImportReason.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  toggleLegalSourceSelection(sourceCode: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedLegalSourceCodes.update((selected) => checked
+      ? [...new Set([...selected, sourceCode])]
+      : selected.filter((code) => code !== sourceCode));
+  }
+
+  importSelectedLegalSources(): void {
+    const catalogue = this.legalSourceCatalogue();
+    const tenantId = this.session.activeTenant()?.id;
+    const sourceCodes = this.selectedLegalSourceCodes();
+    const reason = this.legalSourceImportReason().trim();
+
+    if (!tenantId || !catalogue) {
+      this.errorMessage.set('Select an active tenant and load the legal-source discovery catalogue before importing.');
+      return;
+    }
+    if (sourceCodes.length === 0) {
+      this.errorMessage.set('Select at least one legal-source discovery entry to import.');
+      return;
+    }
+    if (reason.length < 10 || reason.length > 1000) {
+      this.errorMessage.set('Enter a legal-source discovery import reason between 10 and 1000 characters.');
+      return;
+    }
+
+    const requestSequence = ++this.legalSourceImportSequence;
+    this.legalSourceImporting.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.api.importLegalSourceCatalogue({
+      catalogue_version: catalogue.catalogue_version,
+      source_codes: sourceCodes,
+      reason,
+    }).subscribe({
+      next: (response) => {
+        if (requestSequence !== this.legalSourceImportSequence
+          || this.session.activeTenant()?.id !== tenantId) return;
+        this.legalSourceImporting.set(false);
+        this.selectedLegalSourceCodes.set([]);
+        this.legalSourceImportReason.set('');
+        this.successMessage.set(
+          response.data.imported_count+' legal-source discovery entr'+(response.data.imported_count === 1 ? 'y' : 'ies')
+          +' imported; '+response.data.already_imported_count+' already present. No source was verified and no legal instrument or statutory rule was created or activated.',
+        );
+        this.reload();
+      },
+      error: (error) => {
+        if (requestSequence !== this.legalSourceImportSequence
+          || this.session.activeTenant()?.id !== tenantId) return;
+        this.legalSourceImporting.set(false);
+        this.errorMessage.set(error.status === 403
+          ? 'The server denied legal-source discovery import because the actor lacks the tenant authority-management capability.'
+          : error.error?.message ?? 'The selected legal-source discovery entries were not imported.');
+      },
+    });
+  }
 
   createAuthority():void{
     if(!this.valid(this.authorityForm))return;const v=this.authorityForm.getRawValue();
