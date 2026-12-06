@@ -147,6 +147,7 @@ test('bare filenames resolve only when the exact repository tree has one matchin
 
 test('ambiguous bare filenames remain unresolved instead of selecting an arbitrary file', () => {
   const files = new Set([
+    'backend/app/Services/Finance/FinanceControlService.php',
     'backend/app/Services/Finance/PostingService.php',
     'backend/app/Services/Inventory/PostingService.php',
   ]);
