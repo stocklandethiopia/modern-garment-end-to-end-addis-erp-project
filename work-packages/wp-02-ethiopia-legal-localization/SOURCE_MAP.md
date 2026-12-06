@@ -349,6 +349,8 @@ The date-only and datetime controls are not interchangeable: date-only API value
 - `scripts/verify-ethiopia-legal-source-catalogue.mjs` checks the 34-entry catalogue, exact register Git blob SHA, official URL/host pins, the two source dates and their distinction, and the no-rule/no-activation boundary.
 - `RegulatorySourceGovernanceWorkflowTest.php` verifies both dates survive tenant import into the database and outbox event, while no instrument or statutory rule is created.
 
+The exact-SHA PostgreSQL upgrade rehearsal (`scripts/verify-postgresql-upgrade.sh`) now includes migration 000049 in the 17-step upgrade train and verifies independent rollback/reapply of the four date columns, two pair constraints and eight app_runtime column privileges while preserving the existing source-discovery table's forced RLS, tenant policy and immutability trigger.
+
 ### Boundary retained
 
 The PDF is publicly listed, but its bytes have not yet been captured and read-back hashed in the tenant-private source store. ET-LEGAL-034 therefore remains DISCOVERED / NOT_CAPTURED / NOT_VERIFIED / NOT_DETERMINED / NOT_ACTIVE. Its Gazette content is source-register evidence only. No VAT registration, cash transaction, input-credit/refund, exemption or repeal rule is seeded, interpreted as tenant applicability, or activated by this increment. Source capture, full version/clause verification, applicability, qualified local tax/legal review and approved test vectors remain required under the existing WP-02 tasks.
