@@ -88,6 +88,35 @@ class RegulatorySourceGovernanceController extends Controller
         )]);
     }
 
+
+    public function legalSourceCatalogue(Request $request): JsonResponse
+    {
+        Gate::authorize('regulatory.view-registry');
+
+        return response()->json(['data' => $this->regulatory->legalSourceCatalogue(
+            $this->tenant->requireTenantId(),
+        )]);
+    }
+
+    public function importLegalSourceCatalogue(Request $request): JsonResponse
+    {
+        Gate::authorize('regulatory.manage-authorities');
+        $data = $request->validate([
+            'catalogue_version' => ['required', 'string', 'max:32'],
+            'source_codes' => ['required', 'array', 'min:1', 'max:50'],
+            'source_codes.*' => ['required', 'string', 'max:80', 'distinct'],
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        return response()->json(['data' => $this->regulatory->importLegalSourceCatalogue(
+            $this->tenant->requireTenantId(),
+            $this->tenant->requireActorId(),
+            $data['source_codes'],
+            $data['catalogue_version'],
+            $data['reason'],
+        )]);
+    }
+
     public function indexAuthorities(Request $request): JsonResponse
     {
         Gate::authorize('regulatory.view-registry');
