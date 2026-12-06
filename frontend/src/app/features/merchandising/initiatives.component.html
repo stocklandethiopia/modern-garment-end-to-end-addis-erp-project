@@ -245,7 +245,7 @@
             </div>
             <div class="field">
               <label for="decision-review">Review date {{ decisionForm.controls.decision.value === 'APPROVE_CONDITIONAL' ? '(required)' : '(optional)' }}</label>
-              <input id="decision-review" type="date" formControlName="review_date" [required]="decisionForm.controls.decision.value === 'APPROVE_CONDITIONAL'">
+              <app-ethiopian-date-input inputId="decision-review" formControlName="review_date" [required]="decisionForm.controls.decision.value === 'APPROVE_CONDITIONAL'"></app-ethiopian-date-input>
               @if (decisionForm.controls.review_date.touched && decisionForm.controls.review_date.invalid) {
                 <span class="field-error">A review date on or after today is required for conditional approval.</span>
               }

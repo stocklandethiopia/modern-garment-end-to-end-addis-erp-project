@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe } from '../../core/localization/tenant-format.pipes';
 import {
   EvidenceInitiativeType,
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-evidence-policy-workbench',
   standalone: true,
-  imports: [TenantDatePipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, ReactiveFormsModule],
   templateUrl: './evidence-policy-workbench.component.html',
   styleUrl: './evidence-policy-workbench.component.css',
 })
@@ -67,7 +68,7 @@ export class EvidencePolicyWorkbenchComponent {
     stage: new FormControl<'RESEARCH' | 'ASSESSMENT'>('ASSESSMENT', { nonNullable: true, validators: [Validators.required] }),
     target_market: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(160)] }),
     effective_from: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    effective_to: new FormControl('', { nonNullable: true }),
+    effective_to: new FormControl<string | null>(null),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(5000)] }),
     rules: this.ruleForms,
   });

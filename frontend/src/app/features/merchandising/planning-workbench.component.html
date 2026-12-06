@@ -66,10 +66,10 @@
           <input formControlName="scenario_code" maxlength="80">
         </label>
         <label>Forecast start
-          <input type="date" formControlName="forecast_start">
+          <app-ethiopian-date-input inputId="planning-workbench-forecast-start-1" formControlName="forecast_start"></app-ethiopian-date-input>
         </label>
         <label>Forecast end
-          <input type="date" formControlName="forecast_end">
+          <app-ethiopian-date-input inputId="planning-workbench-forecast-end-2" formControlName="forecast_end"></app-ethiopian-date-input>
         </label>
         <label>Style / product reference
           <input formControlName="style_reference" maxlength="120">
@@ -78,7 +78,7 @@
           <input formControlName="channel_code" maxlength="60">
         </label>
         <label>Forecast time bucket
-          <input type="date" formControlName="time_bucket">
+          <app-ethiopian-date-input inputId="planning-workbench-time-bucket-3" formControlName="time_bucket"></app-ethiopian-date-input>
         </label>
         <label>Forecast quantity
           <input type="number" min="0" step="0.0001" formControlName="forecast_quantity">
@@ -241,8 +241,8 @@
             <option value="INCLUDED_IN_ON_ORDER">Included in on-order purchases</option>
           </select>
         </label>
-        <label>Effective from <input type="date" formControlName="effective_from"></label>
-        <label>Effective to <input type="date" formControlName="effective_to"></label>
+        <label>Effective from <app-ethiopian-date-input inputId="planning-workbench-effective-from-4" formControlName="effective_from"></app-ethiopian-date-input></label>
+        <label>Effective to <app-ethiopian-date-input inputId="planning-workbench-effective-to-5" formControlName="effective_to"></app-ethiopian-date-input></label>
         <label class="checkbox-field">
           <input type="checkbox" formControlName="actual_receipts_reduce_otb">
           Actual receipts reduce available OTB
@@ -291,8 +291,8 @@
         </select>
       </label>
       <label>Currency <input formControlName="currency" maxlength="3"></label>
-      <label>Period start <input type="date" formControlName="period_start"></label>
-      <label>Period end <input type="date" formControlName="period_end"></label>
+      <label>Period start <app-ethiopian-date-input inputId="planning-workbench-period-start-6" formControlName="period_start"></app-ethiopian-date-input></label>
+      <label>Period end <app-ethiopian-date-input inputId="planning-workbench-period-end-7" formControlName="period_end"></app-ethiopian-date-input></label>
       <label>Beginning inventory <input type="number" step="0.0001" min="0" formControlName="beginning_inventory"></label>
       <label>Planned sales <input type="number" step="0.0001" min="0" formControlName="planned_sales"></label>
       <label>Planned markdowns <input type="number" step="0.0001" min="0" formControlName="planned_markdowns"></label>
@@ -375,8 +375,8 @@
         <label>Market scope <input formControlName="market_scope" maxlength="160"></label>
         <label>Account reference (optional) <input formControlName="account_reference"></label>
         <label>Currency <input formControlName="currency" maxlength="3"></label>
-        <label>Effective from <input type="datetime-local" formControlName="effective_from"></label>
-        <label>Effective to <input type="datetime-local" formControlName="effective_to"></label>
+        <label>Effective from <app-tenant-datetime-input inputId="price-list-effective-from" formControlName="effective_from" [required]="true"></app-tenant-datetime-input></label>
+        <label>Effective to <app-tenant-datetime-input inputId="price-list-effective-to" formControlName="effective_to"></app-tenant-datetime-input></label>
         <div class="form-footer full-span">
           <p>Only a different authorized approver can publish a draft price-list version.</p>
           <button class="primary-button" type="submit" [disabled]="saving()">Create draft price list</button>
@@ -456,8 +456,8 @@
         <label>Stack policy
           <select formControlName="stack_policy"><option value="NO_STACK">No stacking</option><option value="STACK_WITH_COUPON">Stack with coupon</option><option value="STACK_WITH_MARKDOWN">Stack with markdown</option></select>
         </label>
-        <label>Starts at <input type="datetime-local" formControlName="starts_at"></label>
-        <label>Ends at <input type="datetime-local" formControlName="ends_at"></label>
+        <label>Starts at <app-tenant-datetime-input inputId="promotion-starts-at" formControlName="starts_at" [required]="true"></app-tenant-datetime-input></label>
+        <label>Ends at <app-tenant-datetime-input inputId="promotion-ends-at" formControlName="ends_at" [required]="true"></app-tenant-datetime-input></label>
         <label>Margin floor % <input type="number" min="-100" max="100" step="0.0001" formControlName="margin_floor"></label>
         <label>Budget amount <input type="number" min="0" step="0.0001" formControlName="budget_amount"></label>
         <label>Funded by <input formControlName="funded_by"></label>

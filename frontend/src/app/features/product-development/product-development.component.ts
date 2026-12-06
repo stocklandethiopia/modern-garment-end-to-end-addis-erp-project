@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { forkJoin, Observable } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { RangeLineRecord, RangePlanRecord, RangePlanningService } from '../merchandising/range-planning.service';
 import {
@@ -23,7 +24,7 @@ type DevelopmentTab = 'BRIEFS' | 'STYLES';
 @Component({
   selector: 'app-product-development',
   standalone: true,
-  imports: [TenantTimestampPipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantTimestampPipe, ReactiveFormsModule],
   templateUrl: './product-development.component.html',
   styleUrl: './product-development.component.css',
 })
@@ -56,7 +57,7 @@ export class ProductDevelopmentComponent {
     target_cost: new FormControl('', { nonNullable: true }),
     target_currency: new FormControl('ETB', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)] }),
     quality_tier: new FormControl('', { nonNullable: true }),
-    delivery_need_by: new FormControl('', { nonNullable: true }),
+    delivery_need_by: new FormControl<string | null>(null),
     sustainability_intent: new FormControl('', { nonNullable: true }),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(500)] }),
   });
@@ -69,7 +70,7 @@ export class ProductDevelopmentComponent {
     target_cost: new FormControl('', { nonNullable: true }),
     target_currency: new FormControl('ETB', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)] }),
     quality_tier: new FormControl('', { nonNullable: true }),
-    delivery_need_by: new FormControl('', { nonNullable: true }),
+    delivery_need_by: new FormControl<string | null>(null),
     sustainability_intent: new FormControl('', { nonNullable: true }),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(500)] }),
   });

@@ -360,7 +360,7 @@
               <input type="url" formControlName="source_url" placeholder="https://official-source.example/document">
             </label>
             <label>Source observed at · {{ displayTimeZone() }}
-              <input type="datetime-local" formControlName="source_observed_at">
+              <app-tenant-datetime-input inputId="instrument-source-observed-at" formControlName="source_observed_at" [required]="true"></app-tenant-datetime-input>
             </label>
             <div class="form-date-field"><label for="ethiopia-date-03">Effective from</label><app-ethiopian-date-input inputId="ethiopia-date-03" formControlName="effective_from"></app-ethiopian-date-input>
             </div>
@@ -496,7 +496,7 @@
                       <label>Private document UUID<input formControlName="source_document_reference" readonly></label>
                       <label>Server SHA-256<input formControlName="source_sha256" maxlength="64" minlength="64" readonly></label>
                       <label>Source URL<input type="url" formControlName="source_url"></label>
-                      <label>Observed at · {{ displayTimeZone() }}<input type="datetime-local" formControlName="source_observed_at"></label>
+                      <label>Observed at · {{ displayTimeZone() }}<app-tenant-datetime-input inputId="version-source-observed-at" formControlName="source_observed_at" [required]="true"></app-tenant-datetime-input></label>
                       <div class="form-date-field"><label for="ethiopia-date-05">Publication date</label><app-ethiopian-date-input inputId="ethiopia-date-05" formControlName="publication_date"></app-ethiopian-date-input></div>
                       <div class="form-date-field"><label for="ethiopia-date-06">Effective from</label><app-ethiopian-date-input inputId="ethiopia-date-06" formControlName="effective_from"></app-ethiopian-date-input></div>
                       <div class="form-date-field"><label for="ethiopia-date-07">Effective to</label><app-ethiopian-date-input inputId="ethiopia-date-07" formControlName="effective_to"></app-ethiopian-date-input></div>

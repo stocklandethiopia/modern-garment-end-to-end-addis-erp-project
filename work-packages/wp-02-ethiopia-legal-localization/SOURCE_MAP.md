@@ -293,3 +293,42 @@ Tenant business date/time and number display now uses the shared tenant format p
 - Existing `EthiopiaLocaleService`, Ethiopian calendar, date-input and regulatory workbench tests remain authoritative for conversion boundaries and tenant date/time behavior.
 
 This is a runtime localization adoption increment, not whole-task completion. Additional domain-specific forms, document-number policies, address fields, complete Amharic resource catalogs, legal-source/rule packs and task-level end-to-end scenarios remain part of the existing PROD-WP02 tasks. No legal value, exchange rate, statutory rule or activation state is introduced.
+
+
+## 6 December 2026 — tenant-aware Ethiopian date and tenant-local datetime form controls (existing PROD-WP02-004 / CAP-006–CAP-007)
+
+**Working branch:** `work/wp02-ethiopian-date-time-input-2026-12-06`.  
+**Canonical base:** `delivery/autonomous-wp-01-16` at `c7ac7d47204ad2cc34994bf0c15357cbba9bc36d`.  
+**Existing ownership:** PROD-WP02-004 and the existing CAP-006/CAP-007 mapping; no new task, CAP, R3 or GAR identity is created.
+
+### Canonical date-only entry
+
+- The existing `EthiopianDateInputComponent` is adopted across manufacturing route effective dates, evidence-policy dates, conditional initiative review date, forecast and OTB dates, range/assortment timelines, product-brief delivery need-by dates and sample required/session dates.
+- Forty-two date-only business fields now use the CVA. It retains date-only semantics: the form/API value remains canonical Gregorian `YYYY-MM-DD`, while the operator may select Gregorian or Ethiopian calendar entry, including Pagume/leap-year behavior.
+- Optional fields use nullable form controls; required controls keep their existing domain validators and the control's own required-state validator. Empty optional input is sent as null by the existing API mapping rather than as an empty string or a stale previous value.
+
+### Tenant-local datetime entry
+
+- `frontend/src/app/core/localization/tenant-datetime-input.component.*` provides a reusable standalone CVA/validator for tenant-facing `datetime-local` values.
+- The control reads the authenticated tenant IANA time zone from `EthiopiaLocaleService`, displays persisted UTC instants in that zone, and converts edits back to UTC ISO instants using the existing DST-aware conversion routine.
+- Nonexistent and repeated DST wall-clock values are rejected; the last valid UTC form value is preserved and the control remains invalid until corrected. Tenant switching refreshes the displayed wall time without changing the stored instant.
+- Market-insight observed-at time and pricing/promotion effective instants now use this control. Their submit handlers send the explicit UTC form value directly; browser `Date` parsing and `getTimezoneOffset()` conversion were removed from these paths.
+
+### Regression coverage
+
+- `ethiopian-date-input.component.spec.ts` now covers a required Ethiopian/Gregorian calendar CVA in addition to canonical-value, conversion, leap Pagume, invalid entry, touched and disabled paths.
+- `tenant-datetime-input.component.spec.ts` covers Addis Ababa and New York zone rendering, UTC round-trip, tenant-zone switch, DST gap/overlap rejection, malformed/empty optional values, required validation, touched and disabled state.
+- `ethiopia-locale.service.ts` provides matching English and Amharic hint/error messages. Application code map records the new controls and form adoption paths.
+
+Date-only values remain date-only. Datetime values remain explicit instants. No currency conversion, statutory rate, legal interpretation or activation state is introduced. This is a continuation of PROD-WP02-004, not whole-WP-02 completion; document numbering, full locale resource coverage, legal-source capture/rule packs and remaining localization tasks remain in scope.
+
+
+### Additional tenant form adoption — same PROD-WP02-004 / CAP-006–CAP-007 increment
+
+- Date-only entry uses the existing Gregorian/Ethiopian CVA in manufacturing route effective windows, evidence-policy effective windows, initiative conditional review, planning forecast/OTB periods, range/assortment season and delivery timelines, product brief delivery need-by, sample required-by/session date and tenant organization structure (unit/position/manager/reporting effective windows).
+- The organization-structure workbench no longer seeds a 2026 effective date into new records. Required start dates begin empty and remain validated; end dates are nullable.
+- Regulatory source-instrument and source-version `source_observed_at`, market insight `observed_at`, price-list effective instants, and promotion start/end instants now use `TenantDateTimeInputComponent`. The component writes UTC ISO instants into the form; each request sends that value directly instead of re-parsing a local browser string.
+- The two regulatory source-observation forms no longer use the local-time-to-UTC helper because the reusable CVA owns the single conversion boundary. Existing timezone-aware display remains in `EthiopiaLocaleService`.
+- Platform-wide operator effective-window dates remain outside tenant-calendar adoption as global control-plane dates.
+
+The date-only and datetime controls are not interchangeable: date-only API values remain Gregorian `YYYY-MM-DD`; datetime values are UTC instants. The new component tests cover the IANA-zone round-trip, tenant-zone changes and DST rejection, while Ethiopian date input tests include required and nullable values. No legal source capture/verification, statutory rule value, currency conversion or activation is inferred by this UI work.

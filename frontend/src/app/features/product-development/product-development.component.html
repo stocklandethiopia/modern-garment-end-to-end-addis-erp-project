@@ -42,7 +42,7 @@
         <label>Target cost<input type="number" min="0" step="0.01" formControlName="target_cost"></label>
         <label>Currency<input maxlength="3" formControlName="target_currency" placeholder="ETB"></label>
         <label>Quality tier<input formControlName="quality_tier" placeholder="GOOD / BETTER / BEST or tenant tier"></label>
-        <label>Required delivery date<input type="date" formControlName="delivery_need_by"></label>
+        <label>Required delivery date<app-ethiopian-date-input inputId="product-development-delivery-need-by-1" formControlName="delivery_need_by"></app-ethiopian-date-input></label>
         <label class="full-span">Sustainability and substantiation intent<input formControlName="sustainability_intent" placeholder="Traceable fibres, durability, waste control (comma separated)"></label>
         <label class="full-span">Reason for this brief version<textarea rows="2" formControlName="change_reason" placeholder="Why is this brief being created?"></textarea></label>
         <div class="form-footer full-span"><p>Creating a brief does not itself authorize design or bulk production. The current version requires independent acceptance.</p><button type="submit" class="primary-button" [disabled]="saving()">Create version 1 draft</button></div>
@@ -121,7 +121,7 @@
             <label>Target cost<input type="number" min="0" step="0.01" formControlName="target_cost"></label>
             <label>Currency<input maxlength="3" formControlName="target_currency"></label>
             <label>Quality tier<input formControlName="quality_tier"></label>
-            <label>Delivery need by<input type="date" formControlName="delivery_need_by"></label>
+            <label>Delivery need by<app-ethiopian-date-input inputId="product-development-delivery-need-by-2" formControlName="delivery_need_by"></app-ethiopian-date-input></label>
             <label class="full-span">Sustainability intent<input formControlName="sustainability_intent" placeholder="Comma separated"></label>
             <label class="full-span">Change reason<textarea rows="2" formControlName="change_reason"></textarea></label>
             <div class="form-footer full-span"><p>Revising an accepted brief sets the new version to draft while existing styles retain their exact accepted source version.</p><button class="primary-button" type="submit" [disabled]="saving()">Create next version</button></div>

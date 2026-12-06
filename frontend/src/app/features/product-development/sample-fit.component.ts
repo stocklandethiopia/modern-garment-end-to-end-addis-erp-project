@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { forkJoin, Observable } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe, TenantNumberPipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import {
   FitDecisionInput,
@@ -24,7 +25,7 @@ import {
 @Component({
   selector: 'app-sample-fit',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, ReactiveFormsModule],
   templateUrl: './sample-fit.component.html',
   styleUrl: './sample-fit.component.css',
 })
@@ -55,7 +56,7 @@ export class SampleFitComponent {
     requested_quantity: new FormControl('1', { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(200)] }),
     requested_size_codes: new FormControl('M', { nonNullable: true, validators: [Validators.required] }),
     requested_colour_codes: new FormControl('', { nonNullable: true }),
-    required_by: new FormControl('', { nonNullable: true }),
+    required_by: new FormControl<string | null>(null),
   });
 
   readonly roundForm = new FormGroup({

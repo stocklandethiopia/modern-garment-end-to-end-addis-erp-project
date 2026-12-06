@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantDateTimeInputComponent } from '../../core/localization/tenant-datetime-input.component';
 import { TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import {
   Initiative,
@@ -19,7 +20,7 @@ import {
 @Component({
   selector: 'app-market-insights',
   standalone: true,
-  imports: [TenantTimestampPipe, ReactiveFormsModule, RouterLink],
+  imports: [TenantDateTimeInputComponent, TenantTimestampPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './market-insights.component.html',
   styleUrl: './market-insights.component.css',
 })
@@ -85,7 +86,7 @@ export class MarketInsightsComponent {
     insight_type: new FormControl<MarketInsightType>('OBSERVED_FACT', { nonNullable: true }),
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
     summary: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(5), Validators.maxLength(10000)] }),
-    observed_at: new FormControl(this.toLocalDateTime(new Date()), { nonNullable: true, validators: [Validators.required] }),
+    observed_at: new FormControl<string | null>(new Date().toISOString(), { validators: [Validators.required] }),
     geography: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(160)] }),
     target_segment: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(160)] }),
     channel_code: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(60)] }),
@@ -266,7 +267,7 @@ export class MarketInsightsComponent {
       insight_type: value.insight_type,
       title: value.title.trim(),
       summary: value.summary.trim(),
-      observed_at: new Date(value.observed_at).toISOString(),
+      observed_at: value.observed_at ?? '',
       geography: value.geography.trim() || null,
       target_segment: value.target_segment.trim() || null,
       channel_code: value.channel_code.trim() || null,
@@ -295,7 +296,7 @@ export class MarketInsightsComponent {
         this.insightForm.patchValue({
           title: '',
           summary: '',
-          observed_at: this.toLocalDateTime(new Date()),
+          observed_at: new Date().toISOString(),
           geography: '',
           target_segment: '',
           channel_code: '',
@@ -343,8 +344,4 @@ export class MarketInsightsComponent {
     return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
   }
 
-  private toLocalDateTime(date: Date): string {
-    const offset = date.getTimezoneOffset() * 60000;
-    return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-  }
 }

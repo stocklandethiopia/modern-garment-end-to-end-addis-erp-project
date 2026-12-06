@@ -4,6 +4,7 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { ProductDevelopmentService, StyleDetail, StyleRecord } from '../product-development/product-development.service';
 import {
@@ -16,7 +17,7 @@ import {
 @Component({
   selector: 'app-manufacturing-routes',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
   templateUrl: './manufacturing-routes.component.html',
   styleUrl: './manufacturing-routes.component.css',
 })
@@ -48,8 +49,8 @@ export class ManufacturingRoutesComponent {
     version_no: new FormControl(1, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
     route_code: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     route_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(2000)] }),
-    effective_from: new FormControl('', { nonNullable: true }),
-    effective_to: new FormControl('', { nonNullable: true }),
+    effective_from: new FormControl<string | null>(null),
+    effective_to: new FormControl<string | null>(null),
     steps_json: new FormControl(this.defaultSteps(), { nonNullable: true, validators: [Validators.required] }),
   });
 

@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Observable } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe } from '../../core/localization/tenant-format.pipes';
 import {
   AssortmentAccountTermsInput,
@@ -24,7 +25,7 @@ type PlanningTab = 'FOUNDATION' | 'COLLECTIONS' | 'RANGE' | 'ASSORTMENT';
 @Component({
   selector: 'app-range-planning',
   standalone: true,
-  imports: [TenantDatePipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, ReactiveFormsModule],
   templateUrl: './range-planning.component.html',
   styleUrl: './range-planning.component.css',
 })
@@ -67,8 +68,8 @@ export class RangePlanningComponent {
     approved_categories: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     price_architecture_json: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     approved_channels: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    effective_from: new FormControl('', { nonNullable: true }),
-    effective_to: new FormControl('', { nonNullable: true }),
+    effective_from: new FormControl<string | null>(null),
+    effective_to: new FormControl<string | null>(null),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(5), Validators.maxLength(500)] }),
   });
 
@@ -78,14 +79,14 @@ export class RangePlanningComponent {
     calendar_type: new FormControl('FASHION', { nonNullable: true, validators: [Validators.required] }),
     market_scope: new FormControl('', { nonNullable: true }),
     timezone: new FormControl(this.session.activeTenant()?.timezone ?? 'Africa/Addis_Ababa', { nonNullable: true, validators: [Validators.required] }),
-    design_start: new FormControl('', { nonNullable: true }),
-    buy_start: new FormControl('', { nonNullable: true }),
-    production_start: new FormControl('', { nonNullable: true }),
-    production_end: new FormControl('', { nonNullable: true }),
-    delivery_start: new FormControl('', { nonNullable: true }),
-    delivery_end: new FormControl('', { nonNullable: true }),
-    selling_start: new FormControl('', { nonNullable: true }),
-    selling_end: new FormControl('', { nonNullable: true }),
+    design_start: new FormControl<string | null>(null),
+    buy_start: new FormControl<string | null>(null),
+    production_start: new FormControl<string | null>(null),
+    production_end: new FormControl<string | null>(null),
+    delivery_start: new FormControl<string | null>(null),
+    delivery_end: new FormControl<string | null>(null),
+    selling_start: new FormControl<string | null>(null),
+    selling_end: new FormControl<string | null>(null),
   });
 
   readonly collectionForm = new FormGroup({
@@ -104,8 +105,8 @@ export class RangePlanningComponent {
     price_margin_envelope_json: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     budget_amount: new FormControl('', { nonNullable: true }),
     budget_currency: new FormControl('', { nonNullable: true }),
-    delivery_start: new FormControl('', { nonNullable: true }),
-    delivery_end: new FormControl('', { nonNullable: true }),
+    delivery_start: new FormControl<string | null>(null),
+    delivery_end: new FormControl<string | null>(null),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(5), Validators.maxLength(500)] }),
   });
 
@@ -131,7 +132,7 @@ export class RangePlanningComponent {
     size_colour_intent_json: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     lifecycle_type: new FormControl('NEW', { nonNullable: true, validators: [Validators.required] }),
     forecast_basis: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(5), Validators.maxLength(500)] }),
-    launch_date: new FormControl('', { nonNullable: true }),
+    launch_date: new FormControl<string | null>(null),
   });
 
   readonly assortmentForm = new FormGroup({
@@ -147,7 +148,7 @@ export class RangePlanningComponent {
     range_line_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     variant_size_curve_json: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     planned_units: new FormControl('0', { nonNullable: true, validators: [Validators.required, Validators.min(0)] }),
-    launch_date: new FormControl('', { nonNullable: true }),
+    launch_date: new FormControl<string | null>(null),
     minimum_depth: new FormControl('', { nonNullable: true }),
     maximum_depth: new FormControl('', { nonNullable: true }),
   });
@@ -161,7 +162,7 @@ export class RangePlanningComponent {
     minimum_order_units: new FormControl('0', { nonNullable: true, validators: [Validators.required, Validators.min(0)] }),
     order_multiple_units: new FormControl('1', { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
     effective_from: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    effective_to: new FormControl('', { nonNullable: true }),
+    effective_to: new FormControl<string | null>(null),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(3000)] }),
   });
 

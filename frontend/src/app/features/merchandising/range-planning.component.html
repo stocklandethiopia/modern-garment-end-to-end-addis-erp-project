@@ -45,14 +45,14 @@
         <label>Calendar type<select formControlName="calendar_type"><option value="FASHION">Fashion</option><option value="SCHOOL">School</option><option value="UNIFORM">Uniform</option><option value="CLIMATE">Climate</option><option value="HOLIDAY">Holiday</option><option value="WHOLESALE">Wholesale</option><option value="CUSTOM">Custom</option></select></label>
         <label>Market scope<input formControlName="market_scope" placeholder="Market, region or customer programme"></label>
         <label>Timezone<input formControlName="timezone"></label>
-        <label>Design starts<input type="date" formControlName="design_start"></label>
-        <label>Buy starts<input type="date" formControlName="buy_start"></label>
-        <label>Production starts<input type="date" formControlName="production_start"></label>
-        <label>Production ends<input type="date" formControlName="production_end"></label>
-        <label>Delivery starts<input type="date" formControlName="delivery_start"></label>
-        <label>Delivery ends<input type="date" formControlName="delivery_end"></label>
-        <label>Selling starts<input type="date" formControlName="selling_start"></label>
-        <label>Selling ends<input type="date" formControlName="selling_end"></label>
+        <label>Design starts<app-ethiopian-date-input inputId="range-planning-design-start-1" formControlName="design_start"></app-ethiopian-date-input></label>
+        <label>Buy starts<app-ethiopian-date-input inputId="range-planning-buy-start-2" formControlName="buy_start"></app-ethiopian-date-input></label>
+        <label>Production starts<app-ethiopian-date-input inputId="range-planning-production-start-3" formControlName="production_start"></app-ethiopian-date-input></label>
+        <label>Production ends<app-ethiopian-date-input inputId="range-planning-production-end-4" formControlName="production_end"></app-ethiopian-date-input></label>
+        <label>Delivery starts<app-ethiopian-date-input inputId="range-planning-delivery-start-5" formControlName="delivery_start"></app-ethiopian-date-input></label>
+        <label>Delivery ends<app-ethiopian-date-input inputId="range-planning-delivery-end-6" formControlName="delivery_end"></app-ethiopian-date-input></label>
+        <label>Selling starts<app-ethiopian-date-input inputId="range-planning-selling-start-7" formControlName="selling_start"></app-ethiopian-date-input></label>
+        <label>Selling ends<app-ethiopian-date-input inputId="range-planning-selling-end-8" formControlName="selling_end"></app-ethiopian-date-input></label>
         <div class="form-footer full-span"><p>Season windows help coordinate design, buying, production, delivery and selling.</p><button class="primary-button" type="submit" [disabled]="saving()">Save season calendar</button></div>
       </form>
     </section>
@@ -88,8 +88,8 @@
         <label>Approved categories<input formControlName="approved_categories" placeholder="CASUALWEAR, KNITWEAR"></label>
         <label>Approved channels<input formControlName="approved_channels" placeholder="OWN_RETAIL, WHOLESALE, D2C"></label>
         <label>Price architecture (JSON object)<textarea rows="3" formControlName="price_architecture_json" placeholder='{"currency":"ETB","good_better_best":true}'></textarea></label>
-        <label>Effective from<input type="date" formControlName="effective_from"></label>
-        <label>Effective to<input type="date" formControlName="effective_to"></label>
+        <label>Effective from<app-ethiopian-date-input inputId="range-planning-effective-from-9" formControlName="effective_from"></app-ethiopian-date-input></label>
+        <label>Effective to<app-ethiopian-date-input inputId="range-planning-effective-to-10" formControlName="effective_to"></app-ethiopian-date-input></label>
         <label class="full-span">Change reason<textarea rows="2" formControlName="change_reason" placeholder="Why is this brand strategy version being created?"></textarea></label>
         <div class="form-footer full-span"><p>Comma-separated categories/channels are stored as controlled arrays. Price architecture must be valid JSON.</p><button class="primary-button" type="submit" [disabled]="saving()">Submit strategy for approval</button></div>
       </form>
@@ -149,8 +149,8 @@
         <label>Price and margin envelope (JSON object)<textarea rows="2" formControlName="price_margin_envelope_json" placeholder='{"currency":"ETB","margin_floor":25}'></textarea></label>
         <label>Budget amount<input type="number" min="0" step="0.01" formControlName="budget_amount"></label>
         <label>Budget currency<input formControlName="budget_currency" maxlength="3" placeholder="ETB"></label>
-        <label>Delivery starts<input type="date" formControlName="delivery_start"></label>
-        <label>Delivery ends<input type="date" formControlName="delivery_end"></label>
+        <label>Delivery starts<app-ethiopian-date-input inputId="range-planning-delivery-start-11" formControlName="delivery_start"></app-ethiopian-date-input></label>
+        <label>Delivery ends<app-ethiopian-date-input inputId="range-planning-delivery-end-12" formControlName="delivery_end"></app-ethiopian-date-input></label>
         <label class="full-span">Change reason<textarea rows="2" formControlName="change_reason" placeholder="Reason for this collection version"></textarea></label>
         <div class="form-footer full-span"><p>Range planning is blocked until an authorized user approves a specific collection version.</p><button class="primary-button" type="submit" [disabled]="saving()">Create collection version</button></div>
       </form>
@@ -166,8 +166,8 @@
         <label>Approved collection<select formControlName="collection_id"><option value="">Select collection</option>@for (collection of collections(); track collection.id) { @if (collection.status === 'APPROVED' && collection.current_version > 0) { <option [value]="collection.id">{{ collection.name }} · {{ collection.code }}</option> } }</select></label>
         <label>Approved collection version<input type="number" min="1" formControlName="collection_version"></label>
         <label>Range plan code<input formControlName="code" placeholder="RANGE-01"></label>
-        <label>Plan starts<input type="date" formControlName="plan_start"></label>
-        <label>Plan ends<input type="date" formControlName="plan_end"></label>
+        <label>Plan starts<app-ethiopian-date-input inputId="range-planning-plan-start-13" formControlName="plan_start"></app-ethiopian-date-input></label>
+        <label>Plan ends<app-ethiopian-date-input inputId="range-planning-plan-end-14" formControlName="plan_end"></app-ethiopian-date-input></label>
         <div class="form-footer full-span"><p>Approved collection revision and tenant scope are checked on the server.</p><button class="primary-button" type="submit" [disabled]="saving()">Create range plan</button></div>
       </form>
     </section>
@@ -215,7 +215,7 @@
             <label>Channel scope<input formControlName="channel_scope" placeholder="OWN_RETAIL, WHOLESALE"></label>
             <label>Size and colour intent (JSON object)<textarea rows="2" formControlName="size_colour_intent_json" placeholder='{"sizes":["S","M","L"],"colours":["NAVY"]}'></textarea></label>
             <label class="full-span">Forecast basis<textarea rows="2" formControlName="forecast_basis" placeholder="Evidence and assumptions behind the planned depth"></textarea></label>
-            <label>Launch date<input type="date" formControlName="launch_date"></label>
+            <label>Launch date<app-ethiopian-date-input inputId="range-planning-launch-date-15" formControlName="launch_date"></app-ethiopian-date-input></label>
             <div class="form-footer full-span"><p>Adding lines is disabled once the range is frozen.</p><button class="primary-button" type="submit" [disabled]="saving()">Add range line</button></div>
           </form>
         </div>
@@ -266,7 +266,7 @@
           <label>Range line<select formControlName="range_line_id"><option value="">Select a line</option>@for (line of rangeLinesForSelectedAssortment(); track line.id) { <option [value]="line.id">{{ line.line_code }} · {{ line.category_code }}</option> }</select></label>
           <label>Planned units<input type="number" min="0" formControlName="planned_units"></label>
           <label>Variant size curve (JSON object)<textarea rows="2" formControlName="variant_size_curve_json" placeholder='{"S":40,"M":60}'></textarea></label>
-          <label>Launch date<input type="date" formControlName="launch_date"></label>
+          <label>Launch date<app-ethiopian-date-input inputId="range-planning-launch-date-16" formControlName="launch_date"></app-ethiopian-date-input></label>
           <label>Minimum depth<input type="number" min="0" formControlName="minimum_depth"></label>
           <label>Maximum depth<input type="number" min="0" formControlName="maximum_depth"></label>
           <div class="form-footer full-span"><p>Duplicate range-line allocation and invalid min/max depth are rejected by the API/database.</p><button class="primary-button" type="submit" [disabled]="saving()">Add assortment line</button></div>
@@ -349,8 +349,8 @@
               <label>Returns policy reference<input formControlName="returns_policy_reference" maxlength="120" placeholder="Optional upstream returns policy reference"></label>
               <label>Minimum order units<input type="number" min="0" formControlName="minimum_order_units"></label>
               <label>Order multiple units<input type="number" min="1" formControlName="order_multiple_units"></label>
-              <label>Terms effective from<input type="date" formControlName="effective_from"></label>
-              <label>Terms effective to<input type="date" formControlName="effective_to"></label>
+              <label>Terms effective from<app-ethiopian-date-input inputId="range-planning-effective-from-17" formControlName="effective_from"></app-ethiopian-date-input></label>
+              <label>Terms effective to<app-ethiopian-date-input inputId="range-planning-effective-to-18" formControlName="effective_to"></app-ethiopian-date-input></label>
               <label class="full-span">Change reason<textarea rows="2" formControlName="change_reason" minlength="10" maxlength="3000"></textarea></label>
               <div class="form-footer full-span">
                 <p>Only a published price list matching this assortment's tenant, brand, channel, market, account and effective window is accepted. Submitted terms are immutable and require a different owner/admin to approve. No contract is generated, order placed or payment processed.</p>

@@ -4,6 +4,8 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
+import { TenantDateTimeInputComponent } from '../../core/localization/tenant-datetime-input.component';
 import { TenantDatePipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import {
   ForecastDetail,
@@ -24,7 +26,7 @@ type PlanningTab = 'FORECAST' | 'OTB' | 'PRICING';
 @Component({
   selector: 'app-planning-workbench',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDateTimeInputComponent, TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
   templateUrl: './planning-workbench.component.html',
   styleUrl: './planning-workbench.component.css',
 })
@@ -80,7 +82,7 @@ export class PlanningWorkbenchComponent {
     budget_basis: new FormControl<'RETAIL' | 'COST'>('RETAIL', { nonNullable: true }),
     valuation_basis: new FormControl<'RETAIL' | 'COST'>('RETAIL', { nonNullable: true }),
     effective_from: new FormControl('2027-01-01', { nonNullable: true, validators: [Validators.required] }),
-    effective_to: new FormControl('2027-12-31', { nonNullable: true }),
+    effective_to: new FormControl<string | null>(null),
     commitments_mode: new FormControl<'ADDITIONAL' | 'INCLUDED_IN_ON_ORDER'>('ADDITIONAL', { nonNullable: true }),
     actual_receipts_reduce_otb: new FormControl(true, { nonNullable: true }),
   });
@@ -111,8 +113,8 @@ export class PlanningWorkbenchComponent {
     market_scope: new FormControl('ADDIS_ABABA', { nonNullable: true, validators: [Validators.required, Validators.maxLength(160)] }),
     account_reference: new FormControl('', { nonNullable: true }),
     currency: new FormControl('ETB', { nonNullable: true, validators: [Validators.required, Validators.maxLength(3)] }),
-    effective_from: new FormControl('2027-01-01T00:00', { nonNullable: true, validators: [Validators.required] }),
-    effective_to: new FormControl('2027-12-31T23:59', { nonNullable: true }),
+    effective_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    effective_to: new FormControl<string | null>(null),
   });
 
   readonly priceLineForm = new FormGroup({
@@ -129,8 +131,8 @@ export class PlanningWorkbenchComponent {
     promotion_type: new FormControl<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE', { nonNullable: true }),
     discount_value: new FormControl('10.0000', { nonNullable: true, validators: [Validators.required, Validators.min(0.0001)] }),
     stack_policy: new FormControl('NO_STACK', { nonNullable: true }),
-    starts_at: new FormControl('2027-06-01T00:00', { nonNullable: true, validators: [Validators.required] }),
-    ends_at: new FormControl('2027-06-30T23:59', { nonNullable: true, validators: [Validators.required] }),
+    starts_at: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    ends_at: new FormControl<string | null>(null, { validators: [Validators.required] }),
     margin_floor: new FormControl('15.0000', { nonNullable: true }),
     budget_amount: new FormControl('50000.0000', { nonNullable: true }),
     funded_by: new FormControl('BRAND', { nonNullable: true }),
@@ -415,8 +417,8 @@ export class PlanningWorkbenchComponent {
       market_scope: value.market_scope.trim(),
       account_reference: value.account_reference.trim() || null,
       currency: value.currency.trim().toUpperCase(),
-      effective_from: new Date(value.effective_from).toISOString(),
-      effective_to: value.effective_to.trim() ? new Date(value.effective_to).toISOString() : null,
+      effective_from: value.effective_from ?? '',
+      effective_to: value.effective_to || null,
     }), 'Draft price-list version created.', () => this.loadAll());
   }
 
@@ -463,8 +465,8 @@ export class PlanningWorkbenchComponent {
       promotion_type: value.promotion_type,
       discount_value: value.discount_value,
       stack_policy: value.stack_policy,
-      starts_at: new Date(value.starts_at).toISOString(),
-      ends_at: new Date(value.ends_at).toISOString(),
+      starts_at: value.starts_at ?? '',
+      ends_at: value.ends_at ?? '',
       margin_floor: value.margin_floor.trim() || null,
       budget_amount: value.budget_amount.trim() || null,
       funded_by: value.funded_by.trim() || null,

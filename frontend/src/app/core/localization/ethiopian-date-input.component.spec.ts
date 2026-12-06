@@ -9,10 +9,11 @@ import { EthiopianDateInputComponent } from './ethiopian-date-input.component';
 @Component({
   standalone: true,
   imports: [ReactiveFormsModule, EthiopianDateInputComponent],
-  template: '<label for="test-date">Test date</label><app-ethiopian-date-input inputId="test-date" [formControl]="date" />',
+  template: '<label for="test-date">Test date</label><app-ethiopian-date-input inputId="test-date" [formControl]="date" /><app-ethiopian-date-input inputId="required-date" [formControl]="requiredDate" [required]="true" />',
 })
 class DateInputHostComponent {
   readonly date = new FormControl<string | null>('2026-09-11');
+  readonly requiredDate = new FormControl<string | null>(null);
 }
 
 describe('EthiopianDateInputComponent', () => {
@@ -102,6 +103,18 @@ describe('EthiopianDateInputComponent', () => {
     expect(fixture.componentInstance.date.value).toBe('2026-09-11');
     expect(fixture.componentInstance.date.invalid).toBe(true);
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('valid Ethiopian date');
+  });
+
+  it('enforces a dynamically required canonical date field', () => {
+    expect(fixture.componentInstance.requiredDate.invalid).toBe(true);
+
+    const requiredInput = fixture.nativeElement.querySelector('#required-date') as HTMLInputElement;
+    requiredInput.value = '2026-12-02';
+    requiredInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.requiredDate.value).toBe('2026-12-02');
+    expect(fixture.componentInstance.requiredDate.valid).toBe(true);
   });
 
   it('marks the control touched on blur and respects disabled form state', () => {

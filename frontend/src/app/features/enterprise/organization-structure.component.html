@@ -108,11 +108,11 @@
         </div>
         <div class="field">
           <label for="unit-from">Effective from</label>
-          <input id="unit-from" type="date" formControlName="valid_from" required>
+          <app-ethiopian-date-input inputId="unit-from" formControlName="valid_from" [required]="true"></app-ethiopian-date-input>
         </div>
         <div class="field">
           <label for="unit-to">Effective to (optional)</label>
-          <input id="unit-to" type="date" formControlName="valid_to">
+          <app-ethiopian-date-input inputId="unit-to" formControlName="valid_to"></app-ethiopian-date-input>
         </div>
         <div class="field full-width">
           <label for="unit-reason">Reason for creating this organizational unit</label>
@@ -266,11 +266,11 @@
                 </div>
                 <div class="field">
                   <label for="position-from">Effective from</label>
-                  <input id="position-from" type="date" formControlName="valid_from" required>
+                  <app-ethiopian-date-input inputId="position-from" formControlName="valid_from" [required]="true"></app-ethiopian-date-input>
                 </div>
                 <div class="field">
                   <label for="position-to">Effective to</label>
-                  <input id="position-to" type="date" formControlName="valid_to">
+                  <app-ethiopian-date-input inputId="position-to" formControlName="valid_to"></app-ethiopian-date-input>
                 </div>
                 <div class="field full-width">
                   <label for="position-reason">Reason for creating this job position</label>
@@ -347,8 +347,8 @@
                     }
                   </select>
                 </div>
-                <div class="field"><label for="manager-from">Effective from</label><input id="manager-from" type="date" formControlName="valid_from"></div>
-                <div class="field"><label for="manager-to">Effective to</label><input id="manager-to" type="date" formControlName="valid_to"></div>
+                <div class="field"><label for="manager-from">Effective from</label><app-ethiopian-date-input inputId="manager-from" formControlName="valid_from" [required]="true"></app-ethiopian-date-input></div>
+                <div class="field"><label for="manager-to">Effective to</label><app-ethiopian-date-input inputId="manager-to" formControlName="valid_to"></app-ethiopian-date-input></div>
                 <div class="field full-width"><label for="manager-reason">Reason / record reference</label><input id="manager-reason" formControlName="reason" maxlength="1000" required></div>
               </div>
               <div class="form-actions">
@@ -444,8 +444,8 @@
               <option value="FUNCTIONAL">Functional / dotted-line reporting</option>
             </select>
           </div>
-          <div class="field"><label for="report-from">Effective from</label><input id="report-from" type="date" formControlName="valid_from"></div>
-          <div class="field"><label for="report-to">Effective to</label><input id="report-to" type="date" formControlName="valid_to"></div>
+          <div class="field"><label for="report-from">Effective from</label><app-ethiopian-date-input inputId="report-from" formControlName="valid_from" [required]="true"></app-ethiopian-date-input></div>
+          <div class="field"><label for="report-to">Effective to</label><app-ethiopian-date-input inputId="report-to" formControlName="valid_to"></app-ethiopian-date-input></div>
           <div class="field full-width"><label for="report-reason">Reason / record reference</label><input id="report-reason" formControlName="reason" maxlength="1000" required></div>
         </div>
         <div class="form-actions">

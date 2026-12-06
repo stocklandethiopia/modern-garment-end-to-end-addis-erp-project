@@ -59,10 +59,10 @@
             <input formControlName="target_market" maxlength="160" placeholder="Leave blank for tenant-wide fallback">
           </label>
           <label>Effective from
-            <input type="date" formControlName="effective_from">
+            <app-ethiopian-date-input inputId="evidence-policy-workbench-effective-from-1" formControlName="effective_from"></app-ethiopian-date-input>
           </label>
           <label>Effective to (optional)
-            <input type="date" formControlName="effective_to">
+            <app-ethiopian-date-input inputId="evidence-policy-workbench-effective-to-2" formControlName="effective_to"></app-ethiopian-date-input>
           </label>
           <label class="full-span">Change reason
             <textarea formControlName="change_reason" rows="2" maxlength="5000"></textarea>

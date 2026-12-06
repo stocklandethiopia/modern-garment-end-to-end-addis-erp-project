@@ -55,10 +55,10 @@
             <input type="number" min="1" formControlName="version_no">
           </label>
           <label>Effective from
-            <input type="date" formControlName="effective_from">
+            <app-ethiopian-date-input inputId="manufacturing-routes-effective-from-1" formControlName="effective_from"></app-ethiopian-date-input>
           </label>
           <label>Effective through
-            <input type="date" formControlName="effective_to">
+            <app-ethiopian-date-input inputId="manufacturing-routes-effective-to-2" formControlName="effective_to"></app-ethiopian-date-input>
           </label>
           <label class="full-span">Route reason / process intent
             <textarea formControlName="route_reason" rows="2" maxlength="2000" placeholder="Explain why this route and these department handoffs apply to the style revision."></textarea>
