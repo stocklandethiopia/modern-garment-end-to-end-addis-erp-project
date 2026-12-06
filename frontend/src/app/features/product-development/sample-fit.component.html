@@ -52,7 +52,7 @@
           <label>Requested quantity<input type="number" min="1" max="200" formControlName="requested_quantity"></label>
           <label>Requested sizes<input formControlName="requested_size_codes" placeholder="S, M, L"></label>
           <label>Colour codes<input formControlName="requested_colour_codes" placeholder="NAVY, OLIVE"></label>
-          <label>Required by<input type="date" formControlName="required_by"></label>
+          <label>Required by<app-ethiopian-date-input inputId="sample-fit-required-by-1" formControlName="required_by"></app-ethiopian-date-input></label>
           <label class="full-span">Sample purpose<textarea rows="3" formControlName="purpose" placeholder="Fit validation, size-set approval, photo sample, pre-production verification, etc."></textarea></label>
           <div class="form-footer full-span"><p>Request and round 1 are created together. The sample-room record does not post material issue/return or inventory movements.</p><button class="primary-button" type="submit" [disabled]="saving()">Create sample request</button></div>
         </form>
@@ -128,7 +128,7 @@
                   <label>Fit size<select formControlName="fit_size_code"><option value="">Select requested size</option>@for (size of availableFitSizes(); track size) { <option [value]="size">{{ size }}</option> }</select></label>
                   <label>Fit model code<input formControlName="fit_model_code" placeholder="FIT-M-01" autocomplete="off"></label>
                   <label>Posture<select formControlName="posture_code"><option value="STANDING">Standing</option><option value="SITTING">Sitting</option><option value="MOVING">Movement</option><option value="OTHER">Other</option></select></label>
-                  <label>Session date<input type="date" formControlName="session_date"></label>
+                  <label>Session date<app-ethiopian-date-input inputId="sample-fit-session-date-2" formControlName="session_date"></app-ethiopian-date-input></label>
                   <label class="full-span">Fit condition notes<textarea rows="2" formControlName="condition_notes" placeholder="Garment condition, base layer, footwear, wash/press condition, movement task"></textarea></label>
                   <div class="form-footer full-span"><p>Use a non-identifying fit model code; do not enter a person's name or direct identifier.</p><button class="primary-button" type="submit" [disabled]="saving()">Create fit session</button></div>
                 </form>
