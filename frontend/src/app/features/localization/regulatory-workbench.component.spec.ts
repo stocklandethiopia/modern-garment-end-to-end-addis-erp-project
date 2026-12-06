@@ -317,7 +317,7 @@ describe('RegulatoryWorkbenchComponent', () => {
     expect(fixture.componentInstance.legalSourceCatalogue()?.catalogue_sha256).toBe('c'.repeat(64));
     expect(fixture.nativeElement.textContent).toContain('Ethiopia legal-source discovery catalogue');
     expect(fixture.nativeElement.textContent).toContain('NOT VERIFIED');
-    expect(fixture.nativeElement.textContent).toContain('no legal issuer');
+    expect(fixture.nativeElement.textContent).toContain('not a legal-issuer determination');
 
     fixture.componentInstance.toggleLegalSourceSelection('ET-LEGAL-001', {
       target: { checked: true },
