@@ -332,3 +332,25 @@ Date-only values remain date-only. Datetime values remain explicit instants. No 
 - Platform-wide operator effective-window dates remain outside tenant-calendar adoption as global control-plane dates.
 
 The date-only and datetime controls are not interchangeable: date-only API values remain Gregorian `YYYY-MM-DD`; datetime values are UTC instants. The new component tests cover the IANA-zone round-trip, tenant-zone changes and DST rejection, while Ethiopian date input tests include required and nullable values. No legal source capture/verification, statutory rule value, currency conversion or activation is inferred by this UI work.
+
+
+## 6 December 2026 — unified official-source URL policy (existing PROD-WP02-001 / PROD-WP02-002 / PROD-WP02-008)
+
+**Working branch:** `work/wp02-official-source-url-policy-2026-12-06`.  
+**Canonical base:** `delivery/autonomous-wp-01-16` at `21b357c16621472e37a0dca1d02a0af15c2a54bd`.  
+**Existing ownership:** existing authority/source inventory, source provenance and monitoring task/CAP mappings; no new task, CAP, R3 or GAR identity is created.
+
+### Executable source
+
+- `backend/app/Services/Localization/OfficialSourceUrlPolicy.php` is the shared validation policy for authority-host allowlists.
+- `RegulatorySourceGovernanceService::assertOfficialSourceUrl()` delegates to the shared policy before an instrument/version source URL is persisted.
+- `RegulatorySourceMonitorService::assertAllowedOfficialUrl()` delegates to the same policy before a scheduled request is made.
+- The policy requires HTTPS, an FQDN on the authority's exact configured host or subdomain allowlist, and rejects URL credentials, IP literals, malformed/single-label hostnames, control/whitespace/backslash input and non-default ports. Explicit port 443 is equivalent to the HTTPS default. Query strings and fragments are preserved for official document/revision/section references.
+
+### Regression coverage
+
+- `RegulatorySourceGovernanceWorkflowTest::test_official_source_url_policy_rejects_credentials_custom_ports_ip_literals_and_unlisted_domains` tests invalid host/URL classes and valid allowlisted subdomains.
+- `test_instrument_registration_rejects_credentials_and_custom_ports_on_an_allowlisted_host` proves a source URL accepted by the authority host allowlist is still rejected when credentials or a non-default port are present, with no instrument persisted.
+- `test_source_monitor_rejects_unsafe_stored_url_before_network_request` simulates an unsafe legacy source URL and asserts the scheduler records a fetch failure without sending an HTTP request.
+
+The change does not fetch or decide legal source content, does not create or activate statutory rules, and does not change source bytes or the existing independent verification/approval workflow. It aligns both URL entry points to one fail-closed policy and is an engineering hardening slice, not full completion of WP-02 source inventory, capture, review or monitoring tasks.
