@@ -4,7 +4,7 @@
     <h1>Good morning. Your operating system starts here.</h1>
     <p class="intro">A connected workspace for product development, sourcing, manufacturing, commerce and enterprise control.</p>
   </div>
-  <div class="date-chip">{{ checkedAt() ? (checkedAt() | date:'EEE, d MMM y · HH:mm') : 'Environment check pending' }}</div>
+  <div class="date-chip">{{ checkedAt() ? (checkedAt() | tenantTimestamp) : 'Environment check pending' }}</div>
 </div>
 
 <section class="status-banner" aria-live="polite">
