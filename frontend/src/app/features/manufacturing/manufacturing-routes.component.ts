@@ -4,6 +4,7 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { ProductDevelopmentService, StyleDetail, StyleRecord } from '../product-development/product-development.service';
 import {
@@ -16,7 +17,7 @@ import {
 @Component({
   selector: 'app-manufacturing-routes',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
   templateUrl: './manufacturing-routes.component.html',
   styleUrl: './manufacturing-routes.component.css',
 })
