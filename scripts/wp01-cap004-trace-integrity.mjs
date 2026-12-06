@@ -11,7 +11,8 @@ const TRACE_SOURCE_FIELDS = [
   'operator_runbook_trace',
 ];
 
-const SOURCE_ROOTS = ['backend', 'frontend', 'docs', 'scripts', '.github'];
+export const TRACE_SOURCE_ROOTS = ['backend', 'frontend', 'docs', 'scripts', '.github'];
+const SOURCE_ROOTS = TRACE_SOURCE_ROOTS;
 const FILE_TOKEN_PATTERN = /(?:\.{1,2}\/)?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:php|ts|tsx|js|jsx|mjs|cjs|html|css|scss|json|csv|md|yaml|yml|xml|sh|py|txt|sql|lock|toml|ini|conf|example)\b/gi;
 
 function isExplicitMissingSourceDisposition(value) {
@@ -68,8 +69,20 @@ function resolveRelativeTracePath(candidate, contextDirectory, pathExists) {
   if (typeof pathExists === 'function') {
     const existing = candidates.find(sourcePath => pathExists(sourcePath));
     if (existing) return existing;
+
+    // Source maps sometimes continue a list with a bare filename even when
+    // the next item moves into another domain folder. Resolve that filename
+    // only when the exact repository tree contains one unambiguous match.
+    if (typeof pathExists.resolveBasename === 'function') {
+      const basenameMatches = pathExists.resolveBasename(path.posix.basename(candidate));
+      if (Array.isArray(basenameMatches) && basenameMatches.length === 1) {
+        return basenameMatches[0];
+      }
+    }
   }
 
+  // Preserve an unresolved candidate so findMissingTraceSourcePaths fails
+  // closed instead of silently dropping an unresolvable source reference.
   return candidates[0];
 }
 
