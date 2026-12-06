@@ -67,7 +67,7 @@ describe('tenant-aware localization pipes', () => {
     expect(currency.transform(100, 'USD')).toContain('USD');
 
     activeTenant.update((tenant) => tenant ? { ...tenant, locale: 'am' } : tenant);
-    expect(number.transform(1234.5, 2)).toBeTruthy();
+    expect(number.transform('1234.50', 2)).toBeTruthy();
     expect(currency.transform(1234.5)).toContain('ETB');
   });
 
@@ -77,6 +77,7 @@ describe('tenant-aware localization pipes', () => {
     expect(timestamp.transform(undefined)).toBe('—');
     expect(timestamp.transform('not-a-timestamp')).toBe('—');
     expect(number.transform(Number.NaN)).toBe('—');
+    expect(number.transform('not-a-decimal')).toBe('—');
     expect(currency.transform(Number.POSITIVE_INFINITY)).toBe('—');
   });
 });
