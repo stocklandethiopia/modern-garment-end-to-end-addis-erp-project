@@ -28,7 +28,7 @@ The worker runs ordinary reads/writes through the runtime \`pgsql\` connection w
 
 ## Durable event records
 
-Each accepted observation and its monitor-state change commit in one tenant-scoped PostgreSQL transaction. The same transaction writes an internal record to the existing `integration_outbox_events` table:
+Each accepted observation and its monitor-state change commit in one tenant-scoped PostgreSQL transaction. When an observation starts a failure sequence, detects changed bytes or records recovery, the same transaction also writes an internal record to the existing `integration_outbox_events` table:
 
 - A changed response emits `RegulatorySourceMonitorChangeDetected.v1` with the prior and observed SHA-256 values, source-version ID, response metadata and immutable observation ID.
 - The first failure in a consecutive failure sequence emits `RegulatorySourceMonitorFailureStarted.v1`. Further failures do not generate repeated start events.
