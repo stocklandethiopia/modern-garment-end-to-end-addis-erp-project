@@ -161,7 +161,7 @@ export class OrganizationStructureComponent {
       validators: [Validators.required, Validators.maxLength(180)],
     }),
     unit_type: new FormControl('DEPARTMENT', { nonNullable: true, validators: [Validators.required] }),
-    valid_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    valid_from: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     valid_to: new FormControl<string | null>(null),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(1000)] }),
   });
@@ -179,14 +179,14 @@ export class OrganizationStructureComponent {
     job_family: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
     grade: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(80)] }),
     position_class: new FormControl('PROFESSIONAL', { nonNullable: true, validators: [Validators.required] }),
-    valid_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    valid_from: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     valid_to: new FormControl<string | null>(null),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(1000)] }),
   });
 
   readonly managerForm = new FormGroup({
     manager_position_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    valid_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    valid_from: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     valid_to: new FormControl<string | null>(null),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(1000)] }),
   });
@@ -195,7 +195,7 @@ export class OrganizationStructureComponent {
     subject_position_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     manager_position_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     reporting_type: new FormControl<'SOLID_LINE' | 'FUNCTIONAL'>('SOLID_LINE', { nonNullable: true }),
-    valid_from: new FormControl<string | null>(null, { validators: [Validators.required] }),
+    valid_from: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     valid_to: new FormControl<string | null>(null),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(1000)] }),
   });
@@ -399,12 +399,12 @@ export class OrganizationStructureComponent {
       job_family: '',
       grade: '',
       position_class: 'PROFESSIONAL',
-      valid_from: null,
+      valid_from: '',
       valid_to: null,
     });
     this.managerForm.reset({
       manager_position_id: '',
-      valid_from: null,
+      valid_from: '',
       valid_to: null,
       reason: '',
     });
@@ -502,7 +502,7 @@ export class OrganizationStructureComponent {
           unit_code: '',
           unit_name: '',
           unit_type: 'DEPARTMENT',
-          valid_from: null,
+          valid_from: '',
           valid_to: null,
           reason: '',
         });
@@ -553,7 +553,7 @@ export class OrganizationStructureComponent {
           job_family: '',
           grade: '',
           position_class: 'PROFESSIONAL',
-          valid_from: null,
+          valid_from: '',
           valid_to: null,
           reason: '',
         });
@@ -592,7 +592,7 @@ export class OrganizationStructureComponent {
         this.loadManagerPage(tenantId, 1, unitId);
         this.savingManager.set(false);
         this.showManagerForm.set(false);
-        this.managerForm.reset({ manager_position_id: '', valid_from: null, valid_to: null, reason: '' });
+        this.managerForm.reset({ manager_position_id: '', valid_from: '', valid_to: null, reason: '' });
         this.successMessage.set('Manager position assigned for the stated period. This identifies a job slot, not a human incumbent.');
       },
       error: (error: HttpErrorResponse) => {
@@ -634,7 +634,7 @@ export class OrganizationStructureComponent {
           subject_position_id: '',
           manager_position_id: '',
           reporting_type: 'SOLID_LINE',
-          valid_from: null,
+          valid_from: '',
           valid_to: null,
           reason: '',
         });
