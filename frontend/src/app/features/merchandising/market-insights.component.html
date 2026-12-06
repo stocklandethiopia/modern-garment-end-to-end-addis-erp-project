@@ -253,7 +253,7 @@
                 <span class="type-label">{{ insight.insight_type.replaceAll('_', ' ') }}</span>
                 <h3>{{ insight.title }}</h3>
               </div>
-              <span class="date-label">{{ insight.observed_at | date:'d MMM y, HH:mm' }}</span>
+              <span class="date-label">{{ insight.observed_at | tenantTimestamp }}</span>
             </div>
             <p class="insight-summary">{{ insight.summary }}</p>
             <div class="insight-meta">

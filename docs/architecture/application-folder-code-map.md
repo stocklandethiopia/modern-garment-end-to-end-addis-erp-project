@@ -519,6 +519,7 @@ This is a WP-02 engineering candidate, not accepted legal content. No statutory 
 | Currency, number and local format presentation | `EthiopiaLocaleService` | ETB default; other ISO currency codes; English/Amharic month/address labels; Unicode-safe address formatting; configurable document-number rendering without client-side sequence allocation. |
 | WP-02 integration | `frontend/src/app/features/localization/regulatory-workbench.component.*` | The regulatory source workbench integrates the calendar-aware control in its effective/publication date fields and displays date ranges in both calendars. |
 | Regression coverage | `frontend/src/app/core/localization/*.spec.ts`; `frontend/src/app/core/date-input.spec.ts`; regulatory workbench component spec | Calendar round-trip/new-year/Pagume tests, locale/time-zone/currency/numbering tests, DST gap/overlap tests, input CVA validation and active-tenant workbench display tests. |
+| Tenant-aware display pipes | `frontend/src/app/core/localization/tenant-format.pipes.ts`; `tenant-format.pipes.spec.ts` | Tenant calendar/date, IANA-zone timestamp, locale-aware number and ISO-currency formatting; used by tenant membership, manufacturing, merchandising, product development, sample-fit and overview workbenches. Platform-wide operator/tenant administration date views remain intentionally UTC. |
 
 This map records canonical source ownership, not complete WP-02 acceptance. Module-wide adoption and complete country-pack/domain coverage remain assigned to the existing PROD-WP tasks.
 

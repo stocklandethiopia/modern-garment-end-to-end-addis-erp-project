@@ -1,15 +1,15 @@
-import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { TenantInvitation, TenantMember, TenantMemberService } from './tenant-member.service';
 
 @Component({
   selector: 'app-tenant-members',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [TenantTimestampPipe, ReactiveFormsModule],
   templateUrl: './tenant-members.component.html',
   styleUrl: './tenant-members.component.css',
 })

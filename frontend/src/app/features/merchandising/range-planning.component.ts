@@ -1,10 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantDatePipe } from '../../core/localization/tenant-format.pipes';
 import {
   AssortmentAccountTermsInput,
   AssortmentAccountTermsRecord,
@@ -24,7 +24,7 @@ type PlanningTab = 'FOUNDATION' | 'COLLECTIONS' | 'RANGE' | 'ASSORTMENT';
 @Component({
   selector: 'app-range-planning',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [TenantDatePipe, ReactiveFormsModule],
   templateUrl: './range-planning.component.html',
   styleUrl: './range-planning.component.css',
 })

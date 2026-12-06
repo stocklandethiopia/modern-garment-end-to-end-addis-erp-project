@@ -124,7 +124,7 @@
               <div class="record-main">
                 <strong>{{ run.scenario_code }}</strong>
                 <span>{{ run.grain }} · {{ run.method }}</span>
-                <small>{{ run.forecast_start | date:'d MMM y' }} – {{ run.forecast_end | date:'d MMM y' }}</small>
+                <small>{{ run.forecast_start | tenantDate }} – {{ run.forecast_end | tenantDate }}</small>
               </div>
               <span class="status-pill" [class.published]="run.status === 'PUBLISHED'">{{ run.status }}</span>
               <button type="button" class="text-button" (click)="openForecastRun(run)">View run</button>
@@ -154,7 +154,7 @@
           <tbody>
             @for (forecast of detail.forecasts; track forecast.id) {
               <tr>
-                <td>{{ forecast.time_bucket | date:'d MMM y' }}</td>
+                <td>{{ forecast.time_bucket | tenantDate }}</td>
                 <td><code>{{ forecast.dimension_refs | json }}</code></td>
                 <td class="numeric">{{ forecast.forecast_quantity }}</td>
                 <td class="numeric">{{ forecast.forecast_value ?? '—' }} {{ forecast.currency ?? '' }}</td>
@@ -395,7 +395,7 @@
               <div class="record-main">
                 <strong>{{ list.code }} · v{{ list.version_no }}</strong>
                 <span>{{ list.channel_code }} · {{ list.market_scope }} · {{ list.currency }}</span>
-                <small>{{ list.effective_from | date:'d MMM y' }} – {{ list.effective_to ? (list.effective_to | date:'d MMM y') : 'Open end' }}</small>
+                <small>{{ list.effective_from | tenantDate }} – {{ list.effective_to ? (list.effective_to | tenantDate) : 'Open end' }}</small>
               </div>
               <span class="status-pill" [class.published]="list.status === 'PUBLISHED'">{{ list.status }}</span>
               <button type="button" class="text-button" (click)="selectPriceList(list)">Select</button>
@@ -488,7 +488,7 @@
             <div class="record-main">
               <strong>{{ promotion.code }}</strong>
               <span>{{ promotion.promotion_type }} · {{ promotion.discount_value }} · {{ promotion.stack_policy }}</span>
-              <small>{{ promotion.starts_at | date:'d MMM y' }} – {{ promotion.ends_at | date:'d MMM y' }}</small>
+              <small>{{ promotion.starts_at | tenantTimestamp }} – {{ promotion.ends_at | tenantTimestamp }}</small>
             </div>
             <span class="status-pill" [class.published]="promotion.status === 'APPROVED'">{{ promotion.status }}</span>
             @if (promotion.status === 'DRAFT') {

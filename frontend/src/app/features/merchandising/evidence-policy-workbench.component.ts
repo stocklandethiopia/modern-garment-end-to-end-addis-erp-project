@@ -1,9 +1,9 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantDatePipe } from '../../core/localization/tenant-format.pipes';
 import {
   EvidenceInitiativeType,
   EvidenceInsightType,
@@ -15,7 +15,7 @@ import {
 @Component({
   selector: 'app-evidence-policy-workbench',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [TenantDatePipe, ReactiveFormsModule],
   templateUrl: './evidence-policy-workbench.component.html',
   styleUrl: './evidence-policy-workbench.component.css',
 })

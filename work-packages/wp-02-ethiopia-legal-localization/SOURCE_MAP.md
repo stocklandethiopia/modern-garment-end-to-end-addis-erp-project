@@ -257,3 +257,39 @@ Regression tests cover the pinned 33-entry catalogue, tenant import replay/idemp
 The PostgreSQL upgrade rehearsal in `scripts/verify-postgresql-upgrade.sh` now carries migration 000048 in the ordered train and independently rolls back/reapplies 000048, 000047 and 000046, verifying discovery-table RLS, its tenant policy and immutable trigger while preserving the existing source-monitor and inventory-payload controls. The source-register SHA-1 check still pins the repository-root register; only the Laravel test path was corrected to resolve that same root-level file.
 
 This is an executable source-discovery increment under existing task/CAP ownership. It does not close CAP-006 or CAP-007, PROD-WP02-001/002/008 or whole WP-02; actual official instrument capture, regional/establishment source completeness, professional legal review, effective-dated rule/domain integration and downstream payroll/finance evidence remain in scope. The WP-01–WP-16 fixed sequence and all 128 R3 implementation states remain unchanged.
+
+
+## 6 December 2026 — tenant-aware localization across ERP workbenches (existing PROD-WP02-004 / CAP-006–CAP-007)
+
+**Working branch:** `work/wp02-tenant-locale-runtime-adoption-2026-12-06`.  
+**Base includes the in-flight CAP-008 monitoring code at:** `9185cfee10834d556f464a3d8a62c0fd6dacef88`.  
+**Existing ownership:** PROD-WP02-004 and its existing CAP-006/CAP-007 mapping; no task, CAP, R3 or GAR identifier is created.
+
+### Shared executable formatting layer
+
+- `frontend/src/app/core/localization/tenant-format.pipes.ts` defines standalone impure Angular pipes that read the active tenant's existing `EthiopiaLocaleService`: `tenantDate` (Gregorian, Ethiopian or both calendars), `tenantTimestamp` (tenant IANA time zone), `tenantNumber` (locale-aware decimal presentation), and `tenantCurrency` (ETB default or an explicit ISO currency code).
+- Persisted API date-only values remain canonical Gregorian `YYYY-MM-DD`; timestamps remain UTC instants. The pipes only change presentation and do not mutate stored values or apply FX conversion.
+- Null/malformed display values resolve to a neutral em dash so a single invalid field cannot break a workbench render.
+
+### Tenant-facing workbench adoption
+
+- `frontend/src/app/features/enterprise/tenant-members.component.*`
+- `frontend/src/app/features/manufacturing/manufacturing-routes.component.*`
+- `frontend/src/app/features/merchandising/evidence-policy-workbench.component.*`
+- `frontend/src/app/features/merchandising/initiatives.component.*`
+- `frontend/src/app/features/merchandising/market-insights.component.*`
+- `frontend/src/app/features/merchandising/merchandising-dashboard.component.*`
+- `frontend/src/app/features/merchandising/planning-workbench.component.*`
+- `frontend/src/app/features/merchandising/range-planning.component.*`
+- `frontend/src/app/features/product-development/product-development.component.*`
+- `frontend/src/app/features/product-development/sample-fit.component.*`
+- `frontend/src/app/pages/overview/overview.component.*`
+
+Tenant business date/time and number display now uses the shared tenant format pipes rather than browser-default Angular date/number formatting. Platform-wide operator and tenant administration views retain explicit UTC presentation because they are global control-plane records, not tenant business screens.
+
+### Regression coverage
+
+- `frontend/src/app/core/localization/tenant-format.pipes.spec.ts` covers Gregorian/Ethiopian and Amharic rendering, tenant IANA time-zone switching, number/currency output, and null/malformed values.
+- Existing `EthiopiaLocaleService`, Ethiopian calendar, date-input and regulatory workbench tests remain authoritative for conversion boundaries and tenant date/time behavior.
+
+This is a runtime localization adoption increment, not whole-task completion. Additional domain-specific forms, document-number policies, address fields, complete Amharic resource catalogs, legal-source/rule packs and task-level end-to-end scenarios remain part of the existing PROD-WP02 tasks. No legal value, exchange rate, statutory rule or activation state is introduced.

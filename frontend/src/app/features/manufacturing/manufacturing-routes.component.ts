@@ -1,9 +1,10 @@
-import { DatePipe, JsonPipe } from '@angular/common';
+import { JsonPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantDatePipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { ProductDevelopmentService, StyleDetail, StyleRecord } from '../product-development/product-development.service';
 import {
   ManufacturingRoute,
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-manufacturing-routes',
   standalone: true,
-  imports: [DatePipe, JsonPipe, ReactiveFormsModule],
+  imports: [TenantDatePipe, TenantTimestampPipe, JsonPipe, ReactiveFormsModule],
   templateUrl: './manufacturing-routes.component.html',
   styleUrl: './manufacturing-routes.component.css',
 })

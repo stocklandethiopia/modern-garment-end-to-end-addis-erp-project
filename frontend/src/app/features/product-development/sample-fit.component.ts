@@ -1,10 +1,11 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, Observable } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantDatePipe, TenantNumberPipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import {
   FitDecisionInput,
   FitObservationInput,
@@ -23,7 +24,7 @@ import {
 @Component({
   selector: 'app-sample-fit',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule],
+  imports: [TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, ReactiveFormsModule],
   templateUrl: './sample-fit.component.html',
   styleUrl: './sample-fit.component.css',
 })

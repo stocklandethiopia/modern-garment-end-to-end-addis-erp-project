@@ -1,10 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, Observable } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { RangeLineRecord, RangePlanRecord, RangePlanningService } from '../merchandising/range-planning.service';
 import {
   ProductBrief,
@@ -23,7 +23,7 @@ type DevelopmentTab = 'BRIEFS' | 'STYLES';
 @Component({
   selector: 'app-product-development',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [TenantTimestampPipe, ReactiveFormsModule],
   templateUrl: './product-development.component.html',
   styleUrl: './product-development.component.css',
 })
