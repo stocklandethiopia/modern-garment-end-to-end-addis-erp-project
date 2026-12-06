@@ -14,24 +14,23 @@ use RuntimeException;
  */
 class PublicOfficialSourceAddressResolver
 {
-    private const NON_PUBLIC_IPV4_CIDRS = [
-        '0.0.0.0/8',
-        '10.0.0.0/8',
-        '100.64.0.0/10',
-        '127.0.0.0/8',
-        '169.254.0.0/16',
-        '172.16.0.0/12',
-        '192.0.0.0/24',
-        '192.0.2.0/24',
-        '192.88.99.0/24',
-        '192.168.0.0/16',
-        '198.18.0.0/15',
-        '198.51.100.0/24',
-        '203.0.113.0/24',
-        '224.0.0.0/4',
-        '240.0.0.0/4',
+    private const NON_PUBLIC_IPV4_RANGES = [
+        [0x00000000, 8],
+        [0x0A000000, 8],
+        [0x64400000, 10],
+        [0x7F000000, 8],
+        [0xA9FE0000, 16],
+        [0xAC100000, 12],
+        [0xC0000000, 24],
+        [0xC0000200, 24],
+        [0xC0586300, 24],
+        [0xC0A80000, 16],
+        [0xC6120000, 15],
+        [0xC6336400, 24],
+        [0xCB007100, 24],
+        [0xE0000000, 4],
+        [0xF0000000, 4],
     ];
-
     public function resolve(string $hostname): string
     {
         $host = strtolower(rtrim(trim($hostname), '.'));
@@ -77,26 +76,12 @@ class PublicOfficialSourceAddressResolver
             return false;
         }
 
-        foreach (self::NON_PUBLIC_IPV4_CIDRS as $cidr) {
-            [$network, $prefixText] = explode('/', $cidr, 2);
-            $packedNetwork = inet_pton($network);
-            $prefix = (int) $prefixText;
-            if ($packedNetwork === false) {
-                continue;
-            }
+        $unpacked = unpack('Naddress', $packedAddress);
+        $numericAddress = (int) ($unpacked['address'] ?? 0);
 
-            $wholeBytes = intdiv($prefix, 8);
-            if (substr($packedAddress, 0, $wholeBytes) !== substr($packedNetwork, 0, $wholeBytes)) {
-                continue;
-            }
-
-            $remainingBits = $prefix % 8;
-            if ($remainingBits === 0) {
-                return false;
-            }
-
-            $mask = (0xff << (8 - $remainingBits)) & 0xff;
-            if ((ord($packedAddress[$wholeBytes]) & $mask) === (ord($packedNetwork[$wholeBytes]) & $mask)) {
+        foreach (self::NON_PUBLIC_IPV4_RANGES as [$network, $prefix]) {
+            $mask = (0xFFFFFFFF << (32 - $prefix)) & 0xFFFFFFFF;
+            if (($numericAddress & $mask) === ($network & $mask)) {
                 return false;
             }
         }
