@@ -354,35 +354,7 @@ class RegulatorySourceMonitorService
 
     private function assertAllowedOfficialUrl(string $url, mixed $officialDomains, ?string $officialWebsite): void
     {
-        $parts = parse_url($url);
-        $host = strtolower((string) ($parts['host'] ?? ''));
-        if (($parts['scheme'] ?? null) !== 'https'
-            || $host === ''
-            || isset($parts['user'])
-            || isset($parts['pass'])
-            || (isset($parts['port']) && (int) $parts['port'] !== 443)
-            || filter_var($host, FILTER_VALIDATE_IP) !== false
-            || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
-            || ! str_contains($host, '.')) {
-            throw new RuntimeException('Source URL is not an allowed HTTPS hostname.');
-        }
-
-        $domains = is_array($officialDomains)
-            ? $officialDomains
-            : (json_decode((string) $officialDomains, true) ?: []);
-        $websiteHost = strtolower((string) (parse_url((string) $officialWebsite, PHP_URL_HOST) ?: ''));
-        if ($websiteHost !== '') {
-            $domains[] = $websiteHost;
-        }
-
-        foreach (array_unique(array_map(static fn ($domain): string => strtolower(trim((string) $domain)), $domains)) as $domain) {
-            $domain = ltrim($domain, '.');
-            if ($domain !== '' && ($host === $domain || str_ends_with($host, '.'.$domain))) {
-                return;
-            }
-        }
-
-        throw new RuntimeException('Source URL host is not in the issuing authority official-domain allowlist.');
+        app(OfficialSourceUrlPolicy::class)->assertAllowed($url, $officialDomains, $officialWebsite);
     }
 
     private function errorObservation(string $code, string $summary, ?int $httpStatus): array
