@@ -98,11 +98,12 @@ TRAIN_COUNT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT"
     '2026_11_30_000043_add_route_condition_evaluation_evidence',
     '2026_11_30_000044_create_initiative_condition_fulfillment',
     '2026_12_01_000045_create_regulatory_source_governance',
-    '2026_12_05_000046_bind_inventory_movement_idempotency_to_payload'
+    '2026_12_05_000046_bind_inventory_movement_idempotency_to_payload',
+    '2026_12_06_000047_create_regulatory_source_monitoring'
   )")"
 FINAL_LAST="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$UPGRADE_DB_NAME" -Atc \
   "SELECT migration FROM public.migrations ORDER BY batch DESC, migration DESC LIMIT 1")"
-if [[ "$TRAIN_COUNT" != "14" || "$FINAL_LAST" != "2026_12_05_000046_bind_inventory_movement_idempotency_to_payload" ]]; then
+if [[ "$TRAIN_COUNT" != "15" || "$FINAL_LAST" != "2026_12_06_000047_create_regulatory_source_monitoring" ]]; then
   echo "Upgrade migration history mismatch: train-count=$TRAIN_COUNT final=$FINAL_LAST." >&2
   exit 1
 fi
@@ -117,11 +118,21 @@ echo "Export upgraded PostgreSQL schema and rerun exact inventory/RLS guard"
   php ../scripts/verify-postgresql-table-inventory.php "$CATALOG_FILE" ../docs/database/wp01-wp16-database-table-inventory-2026-12-01.csv
 )
 
-echo "Create an isolated clone to prove the newest migration rolls back and reapplies cleanly"
+echo "Clone the upgraded database and verify independent rollback/reapply for migrations 000047 and 000046"
 PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
   -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$ROLLBACK_DB_NAME\" WITH (FORCE)"
 PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d postgres \
   -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$ROLLBACK_DB_NAME\" OWNER \"$MIGRATION_USER\" TEMPLATE \"$UPGRADE_DB_NAME\""
+
+REGULATORY_TABLES_SQL="SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN (
+  'regulatory_authorities','regulatory_instruments','regulatory_instrument_versions',
+  'regulatory_source_verifications','regulatory_clauses','regulatory_instrument_relationships',
+  'regulatory_applicability_profiles','regulatory_change_proposals','regulatory_proposal_impacts',
+  'regulatory_review_decisions','regulatory_rule_activation_events','regulatory_obligations',
+  'regulatory_obligation_occurrences','regulatory_transaction_rule_snapshots'
+)"
+MONITOR_TABLES_SQL="SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN ('regulatory_source_monitors','regulatory_source_monitor_observations')"
+MONITOR_FUNCTION_SQL="SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='regulatory_source_monitor_due_tenants'"
 
 (
   cd "$REPO_ROOT/backend"
@@ -131,29 +142,45 @@ PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d p
     php artisan migrate:rollback --step=1 --force
 )
 
-ROLLBACK_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
-  "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN (
-    'regulatory_authorities','regulatory_instruments','regulatory_instrument_versions',
-    'regulatory_source_verifications','regulatory_clauses','regulatory_instrument_relationships',
-    'regulatory_applicability_profiles','regulatory_change_proposals','regulatory_proposal_impacts',
-    'regulatory_review_decisions','regulatory_rule_activation_events','regulatory_obligations',
-    'regulatory_obligation_occurrences','regulatory_transaction_rule_snapshots'
-  )")"
-if [[ "$ROLLBACK_TABLES" != "14" ]]; then
-  echo "Rollback of migration 000046 unexpectedly changed the 14 WP-02 regulatory tables (found $ROLLBACK_TABLES)." >&2
+ROLLBACK_REGULATORY_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$REGULATORY_TABLES_SQL")"
+ROLLBACK_MONITOR_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$MONITOR_TABLES_SQL")"
+ROLLBACK_MONITOR_FUNCTION="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$MONITOR_FUNCTION_SQL")"
+ROLLBACK_047_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+  "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000047_create_regulatory_source_monitoring'")"
+RETAINED_046_COLUMNS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+  "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='inventory_transactions' AND column_name IN ('idempotency_payload_sha256','idempotency_payload_version')")"
+RETAINED_046_CONSTRAINT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+  "SELECT count(*) FROM pg_constraint WHERE conname='inventory_transactions_idempotency_payload_check' AND conrelid='public.inventory_transactions'::regclass")"
+RETAINED_046_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+  "SELECT count(*) FROM public.migrations WHERE migration='2026_12_05_000046_bind_inventory_movement_idempotency_to_payload'")"
+if [[ "$ROLLBACK_REGULATORY_TABLES" != "14" || "$ROLLBACK_MONITOR_TABLES" != "0" || "$ROLLBACK_MONITOR_FUNCTION" != "0" || "$ROLLBACK_047_ROW" != "0" || "$RETAINED_046_COLUMNS" != "2" || "$RETAINED_046_CONSTRAINT" != "1" || "$RETAINED_046_ROW" != "1" ]]; then
+  echo "Migration 000047 rollback mismatch: regulatory=$ROLLBACK_REGULATORY_TABLES monitors=$ROLLBACK_MONITOR_TABLES function=$ROLLBACK_MONITOR_FUNCTION row=$ROLLBACK_047_ROW; migration 000046 preservation columns=$RETAINED_046_COLUMNS constraint=$RETAINED_046_CONSTRAINT row=$RETAINED_046_ROW." >&2
   exit 1
 fi
 
-ROLLBACK_PAYLOAD_COLUMNS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+echo "Migration 000047 rollback PASS; migration 000046 payload controls and 14 regulatory governance tables are preserved."
+
+(
+  cd "$REPO_ROOT/backend"
+  APP_ENV=testing APP_KEY="$APP_KEY_VALUE" APP_DEBUG=false \
+    DB_CONNECTION=pgsql_migrator DB_HOST="$PG_HOST" DB_PORT="$PG_PORT" DB_DATABASE="$ROLLBACK_DB_NAME" \
+    MIGRATION_DB_USERNAME="$MIGRATION_USER" MIGRATION_DB_PASSWORD="$MIGRATION_PASSWORD" \
+    php artisan migrate:rollback --step=1 --force
+)
+
+ROLLBACK_046_COLUMNS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='inventory_transactions' AND column_name IN ('idempotency_payload_sha256','idempotency_payload_version')")"
-ROLLBACK_PAYLOAD_CONSTRAINT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+ROLLBACK_046_CONSTRAINT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM pg_constraint WHERE conname='inventory_transactions_idempotency_payload_check' AND conrelid='public.inventory_transactions'::regclass")"
-ROLLBACK_MIGRATION_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+ROLLBACK_046_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM public.migrations WHERE migration='2026_12_05_000046_bind_inventory_movement_idempotency_to_payload'")"
-if [[ "$ROLLBACK_PAYLOAD_COLUMNS" != "0" || "$ROLLBACK_PAYLOAD_CONSTRAINT" != "0" || "$ROLLBACK_MIGRATION_ROW" != "0" ]]; then
-  echo "Migration 000046 rollback did not remove its two payload columns, check constraint and migration-history row." >&2
+ROLLBACK_REGULATORY_AFTER_046="$(PGPASSWORD="$ADMIN_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -d "$ROLLBACK_DB_NAME" -Atc "$REGULATORY_TABLES_SQL")"
+if [[ "$ROLLBACK_046_COLUMNS" != "0" || "$ROLLBACK_046_CONSTRAINT" != "0" || "$ROLLBACK_046_ROW" != "0" || "$ROLLBACK_REGULATORY_AFTER_046" != "14" ]]; then
+  echo "Migration 000046 rollback mismatch: columns=$ROLLBACK_046_COLUMNS constraint=$ROLLBACK_046_CONSTRAINT row=$ROLLBACK_046_ROW regulatory=$ROLLBACK_REGULATORY_AFTER_046." >&2
   exit 1
 fi
+
+echo "Migration 000046 payload rollback PASS; the 14 WP-02 regulatory governance tables remain intact."
 
 (
   cd "$REPO_ROOT/backend"
@@ -167,24 +194,16 @@ ROLLFORWARD_COLUMNS="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$
   "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='inventory_transactions' AND column_name IN ('idempotency_payload_sha256','idempotency_payload_version')")"
 ROLLFORWARD_CONSTRAINT="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM pg_constraint WHERE conname='inventory_transactions_idempotency_payload_check' AND conrelid='public.inventory_transactions'::regclass")"
-ROLLFORWARD_MIGRATION_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+ROLLFORWARD_046_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
   "SELECT count(*) FROM public.migrations WHERE migration='2026_12_05_000046_bind_inventory_movement_idempotency_to_payload'")"
-if [[ "$ROLLFORWARD_COLUMNS" != "2" || "$ROLLFORWARD_CONSTRAINT" != "1" || "$ROLLFORWARD_MIGRATION_ROW" != "1" ]]; then
-  echo "Migration 000046 reapply did not restore its two payload columns, check constraint and migration-history row." >&2
+ROLLFORWARD_MONITOR_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$MONITOR_TABLES_SQL")"
+ROLLFORWARD_MONITOR_FUNCTION="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$MONITOR_FUNCTION_SQL")"
+ROLLFORWARD_047_ROW="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
+  "SELECT count(*) FROM public.migrations WHERE migration='2026_12_06_000047_create_regulatory_source_monitoring'")"
+ROLLFORWARD_REGULATORY_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc "$REGULATORY_TABLES_SQL")"
+if [[ "$ROLLFORWARD_COLUMNS" != "2" || "$ROLLFORWARD_CONSTRAINT" != "1" || "$ROLLFORWARD_046_ROW" != "1" || "$ROLLFORWARD_MONITOR_TABLES" != "2" || "$ROLLFORWARD_MONITOR_FUNCTION" != "1" || "$ROLLFORWARD_047_ROW" != "1" || "$ROLLFORWARD_REGULATORY_TABLES" != "14" ]]; then
+  echo "Migration 000046/000047 reapply mismatch: payload columns=$ROLLFORWARD_COLUMNS constraint=$ROLLFORWARD_CONSTRAINT; monitor tables=$ROLLFORWARD_MONITOR_TABLES function=$ROLLFORWARD_MONITOR_FUNCTION; history 046=$ROLLFORWARD_046_ROW 047=$ROLLFORWARD_047_ROW; regulatory=$ROLLFORWARD_REGULATORY_TABLES." >&2
   exit 1
 fi
 
-ROLLFORWARD_TABLES="$(PGPASSWORD="$MIGRATION_PASSWORD" psql -h "$PG_HOST" -p "$PG_PORT" -U "$MIGRATION_USER" -d "$ROLLBACK_DB_NAME" -Atc \
-  "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN (
-    'regulatory_authorities','regulatory_instruments','regulatory_instrument_versions',
-    'regulatory_source_verifications','regulatory_clauses','regulatory_instrument_relationships',
-    'regulatory_applicability_profiles','regulatory_change_proposals','regulatory_proposal_impacts',
-    'regulatory_review_decisions','regulatory_rule_activation_events','regulatory_obligations',
-    'regulatory_obligation_occurrences','regulatory_transaction_rule_snapshots'
-  )")"
-if [[ "$ROLLFORWARD_TABLES" != "14" ]]; then
-  echo "Migration reapply created $ROLLFORWARD_TABLES WP-02 regulatory tables; expected 14." >&2
-  exit 1
-fi
-
-echo "PostgreSQL upgrade rehearsal PASS: baseline -> 14 ordered migrations; migration 000046 payload-column rollback and reapply PASS; WP-02 regulatory foundations retained; inventory and forced-RLS guard PASS."
+echo "PostgreSQL upgrade rehearsal PASS: baseline -> 15 ordered migrations; 000047 monitor rollback and 000046 payload rollback/reapply PASS; 14 WP-02 regulatory foundations retained; 156-table inventory and forced-RLS guard PASS."

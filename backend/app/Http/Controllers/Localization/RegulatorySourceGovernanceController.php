@@ -455,6 +455,35 @@ class RegulatorySourceGovernanceController extends Controller
         )], 201);
     }
 
+    public function showSourceMonitor(string $instrumentId, string $versionId): JsonResponse
+    {
+        Gate::authorize('regulatory.view-registry');
+
+        return response()->json(['data' => $this->regulatory->sourceMonitor(
+            $this->tenant->requireTenantId(),
+            $instrumentId,
+            $versionId,
+        )]);
+    }
+
+    public function configureSourceMonitor(Request $request, string $instrumentId, string $versionId): JsonResponse
+    {
+        Gate::authorize('regulatory.manage-authorities');
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'interval_hours' => ['required', 'integer', 'min:1', 'max:720'],
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        return response()->json(['data' => $this->regulatory->configureSourceMonitor(
+            $this->tenant->requireTenantId(),
+            $this->tenant->requireActorId(),
+            $instrumentId,
+            $versionId,
+            $data,
+        )]);
+    }
+
     public function recordOccurrence(Request $request, string $obligationId): JsonResponse
     {
         Gate::authorize('regulatory.record-obligation-evidence');

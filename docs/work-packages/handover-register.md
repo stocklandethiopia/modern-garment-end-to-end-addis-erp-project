@@ -1,5 +1,21 @@
 # Delivery Handover Register — WP-00 to WP-16
 
+
+## Current engineering checkpoint — 6 December 2026 (WP-02/CAP-008 official-source monitoring)
+
+**Canonical delivery base:** \`delivery/autonomous-wp-01-16\` at \`24015dac510fbb15feafa1f31a387be0656f8f1f\`.  
+**Active work branch:** \`work/wp02-cap008-official-source-monitoring-2026-12-06\`.  
+**Existing ownership:** PROD-WP02-008, CAP-006/CAP-007, REG-001–REG-005. No additional task or CAP ID is introduced.
+
+- Adds tenant-RLS monitor configuration and immutable source fingerprint observations, an allowlisted HTTPS poller, a scheduled Artisan command, tenant-specific GET/PUT configuration, and regulatory workbench controls/history.
+- A source fingerprint change places the exact immutable version in \`REVIEW_REQUIRED\` and stops polling. No source bytes, legal interpretation, rule payload or activation state is changed automatically.
+- Regression tests cover baseline/change detection, no statutory-rule creation on change, redirect refusal and Angular monitor API contracts.
+- The new runbook defines scheduler execution and source-change response. Full WP-02 remains open for the official authority inventory, full effective-dated legal rule packs, payroll/tax/trade domain consumption and remaining task-level tests.
+- The 128 R3 identifiers and implementation/acceptance state columns remain unchanged. R3 state is evidence status, not an owner approval gate.
+
+Exact-head ERP CI, migration static-integrity and combined WP-00–WP-16 jobs must pass before this increment is merged.
+
+
 ## Current engineering checkpoint — 5 December 2026 (WP-07 P0 inventory ledger correction)
 
 **Canonical delivery base:** `delivery/autonomous-wp-01-16` at `41848d3d81ab997c725fe4a581eee7cea1ebdf36`.  

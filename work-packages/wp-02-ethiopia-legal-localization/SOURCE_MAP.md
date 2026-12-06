@@ -198,3 +198,35 @@ This is a code increment within the existing WP-02 CAP/task ownership, not whole
 ### Authorization schema dependency
 
 The seven regulatory role codes already exist in the CHECK constraint added by the existing WP-02 governance migration `backend/database/migrations/2026_12_01_000045_create_regulatory_source_governance.php`. The new API tests verify this existing persisted-role boundary; no additional migration is needed. Existing domain-role RLS, separate owner approval, immutable grant terms and membership-change revocation remain unchanged.
+
+
+## 6 December 2026 — official-source change monitoring (existing PROD-WP02-008 / REG-001–REG-005)
+
+**Existing ownership:** PROD-WP02-008; CAP-006 / CAP-007; REG-001 through REG-005. No new task, CAP or R3 identifier is created.  
+**Working branch:** \`work/wp02-cap008-official-source-monitoring-2026-12-06\`.  
+**Canonical base:** \`delivery/autonomous-wp-01-16\` at \`24015dac510fbb15feafa1f31a387be0656f8f1f\`.
+
+### Executable source-monitor layers
+
+- \`backend/database/migrations/2026_12_06_000047_create_regulatory_source_monitoring.php\` adds tenant-scoped monitor configuration and append-only observation history. Both tables use forced RLS and least-privilege \`app_runtime\` grants; observations cannot be updated or deleted.
+- \`backend/app/Services/Localization/RegulatorySourceMonitorService.php\` polls only explicitly enabled immutable instrument versions. It checks HTTPS and the issuing authority's registered domain allowlist, refuses redirects and IP-literal/localhost hosts, sends ETag/Last-Modified conditional headers, streams with a 10 MiB response ceiling, and records response SHA-256/status/metadata only.
+- \`backend/app/Console/Commands/MonitorOfficialRegulatorySources.php\` exposes \`php artisan regulatory:monitor-official-sources\`. A PostgreSQL advisory lock prevents overlapping runs. Tenant reads/writes use the runtime connection and transaction-local \`app.current_tenant_id\`; the migration connection is used only to enumerate tenant IDs needing a due-check pass.
+- \`backend/routes/console.php\` schedules the monitor every 15 minutes. The deployment must invoke Laravel Scheduler with \`php artisan schedule:run\` every minute.
+- \`backend/app/Services/Localization/RegulatorySourceGovernanceService.php\`, \`RegulatorySourceGovernanceController.php\` and \`backend/routes/domain-api.php\` expose tenant capability-protected GET/PUT monitoring configuration/history for one exact instrument version.
+- \`frontend/src/app/features/localization/regulatory-workbench.service.ts\` and \`regulatory-workbench.component.*\` expose opt-in enable/pause controls and observation history for the selected immutable source version.
+- \`docs/runbooks/ethiopia-regulatory-source-monitoring.md\` documents operator review, schedule execution, source-change response and recovery.
+
+### Detection and legal-control behavior
+
+- First successful response creates a \`BASELINED\` fingerprint; matching content creates \`UNCHANGED\`; HTTP 304 creates \`NOT_MODIFIED\`; changed response bytes create \`CHANGED\`.
+- A \`CHANGED\` outcome moves the watch to \`REVIEW_REQUIRED\`, records an immutable observation, and stops further checks for that source version. The operator must capture a new private source document and a new immutable instrument version.
+- Network/HTTP/safety failures create \`ERROR\` or \`UNAVAILABLE\` observations and remain retryable after the configured interval.
+- Monitoring never downloads into the statutory evidence store, overwrites captured source bytes, edits clauses or rule payloads, changes source verification, or automatically creates/activates statutory rules.
+
+### Regression evidence
+
+- \`backend/tests/Feature/RegulatorySourceGovernanceWorkflowTest.php\`: baseline → changed bytes → review hold with no statutory rule mutation; redirect refusal.
+- \`frontend/src/app/features/localization/regulatory-workbench.service.spec.ts\`: GET/PUT monitor API route contracts.
+- Exact-head ERP CI, migration-static integrity and combined WP-00–WP-16 verification must pass on the final PR SHA before integration. This is a source-monitoring increment, not whole-WP-02 completion.
+
+The 128 R3 requirement IDs and their implementation/acceptance state fields are unchanged; REG-001–REG-005 remain \`PARTIAL_FOUND_NOT_ACCEPTED\` until the remaining source inventory, rule packs, runtime consumers, local legal evidence and task-level verification are complete.

@@ -212,4 +212,36 @@ describe('RegulatoryWorkbenchService', () => {
     expect(occurrence.request.body.period_key).toBe('2026-12');
     occurrence.flush({ data: { id: 'occurrence-1' } });
   });
+
+  it('loads and configures monitoring for one exact immutable instrument version', () => {
+    service.getSourceMonitor('instrument-1', 'version-7').subscribe((response) => {
+      expect(response.data.monitor?.monitor_status).toBe('ACTIVE');
+      expect(response.data.observations).toHaveLength(1);
+    });
+    const read = http.expectOne('/api/v1/regulatory/instruments/instrument-1/versions/version-7/monitor');
+    expect(read.request.method).toBe('GET');
+    read.flush({ data: {
+      monitor: { id: 'monitor-1', monitor_status: 'ACTIVE', interval_hours: 24 },
+      observations: [{ id: 'observation-1', outcome: 'BASELINED' }],
+    } });
+
+    service.configureSourceMonitor('instrument-1', 'version-7', {
+      enabled: false,
+      interval_hours: 12,
+      reason: 'Pause source checks while the authority endpoint is undergoing maintenance.',
+    }).subscribe((response) => expect(response.data.monitor?.monitor_status).toBe('PAUSED'));
+    const configure = http.expectOne('/api/v1/regulatory/instruments/instrument-1/versions/version-7/monitor');
+    expect(configure.request.method).toBe('PUT');
+    expect(configure.request.body).toEqual({
+      enabled: false,
+      interval_hours: 12,
+      reason: 'Pause source checks while the authority endpoint is undergoing maintenance.',
+    });
+    configure.flush({ data: {
+      monitor: { id: 'monitor-1', monitor_status: 'PAUSED', interval_hours: 12 },
+      observations: [],
+    } });
+  });
+
+
 });
