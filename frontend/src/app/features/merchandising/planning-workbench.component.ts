@@ -1,9 +1,10 @@
-import { DatePipe, JsonPipe } from '@angular/common';
+import { JsonPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantDatePipe } from '../../core/localization/tenant-format.pipes';
 import {
   ForecastDetail,
   ForecastItem,
@@ -23,7 +24,7 @@ type PlanningTab = 'FORECAST' | 'OTB' | 'PRICING';
 @Component({
   selector: 'app-planning-workbench',
   standalone: true,
-  imports: [DatePipe, JsonPipe, ReactiveFormsModule],
+  imports: [TenantDatePipe, JsonPipe, ReactiveFormsModule],
   templateUrl: './planning-workbench.component.html',
   styleUrl: './planning-workbench.component.css',
 })
