@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { forkJoin, Observable } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { RangeLineRecord, RangePlanRecord, RangePlanningService } from '../merchandising/range-planning.service';
 import {
@@ -23,7 +24,7 @@ type DevelopmentTab = 'BRIEFS' | 'STYLES';
 @Component({
   selector: 'app-product-development',
   standalone: true,
-  imports: [TenantTimestampPipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantTimestampPipe, ReactiveFormsModule],
   templateUrl: './product-development.component.html',
   styleUrl: './product-development.component.css',
 })
