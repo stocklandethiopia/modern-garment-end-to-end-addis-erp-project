@@ -18,7 +18,7 @@ class PublicOfficialSourceAddressResolverTest extends TestCase
             protected function lookupARecords(string $hostname): array
             {
                 if ($hostname !== 'laws.example.gov.et') {
-                    throw new \\RuntimeException('The resolver received an unexpected hostname.');
+                    throw new \RuntimeException('The resolver received an unexpected hostname.');
                 }
 
                 return [['ip' => '8.8.8.8'], ['ip' => '1.1.1.1']];
