@@ -54,7 +54,7 @@ function finiteDecimal(value: string | number): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
 
   const normalized = value.trim();
-  if (!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/.test(normalized)) return null;
+  if (!/^[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)$/.test(normalized)) return null;
 
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : null;
