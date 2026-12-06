@@ -928,7 +928,6 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         }
     }
 
-
     public function test_ethiopia_legal_source_catalogue_is_versioned_pinned_and_discovery_only(): void
     {
         $catalogue = $this->withinTenant(function (): array {
@@ -937,7 +936,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
 
         $registerBytes = file_get_contents(base_path('docs/localization/ethiopia-legal-regulatory-register.md'));
         self::assertIsString($registerBytes);
-        $expectedGitBlobSha1 = sha1("blob ".strlen($registerBytes)."\0".$registerBytes);
+        $expectedGitBlobSha1 = sha1('blob '.strlen($registerBytes)."\0".$registerBytes);
 
         self::assertSame('ET-LEGAL-SOURCE-DISCOVERY', $catalogue['catalogue_id']);
         self::assertSame('1.0.0', $catalogue['catalogue_version']);

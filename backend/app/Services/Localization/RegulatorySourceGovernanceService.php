@@ -1476,7 +1476,6 @@ class RegulatorySourceGovernanceService
         ]);
     }
 
-
     public function legalSourceCatalogue(string $tenantId): array
     {
         $catalogue = $this->readLegalSourceCatalogue();

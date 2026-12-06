@@ -88,7 +88,6 @@ class RegulatorySourceGovernanceController extends Controller
         )]);
     }
 
-
     public function legalSourceCatalogue(Request $request): JsonResponse
     {
         Gate::authorize('regulatory.view-registry');
