@@ -56,7 +56,7 @@ export class SampleFitComponent {
     requested_quantity: new FormControl('1', { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(200)] }),
     requested_size_codes: new FormControl('M', { nonNullable: true, validators: [Validators.required] }),
     requested_colour_codes: new FormControl('', { nonNullable: true }),
-    required_by: new FormControl('', { nonNullable: true }),
+    required_by: new FormControl<string | null>(null),
   });
 
   readonly roundForm = new FormGroup({
