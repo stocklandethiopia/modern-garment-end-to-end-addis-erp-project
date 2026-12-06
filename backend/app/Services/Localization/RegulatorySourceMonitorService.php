@@ -15,9 +15,7 @@ class RegulatorySourceMonitorService
 {
     private const MAX_RESPONSE_BYTES = 10_485_760;
 
-    public function __construct(private readonly PublicOfficialSourceAddressResolver $addressResolver)
-    {
-    }
+    public function __construct(private readonly PublicOfficialSourceAddressResolver $addressResolver) {}
 
     public function runDue(?string $onlyTenantId = null): array
     {
