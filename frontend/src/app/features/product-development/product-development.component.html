@@ -83,14 +83,14 @@
       <div class="subsection">
         <div class="subsection-heading"><h3>Immutable brief versions</h3><p>Each revision records its source content, creator and change reason.</p></div>
         <div class="table-wrap"><table><thead><tr><th>Version</th><th>Created</th><th>Creator</th><th>Change reason</th></tr></thead><tbody>
-          @for (version of detail.versions; track version.id) { <tr><td>v{{ version.version_no }}</td><td>{{ version.created_at | date:'medium' }}</td><td>{{ version.created_by }}</td><td>{{ version.change_reason }}</td></tr> }
+          @for (version of detail.versions; track version.id) { <tr><td>v{{ version.version_no }}</td><td>{{ version.created_at | tenantTimestamp }}</td><td>{{ version.created_by }}</td><td>{{ version.change_reason }}</td></tr> }
         </tbody></table></div>
       </div>
       <div class="subsection">
         <div class="subsection-heading"><h3>Decision history</h3><p>Acceptance is tied to the exact brief revision and recorded independently.</p></div>
         <div class="record-list">
           @for (decision of detail.decisions; track decision.id) {
-            <div class="record-row"><div class="record-main"><strong>{{ decision.decision }} · v{{ decision.version_no }}</strong><span>{{ decision.reason }}</span><small>{{ decision.decided_at | date:'medium' }} · {{ decision.decided_by }}</small></div></div>
+            <div class="record-row"><div class="record-main"><strong>{{ decision.decision }} · v{{ decision.version_no }}</strong><span>{{ decision.reason }}</span><small>{{ decision.decided_at | tenantTimestamp }} · {{ decision.decided_by }}</small></div></div>
           }
           @if (detail.decisions.length === 0) { <p class="empty-inline">No acceptance decision has been recorded.</p> }
         </div>
@@ -182,7 +182,7 @@
               <div class="revision-title"><strong>Revision {{ revision.revision_no }}</strong><span class="status-pill">{{ revision.status }}</span></div>
               <p>{{ revision.design_direction }}</p>
               <div class="revision-facts"><span>Silhouette: {{ revision.silhouette || '—' }}</span><span>Fit: {{ revision.fit_intent }}</span><span>Construction: {{ revision.construction_intent }}</span></div>
-              <small>{{ revision.created_at | date:'medium' }} · {{ revision.change_summary }}</small>
+              <small>{{ revision.created_at | tenantTimestamp }} · {{ revision.change_summary }}</small>
             </article>
           }
         </div>
