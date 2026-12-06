@@ -1262,8 +1262,7 @@ class RegulatorySourceGovernanceService
         $observations = $monitor === null ? [] : DB::table('regulatory_source_monitor_observations')
             ->where('tenant_id', $tenantId)
             ->where('monitor_id', $monitor->id)
-            ->orderByDesc('checked_at')
-            ->orderByDesc('id')
+            ->orderByDesc('observation_sequence')
             ->limit(20)
             ->get()
             ->all();
