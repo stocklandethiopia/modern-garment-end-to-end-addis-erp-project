@@ -49,8 +49,8 @@ export class ManufacturingRoutesComponent {
     version_no: new FormControl(1, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
     route_code: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     route_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(2000)] }),
-    effective_from: new FormControl('', { nonNullable: true }),
-    effective_to: new FormControl('', { nonNullable: true }),
+    effective_from: new FormControl<string | null>(null),
+    effective_to: new FormControl<string | null>(null),
     steps_json: new FormControl(this.defaultSteps(), { nonNullable: true, validators: [Validators.required] }),
   });
 
