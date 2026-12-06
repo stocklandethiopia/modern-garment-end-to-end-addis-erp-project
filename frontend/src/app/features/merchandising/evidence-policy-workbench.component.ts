@@ -68,7 +68,7 @@ export class EvidencePolicyWorkbenchComponent {
     stage: new FormControl<'RESEARCH' | 'ASSESSMENT'>('ASSESSMENT', { nonNullable: true, validators: [Validators.required] }),
     target_market: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(160)] }),
     effective_from: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    effective_to: new FormControl('', { nonNullable: true }),
+    effective_to: new FormControl<string | null>(null),
     change_reason: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(10), Validators.maxLength(5000)] }),
     rules: this.ruleForms,
   });
