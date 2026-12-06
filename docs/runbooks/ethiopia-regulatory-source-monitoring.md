@@ -26,6 +26,18 @@ php artisan regulatory:monitor-official-sources --tenant=<tenant-uuid>
 
 The worker runs ordinary reads/writes through the runtime \`pgsql\` connection with transaction-local \`app.current_tenant_id\`. The migration connection is used only to discover the distinct tenant IDs requiring a polling pass. Observation rows are protected by forced RLS and an immutable database trigger.
 
+## Durable event records
+
+Each accepted observation and its monitor-state change commit in one tenant-scoped PostgreSQL transaction. The same transaction writes an internal record to the existing `integration_outbox_events` table:
+
+- A changed response emits `RegulatorySourceMonitorChangeDetected.v1` with the prior and observed SHA-256 values, source-version ID, response metadata and immutable observation ID.
+- The first failure in a consecutive failure sequence emits `RegulatorySourceMonitorFailureStarted.v1`. Further failures do not generate repeated start events.
+- The first successful observation after one or more failures emits `RegulatorySourceMonitorRecovered.v1` and records how many consecutive failures were recovered.
+
+Event keys are deterministic for the monitor, observation sequence and event type. Events use the internal `REGULATORY_SOURCE_MONITOR` aggregate with no external endpoint attached. They remain durable outbox work until the WP-15 integration dispatcher routes eligible events; this is not represented as email, SMS or external alert delivery. The Angular workbench continues to show the live monitor state and immutable observation history.
+
+A concurrent poll must re-check the due time under the monitor row lock before it appends an observation, preventing a stale result from being recorded after another worker has already rescheduled or held that watch. These events are operational evidence only: they cannot create legal instruments, replace captured source bytes, determine applicability, change rule payloads or activate statutory rules.
+
 ## Recovery
 
 - A request failure is recorded as an immutable \`ERROR\` or \`UNAVAILABLE\` observation and retried after the configured interval. No source state is replaced.
