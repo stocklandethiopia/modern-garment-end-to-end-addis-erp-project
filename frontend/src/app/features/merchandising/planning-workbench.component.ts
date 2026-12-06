@@ -82,7 +82,7 @@ export class PlanningWorkbenchComponent {
     budget_basis: new FormControl<'RETAIL' | 'COST'>('RETAIL', { nonNullable: true }),
     valuation_basis: new FormControl<'RETAIL' | 'COST'>('RETAIL', { nonNullable: true }),
     effective_from: new FormControl('2027-01-01', { nonNullable: true, validators: [Validators.required] }),
-    effective_to: new FormControl('2027-12-31', { nonNullable: true }),
+    effective_to: new FormControl<string | null>(null),
     commitments_mode: new FormControl<'ADDITIONAL' | 'INCLUDED_IN_ON_ORDER'>('ADDITIONAL', { nonNullable: true }),
     actual_receipts_reduce_otb: new FormControl(true, { nonNullable: true }),
   });
