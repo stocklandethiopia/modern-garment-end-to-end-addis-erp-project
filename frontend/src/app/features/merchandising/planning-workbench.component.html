@@ -488,7 +488,7 @@
             <div class="record-main">
               <strong>{{ promotion.code }}</strong>
               <span>{{ promotion.promotion_type }} · {{ promotion.discount_value }} · {{ promotion.stack_policy }}</span>
-              <small>{{ promotion.starts_at | tenantDate }} – {{ promotion.ends_at | tenantDate }}</small>
+              <small>{{ promotion.starts_at | tenantTimestamp }} – {{ promotion.ends_at | tenantTimestamp }}</small>
             </div>
             <span class="status-pill" [class.published]="promotion.status === 'APPROVED'">{{ promotion.status }}</span>
             @if (promotion.status === 'DRAFT') {
