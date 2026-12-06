@@ -163,7 +163,7 @@
                   </td>
                   <td><span class="role-pill" [class.owner]="member.membership_role === 'OWNER'">{{ member.membership_role }}</span></td>
                   <td><span class="status-pill" [class.revoked]="member.status === 'REVOKED'">{{ member.status }}</span></td>
-                  <td>{{ member.joined_at ? (member.joined_at | tenantDate) : '—' }}</td>
+                  <td>{{ member.joined_at ? (member.joined_at | tenantTimestamp) : '—' }}</td>
                   <td class="actions">
                     @if (member.status === 'ACTIVE' && member.membership_role !== 'OWNER' && !isSelf(member)) {
                       @if (isOwner()) {
