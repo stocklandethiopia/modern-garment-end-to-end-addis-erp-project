@@ -928,6 +928,175 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         }
     }
 
+
+    public function test_ethiopia_legal_source_catalogue_is_versioned_pinned_and_discovery_only(): void
+    {
+        $catalogue = $this->withinTenant(function (): array {
+            return app(RegulatorySourceGovernanceService::class)->legalSourceCatalogue($this->tenantId);
+        });
+
+        $registerBytes = file_get_contents(base_path('docs/localization/ethiopia-legal-regulatory-register.md'));
+        self::assertIsString($registerBytes);
+        $expectedGitBlobSha1 = sha1("blob ".strlen($registerBytes)."\0".$registerBytes);
+
+        self::assertSame('ET-LEGAL-SOURCE-DISCOVERY', $catalogue['catalogue_id']);
+        self::assertSame('1.0.0', $catalogue['catalogue_version']);
+        self::assertSame('DISCOVERY_ONLY', $catalogue['catalogue_status']);
+        self::assertSame(33, $catalogue['entry_count']);
+        self::assertCount(33, $catalogue['sources']);
+        self::assertSame($expectedGitBlobSha1, $catalogue['source_register_git_blob_sha1']);
+        self::assertSame('NOT_IMPORTED', $catalogue['sources'][0]['tenant_import_status']);
+
+        $sourceCodes = array_column($catalogue['sources'], 'source_code');
+        self::assertCount(count(array_unique($sourceCodes)), $sourceCodes);
+
+        foreach ($catalogue['sources'] as $source) {
+            self::assertStringStartsWith('https://', $source['source_url']);
+            self::assertSame('DISCOVERED', $source['discovery_status']);
+            self::assertSame('NOT_CAPTURED', $source['source_capture_status']);
+            self::assertSame('NOT_VERIFIED', $source['official_source_verification_status']);
+            self::assertSame('NOT_DETERMINED', $source['legal_applicability_status']);
+            self::assertSame('NOT_ACTIVE', $source['statutory_activation_status']);
+            self::assertNull($source['rate_parameters']);
+            self::assertNull($source['rule_payload']);
+            self::assertTrue($source['requires_private_source_capture']);
+            self::assertTrue($source['requires_independent_source_verification']);
+        }
+
+        $counts = $this->withinTenant(function (): array {
+            return [
+                'instruments' => DB::table('regulatory_instruments')->where('tenant_id', $this->tenantId)->count(),
+                'rules' => DB::table('statutory_rule_versions')->where('tenant_id', $this->tenantId)->count(),
+                'discovery_items' => DB::table('regulatory_legal_source_discovery_items')->where('tenant_id', $this->tenantId)->count(),
+            ];
+        });
+
+        self::assertSame(0, $counts['instruments']);
+        self::assertSame(0, $counts['rules']);
+        self::assertSame(0, $counts['discovery_items']);
+    }
+
+    public function test_legal_source_discovery_import_is_idempotent_and_appends_audit_and_outbox(): void
+    {
+        $state = $this->withinTenant(function (): array {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $catalogue = $service->legalSourceCatalogue($this->tenantId);
+            $sourceCode = (string) $catalogue['sources'][0]['source_code'];
+            $reason = 'Import this legal-source register entry into the tenant discovery register.';
+
+            $first = $service->importLegalSourceCatalogue(
+                $this->tenantId,
+                $this->actors[0],
+                [$sourceCode],
+                $catalogue['catalogue_version'],
+                $reason,
+            );
+            $itemId = $first['results'][0]['discovery_item_id'];
+            $eventType = 'RegulatoryLegalSourceDiscovered.v1';
+
+            $auditCountAfterFirst = DB::table('audit_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('action', 'REGULATORY_LEGAL_SOURCE_DISCOVERED')
+                ->count();
+            $outboxCountAfterFirst = DB::table('integration_outbox_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('event_type', $eventType)
+                ->count();
+
+            $second = $service->importLegalSourceCatalogue(
+                $this->tenantId,
+                $this->actors[0],
+                [$sourceCode],
+                $catalogue['catalogue_version'],
+                $reason,
+            );
+
+            $item = DB::table('regulatory_legal_source_discovery_items')
+                ->where('tenant_id', $this->tenantId)
+                ->where('id', $itemId)
+                ->first();
+            $payload = json_decode((string) DB::table('integration_outbox_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('event_type', $eventType)
+                ->value('payload'), true, 512, JSON_THROW_ON_ERROR);
+
+            return [
+                'first' => $first,
+                'second' => $second,
+                'item' => $item,
+                'audit_count_after_first' => $auditCountAfterFirst,
+                'outbox_count_after_first' => $outboxCountAfterFirst,
+                'audit_count_after_replay' => DB::table('audit_events')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('action', 'REGULATORY_LEGAL_SOURCE_DISCOVERED')
+                    ->count(),
+                'outbox_count_after_replay' => DB::table('integration_outbox_events')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('event_type', $eventType)
+                    ->count(),
+                'event_attributes' => $payload['attributes'] ?? [],
+                'instrument_count' => DB::table('regulatory_instruments')->where('tenant_id', $this->tenantId)->count(),
+                'rule_count' => DB::table('statutory_rule_versions')->where('tenant_id', $this->tenantId)->count(),
+            ];
+        });
+
+        self::assertSame(1, $state['first']['imported_count']);
+        self::assertSame(0, $state['first']['already_imported_count']);
+        self::assertSame(0, $state['second']['imported_count']);
+        self::assertSame(1, $state['second']['already_imported_count']);
+        self::assertSame('DISCOVERED', $state['item']->discovery_status);
+        self::assertSame('NOT_CAPTURED', $state['item']->source_capture_status);
+        self::assertSame('NOT_VERIFIED', $state['item']->official_source_verification_status);
+        self::assertSame('NOT_DETERMINED', $state['item']->legal_applicability_status);
+        self::assertSame('NOT_ACTIVE', $state['item']->statutory_activation_status);
+        self::assertSame(1, $state['audit_count_after_first']);
+        self::assertSame(1, $state['outbox_count_after_first']);
+        self::assertSame(1, $state['audit_count_after_replay']);
+        self::assertSame(1, $state['outbox_count_after_replay']);
+        self::assertTrue($state['event_attributes']['discovery_only']);
+        self::assertFalse($state['event_attributes']['source_captured']);
+        self::assertFalse($state['event_attributes']['official_source_verified']);
+        self::assertFalse($state['event_attributes']['rule_payload_seeded']);
+        self::assertFalse($state['event_attributes']['statutory_rule_created']);
+        self::assertFalse($state['event_attributes']['statutory_activation']);
+        self::assertSame(0, $state['instrument_count']);
+        self::assertSame(0, $state['rule_count']);
+    }
+
+    public function test_legal_source_discovery_import_rejects_unknown_codes_and_stale_versions(): void
+    {
+        $this->withinTenant(function (): void {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $catalogue = $service->legalSourceCatalogue($this->tenantId);
+
+            try {
+                $service->importLegalSourceCatalogue(
+                    $this->tenantId,
+                    $this->actors[0],
+                    ['ET-LEGAL-UNKNOWN'],
+                    $catalogue['catalogue_version'],
+                    'Reject an unknown register source code for this tenant.',
+                );
+                self::fail('Unknown legal-source discovery codes must be rejected.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('source_codes', $exception->errors());
+            }
+
+            try {
+                $service->importLegalSourceCatalogue(
+                    $this->tenantId,
+                    $this->actors[0],
+                    [$catalogue['sources'][0]['source_code']],
+                    '0.9.0',
+                    'Reject a stale source discovery catalogue version for this tenant.',
+                );
+                self::fail('Stale legal-source catalogue versions must be rejected.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('catalogue_version', $exception->errors());
+            }
+        });
+    }
+
     private function withinTenant(callable $callback): mixed
     {
         return DB::transaction(function () use ($callback): mixed {
