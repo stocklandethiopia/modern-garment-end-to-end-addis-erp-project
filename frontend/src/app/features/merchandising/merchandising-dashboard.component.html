@@ -20,7 +20,7 @@
 @if (dashboard(); as data) {
   <div class="dashboard-meta">
     <span>Tenant role: <strong>{{ data.tenant_role }}</strong></span>
-    <span>Generated {{ data.generated_at | date:'d MMM y · HH:mm' }}</span>
+    <span>Generated {{ data.generated_at | tenantTimestamp }}</span>
   </div>
 
   <section class="kpi-grid" aria-label="Verified merchandising indicators">
@@ -144,7 +144,7 @@
               <div>
                 <strong>{{ item.title }}</strong>
                 <span>{{ item.code }} · {{ statusLabel(item.stage) }}</span>
-                <small>{{ item.created_at | date:'d MMM y · HH:mm' }}</small>
+                <small>{{ item.created_at | tenantTimestamp }}</small>
               </div>
               <a [routerLink]="item.href">Review</a>
             </article>
@@ -171,7 +171,7 @@
               <div>
                 <strong>{{ item.title }}</strong>
                 <span>{{ item.code }} · {{ statusLabel(item.stage) }}</span>
-                <small>{{ item.created_at | date:'d MMM y · HH:mm' }}</small>
+                <small>{{ item.created_at | tenantTimestamp }}</small>
               </div>
               <a [routerLink]="item.href">Open</a>
             </article>
