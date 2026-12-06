@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -6,6 +6,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { TenantDatePipe, TenantNumberPipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { EvidencePolicyCoverage, EvidencePolicyService } from './evidence-policy.service';
 import { LegalEntity, LegalEntityService } from '../enterprise/legal-entity.service';
 import {
@@ -20,7 +21,7 @@ import {
 @Component({
   selector: 'app-initiatives',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink],
+  imports: [TenantDatePipe, TenantTimestampPipe, TenantNumberPipe, DecimalPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './initiatives.component.html',
   styleUrl: './initiatives.component.css',
 })
