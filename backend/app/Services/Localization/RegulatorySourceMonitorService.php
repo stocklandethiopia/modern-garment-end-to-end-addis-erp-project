@@ -216,8 +216,9 @@ class RegulatorySourceMonitorService
                 }
             }
 
+            $observationId = (string) Str::uuid();
             $connection->table('regulatory_source_monitor_observations')->insert([
-                'id' => (string) Str::uuid(),
+                'id' => $observationId,
                 'tenant_id' => $tenantId,
                 'monitor_id' => $current->id,
                 'observation_sequence' => $observationSequence,
@@ -259,7 +260,7 @@ class RegulatorySourceMonitorService
             $eventAttributes = [
                 'monitor_id' => (string) $current->id,
                 'instrument_version_id' => (string) $current->instrument_version_id,
-                'observation_id' => (string) $monitor->monitor_id.':'.$observationSequence,
+                'observation_id' => $observationId,
                 'observation_sequence' => $observationSequence,
                 'source_url' => (string) ($monitor->source_url ?? ''),
                 'outcome' => $observation['outcome'],
