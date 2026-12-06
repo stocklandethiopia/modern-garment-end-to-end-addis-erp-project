@@ -1771,8 +1771,10 @@ class RegulatorySourceGovernanceService
                 || ! array_key_exists('source_publication_reference', $entry)
                 || ($entry['source_published_on'] !== null && ! $this->isValidSourceDate($entry['source_published_on']))
                 || ($entry['source_listed_on'] !== null && ! $this->isValidSourceDate($entry['source_listed_on']))
-                || ($entry['source_listing_url'] !== null && ! is_string($entry['source_listing_url']))
-                || ($entry['source_publication_reference'] !== null && ! is_string($entry['source_publication_reference']))
+                || ($entry['source_listing_url'] !== null
+                    && (! is_string($entry['source_listing_url']) || trim($entry['source_listing_url']) === ''))
+                || ($entry['source_publication_reference'] !== null
+                    && (! is_string($entry['source_publication_reference']) || trim($entry['source_publication_reference']) === ''))
                 || (($entry['source_published_on'] === null) !== ($entry['source_publication_reference'] === null))
                 || (($entry['source_listed_on'] === null) !== ($entry['source_listing_url'] === null))
                 || ($entry['discovery_status'] ?? null) !== 'DISCOVERED'
@@ -1820,8 +1822,8 @@ class RegulatorySourceGovernanceService
             return false;
         }
 
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        $errors = DateTimeImmutable::getLastErrors();
+        $date = \\DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = \\DateTimeImmutable::getLastErrors();
 
         return $date !== false
             && $date->format('Y-m-d') === $value
