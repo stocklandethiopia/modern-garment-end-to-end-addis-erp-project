@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe } from '../../core/localization/tenant-format.pipes';
 import {
   EvidenceInitiativeType,
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-evidence-policy-workbench',
   standalone: true,
-  imports: [TenantDatePipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, ReactiveFormsModule],
   templateUrl: './evidence-policy-workbench.component.html',
   styleUrl: './evidence-policy-workbench.component.css',
 })
