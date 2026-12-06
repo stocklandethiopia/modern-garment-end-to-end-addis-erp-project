@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Observable } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { EthiopianDateInputComponent } from '../../core/localization/ethiopian-date-input.component';
 import { TenantDatePipe } from '../../core/localization/tenant-format.pipes';
 import {
   AssortmentAccountTermsInput,
@@ -24,7 +25,7 @@ type PlanningTab = 'FOUNDATION' | 'COLLECTIONS' | 'RANGE' | 'ASSORTMENT';
 @Component({
   selector: 'app-range-planning',
   standalone: true,
-  imports: [TenantDatePipe, ReactiveFormsModule],
+  imports: [EthiopianDateInputComponent, TenantDatePipe, ReactiveFormsModule],
   templateUrl: './range-planning.component.html',
   styleUrl: './range-planning.component.css',
 })
