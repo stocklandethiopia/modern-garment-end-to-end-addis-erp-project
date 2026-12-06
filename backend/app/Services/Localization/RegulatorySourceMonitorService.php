@@ -6,6 +6,7 @@ namespace App\Services\Localization;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -199,6 +200,13 @@ class RegulatorySourceMonitorService
             }
 
             $now = now();
+            if ($current->last_checked_at !== null) {
+                $lastCheckedAt = Carbon::parse((string) $current->last_checked_at);
+                if ($now->lessThanOrEqualTo($lastCheckedAt)) {
+                    $now = $lastCheckedAt->copy()->addMicrosecond();
+                }
+            }
+
             $connection->table('regulatory_source_monitor_observations')->insert([
                 'id' => (string) Str::uuid(),
                 'tenant_id' => $tenantId,
