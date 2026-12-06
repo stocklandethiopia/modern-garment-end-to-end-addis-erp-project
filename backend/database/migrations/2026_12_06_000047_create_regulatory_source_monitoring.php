@@ -30,6 +30,7 @@ CREATE TABLE public.regulatory_source_monitors (
     )),
     change_detected_at timestamptz,
     consecutive_failures integer NOT NULL DEFAULT 0 CHECK (consecutive_failures >= 0),
+    last_observation_sequence bigint NOT NULL DEFAULT 0 CHECK (last_observation_sequence >= 0),
     created_by uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
     created_at timestamptz NOT NULL,
     updated_at timestamptz NOT NULL,
@@ -51,6 +52,7 @@ CREATE TABLE public.regulatory_source_monitor_observations (
     id uuid PRIMARY KEY,
     tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
     monitor_id uuid NOT NULL,
+    observation_sequence bigint NOT NULL CHECK (observation_sequence > 0),
     checked_at timestamptz NOT NULL,
     outcome varchar(24) NOT NULL CHECK (outcome IN (
         'BASELINED','UNCHANGED','CHANGED','NOT_MODIFIED','UNAVAILABLE','ERROR'
@@ -64,6 +66,7 @@ CREATE TABLE public.regulatory_source_monitor_observations (
     error_summary varchar(500),
     created_at timestamptz NOT NULL,
     UNIQUE (tenant_id, id),
+    UNIQUE (tenant_id, monitor_id, observation_sequence),
     FOREIGN KEY (tenant_id, monitor_id)
         REFERENCES public.regulatory_source_monitors(tenant_id, id) ON DELETE RESTRICT,
     CHECK (
@@ -73,7 +76,7 @@ CREATE TABLE public.regulatory_source_monitor_observations (
     )
 );
 CREATE INDEX regulatory_source_monitor_observations_history_idx
-    ON public.regulatory_source_monitor_observations (tenant_id, monitor_id, checked_at DESC);
+    ON public.regulatory_source_monitor_observations (tenant_id, monitor_id, observation_sequence DESC);
 
 DO $$
 DECLARE t text;
@@ -116,7 +119,8 @@ GRANT SELECT, INSERT ON TABLE public.regulatory_source_monitors TO app_runtime;
 GRANT UPDATE (
     monitor_status, interval_hours, next_check_at, last_checked_at,
     last_response_etag, last_response_last_modified, last_response_sha256,
-    last_observation_outcome, change_detected_at, consecutive_failures, updated_at
+    last_observation_outcome, change_detected_at, consecutive_failures,
+    last_observation_sequence, updated_at
 ) ON TABLE public.regulatory_source_monitors TO app_runtime;
 GRANT SELECT, INSERT ON TABLE public.regulatory_source_monitor_observations TO app_runtime;
 SQL);
