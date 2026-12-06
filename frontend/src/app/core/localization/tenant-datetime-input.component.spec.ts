@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -86,15 +87,16 @@ describe('TenantDateTimeInputComponent', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('valid tenant-local');
   });
 
-  it('accepts an empty optional control and rejects malformed values', () => {
+  it('accepts an empty optional control and rejects malformed wall-clock values', () => {
     input().value = '';
     input().dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(fixture.componentInstance.dateTime.value).toBeNull();
     expect(fixture.componentInstance.dateTime.valid).toBe(true);
 
-    input().value = 'not-a-datetime';
-    input().dispatchEvent(new Event('input'));
+    const control = fixture.debugElement.query(By.directive(TenantDateTimeInputComponent))
+      .componentInstance as TenantDateTimeInputComponent;
+    control.handleInput('not-a-datetime');
     fixture.detectChanges();
     expect(fixture.componentInstance.dateTime.value).toBeNull();
     expect(fixture.componentInstance.dateTime.invalid).toBe(true);
