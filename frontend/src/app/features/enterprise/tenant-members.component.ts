@@ -3,13 +3,13 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
-import { TenantDatePipe, TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
+import { TenantTimestampPipe } from '../../core/localization/tenant-format.pipes';
 import { TenantInvitation, TenantMember, TenantMemberService } from './tenant-member.service';
 
 @Component({
   selector: 'app-tenant-members',
   standalone: true,
-  imports: [TenantDatePipe, TenantTimestampPipe, ReactiveFormsModule],
+  imports: [TenantTimestampPipe, ReactiveFormsModule],
   templateUrl: './tenant-members.component.html',
   styleUrl: './tenant-members.component.css',
 })
