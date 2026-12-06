@@ -76,6 +76,47 @@ export interface AuthorityCatalogue {
   catalogue_sha256: string;
 }
 
+
+export interface LegalSourceDiscoveryEntry {
+  source_code: string;
+  title: string;
+  aliases: string[];
+  source_url: string;
+  source_host: string;
+  source_host_directory_authority_code: string | null;
+  source_kind: 'OFFICIAL_SOURCE_FILE_LINK' | 'OFFICIAL_SOURCE_INDEX' | 'OFFICIAL_CATALOGUE_RECORD';
+  instrument_type: string;
+  related_identifiers: string[];
+  source_register_sections: string[];
+  sector_codes: string[];
+  discovery_status: 'DISCOVERED';
+  source_capture_status: 'NOT_CAPTURED';
+  source_integrity_status: 'NOT_VERIFIED';
+  official_source_verification_status: 'NOT_VERIFIED';
+  legal_applicability_status: 'NOT_DETERMINED';
+  statutory_activation_status: 'NOT_ACTIVE';
+  rate_parameters: null;
+  rule_payload: null;
+  requires_private_source_capture: true;
+  requires_independent_source_verification: true;
+  tenant_import_status?: 'NOT_IMPORTED' | 'IMPORTED';
+  tenant_discovery_item_id?: string | null;
+  tenant_imported_at?: string | null;
+}
+
+export interface LegalSourceDiscoveryCatalogue {
+  catalogue_id: string;
+  catalogue_version: string;
+  catalogue_status: 'DISCOVERY_ONLY';
+  country_code: 'ETH';
+  source_register_path: string;
+  source_register_git_blob_sha1: string;
+  entry_count: number;
+  catalogue_sha256: string;
+  policy: Record<string, boolean>;
+  sources: LegalSourceDiscoveryEntry[];
+}
+
 export interface RegulatoryAuthority {
   id: string;
   authority_code: string;
@@ -236,6 +277,41 @@ export class RegulatoryWorkbenchService {
       already_imported_count: number;
       statutory_activation: false;
     } }>(this.root + '/authority-catalogue/import', input);
+  }
+
+
+  listLegalSourceCatalogue(): Observable<{ data: LegalSourceDiscoveryCatalogue }> {
+    return this.http.get<{ data: LegalSourceDiscoveryCatalogue }>(this.root + '/legal-source-catalogue');
+  }
+
+  importLegalSourceCatalogue(input: {
+    catalogue_version: string;
+    source_codes: string[];
+    reason: string;
+  }): Observable<{ data: {
+    catalogue_id: string;
+    catalogue_version: string;
+    catalogue_sha256: string;
+    source_register_git_blob_sha1: string;
+    results: Array<{ source_code: string; discovery_item_id: string; status: 'IMPORTED' | 'ALREADY_IMPORTED' }>;
+    imported_count: number;
+    already_imported_count: number;
+    discovery_only: true;
+    statutory_rules_created: false;
+    statutory_activation: false;
+  } }> {
+    return this.http.post<{ data: {
+      catalogue_id: string;
+      catalogue_version: string;
+      catalogue_sha256: string;
+      source_register_git_blob_sha1: string;
+      results: Array<{ source_code: string; discovery_item_id: string; status: 'IMPORTED' | 'ALREADY_IMPORTED' }>;
+      imported_count: number;
+      already_imported_count: number;
+      discovery_only: true;
+      statutory_rules_created: false;
+      statutory_activation: false;
+    } }>(this.root + '/legal-source-catalogue/import', input);
   }
 
   listAuthorities(): Observable<RegulatoryPage<RegulatoryAuthority>> {
