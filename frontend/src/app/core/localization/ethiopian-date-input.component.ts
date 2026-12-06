@@ -35,6 +35,7 @@ import {
 })
 export class EthiopianDateInputComponent implements ControlValueAccessor, Validator {
   @Input({ required: true }) inputId!: string;
+  @Input() required = false;
 
   private readonly locale = inject(EthiopiaLocaleService);
 
