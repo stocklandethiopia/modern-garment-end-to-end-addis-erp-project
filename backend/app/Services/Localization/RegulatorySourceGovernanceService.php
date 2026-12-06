@@ -1487,6 +1487,7 @@ class RegulatorySourceGovernanceService
             ->get(['source_code', 'id', 'imported_at'])
             ->keyBy('source_code');
 
+        $catalogueSha256 = hash('sha256', $this->canonicalJson($catalogue));
         foreach ($catalogue['sources'] as &$source) {
             $record = $imported->get($source['source_code']);
             $source['tenant_import_status'] = $record === null ? 'NOT_IMPORTED' : 'IMPORTED';
@@ -1495,7 +1496,7 @@ class RegulatorySourceGovernanceService
         }
         unset($source);
 
-        $catalogue['catalogue_sha256'] = hash('sha256', $this->canonicalJson($catalogue));
+        $catalogue['catalogue_sha256'] = $catalogueSha256;
 
         return $catalogue;
     }
