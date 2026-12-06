@@ -833,6 +833,13 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             return [
                 'watch' => $watch,
                 'observations' => $observations,
+                'events' => DB::table('integration_outbox_events')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('aggregate_type', 'REGULATORY_SOURCE_MONITOR')
+                    ->where('aggregate_id', $watch->id)
+                    ->whereIn('event_type', ['RegulatorySourceMonitorChangeDetected.v1'])
+                    ->orderBy('created_at')
+                    ->get(),
                 'rule_count' => DB::table('statutory_rule_versions')
                     ->where('tenant_id', $this->tenantId)
                     ->where('instrument_version_id', $versionId)
@@ -849,6 +856,97 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
         self::assertSame('CHANGED', $state['observations'][1]->outcome);
         self::assertNotSame($state['observations'][0]->response_sha256, $state['observations'][1]->response_sha256);
         self::assertSame(0, $state['rule_count']);
+        self::assertCount(1, $state['events']);
+        self::assertSame('RegulatorySourceMonitorChangeDetected.v1', $state['events'][0]->event_type);
+        self::assertSame('PENDING', $state['events'][0]->status);
+        $eventPayload = json_decode((string) $state['events'][0]->payload, true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame((string) $state['observations'][1]->id, $eventPayload['attributes']['observation_id']);
+        self::assertSame($state['observations'][0]->response_sha256, $eventPayload['attributes']['previous_response_sha256']);
+        self::assertSame($state['observations'][1]->response_sha256, $eventPayload['attributes']['response_sha256']);
+        self::assertFalse($eventPayload['attributes']['automatic_rule_update']);
+        self::assertFalse($eventPayload['attributes']['automatic_statutory_activation']);
+    }
+
+    public function test_official_source_monitor_publishes_failure_and_recovery_events_once(): void
+    {
+        $versionId = $this->withinTenant(function (): string {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $version = $this->captureSyntheticSource($service);
+            $service->configureSourceMonitor(
+                $this->tenantId,
+                $this->actors[0],
+                (string) $version->instrument_id,
+                (string) $version->id,
+                [
+                    'enabled' => true,
+                    'interval_hours' => 24,
+                    'reason' => 'Publish durable operational incidents for source failures and recovery.',
+                ],
+            );
+
+            return (string) $version->id;
+        });
+
+        Http::fake([
+            'laws.example.gov.et/*' => Http::sequence()
+                ->push('temporary official source outage', 503)
+                ->push('temporary official source outage continues', 503)
+                ->push('official source restored with baseline bytes', 200, ['ETag' => '"source-restored"']),
+        ]);
+
+        $monitor = app(RegulatorySourceMonitorService::class);
+        $first = $monitor->runDue($this->tenantId);
+        self::assertSame(1, $first['unavailable']);
+
+        foreach ([1, 2] as $_) {
+            $this->withinTenant(function () use ($versionId): void {
+                DB::table('regulatory_source_monitors')
+                    ->where('tenant_id', $this->tenantId)
+                    ->where('instrument_version_id', $versionId)
+                    ->update(['next_check_at' => now()->subMinute()]);
+            });
+            $monitor->runDue($this->tenantId);
+        }
+
+        $result = $this->withinTenant(function () use ($versionId): array {
+            $watch = DB::table('regulatory_source_monitors')
+                ->where('tenant_id', $this->tenantId)
+                ->where('instrument_version_id', $versionId)
+                ->first();
+            $observations = DB::table('regulatory_source_monitor_observations')
+                ->where('tenant_id', $this->tenantId)
+                ->where('monitor_id', $watch->id)
+                ->orderBy('observation_sequence')
+                ->get();
+            $events = DB::table('integration_outbox_events')
+                ->where('tenant_id', $this->tenantId)
+                ->where('aggregate_type', 'REGULATORY_SOURCE_MONITOR')
+                ->where('aggregate_id', $watch->id)
+                ->whereIn('event_type', [
+                    'RegulatorySourceMonitorFailureStarted.v1',
+                    'RegulatorySourceMonitorRecovered.v1',
+                    'RegulatorySourceMonitorChangeDetected.v1',
+                ])
+                ->orderBy('created_at')
+                ->get();
+
+            return ['watch' => $watch, 'observations' => $observations, 'events' => $events];
+        });
+
+        self::assertSame(0, (int) $result['watch']->consecutive_failures);
+        self::assertCount(3, $result['observations']);
+        self::assertSame(['UNAVAILABLE', 'UNAVAILABLE', 'BASELINED'], $result['observations']->pluck('outcome')->all());
+        self::assertCount(2, $result['events']);
+        self::assertSame(
+            ['RegulatorySourceMonitorFailureStarted.v1', 'RegulatorySourceMonitorRecovered.v1'],
+            $result['events']->pluck('event_type')->all(),
+        );
+
+        $failurePayload = json_decode((string) $result['events'][0]->payload, true, 512, JSON_THROW_ON_ERROR);
+        $recoveryPayload = json_decode((string) $result['events'][1]->payload, true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(1, $failurePayload['attributes']['consecutive_failures']);
+        self::assertSame(2, $recoveryPayload['attributes']['recovered_after_consecutive_failures']);
+        self::assertSame((string) $result['observations'][2]->id, $recoveryPayload['attributes']['observation_id']);
     }
 
     public function test_official_source_monitor_does_not_follow_redirects(): void
