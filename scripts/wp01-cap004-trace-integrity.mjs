@@ -12,29 +12,21 @@ const TRACE_SOURCE_FIELDS = [
 ];
 
 const SOURCE_ROOTS = ['backend', 'frontend', 'docs', 'scripts', '.github'];
-const SOURCE_EXTENSIONS = [
-  'php', 'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'html', 'css', 'scss',
-  'json', 'csv', 'md', 'yaml', 'yml', 'xml', 'sh', 'py', 'txt', 'sql',
-  'lock', 'toml', 'ini', 'conf', 'example',
-];
-const FILE_TOKEN_PATTERN = new RegExp(
-  String.raw`(?:\\.{1,2}\\/)?(?:[A-Za-z0-9_.-]+\\/)*[A-Za-z0-9_.-]+\\.(?:${SOURCE_EXTENSIONS.join('|')})\\b`,
-  'gi',
-);
+const FILE_TOKEN_PATTERN = /(?:\.{1,2}\/)?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:php|ts|tsx|js|jsx|mjs|cjs|html|css|scss|json|csv|md|yaml|yml|xml|sh|py|txt|sql|lock|toml|ini|conf|example)\b/gi;
 
 function isExplicitMissingSourceDisposition(value) {
   const text = String(value ?? '').trim();
   if (!text) return true;
 
-  return /^(?:NOT_FOUND|NO_RUNTIME_SOURCE_FOUND|NO_DEDICATED_RUNTIME_SOURCE|NO_SOURCE|NOT_IMPLEMENTED|NO_RUNBOOK)(?:\\s*[:—-]|\\b)/i.test(text)
-    || /^No\\s+(?:dedicated|canonical|per-requirement|complete|specific)\\b.*\\b(?:found|exists|available|identified|implemented)\\b/i.test(text);
+  return /^(?:NOT_FOUND|NO_RUNTIME_SOURCE_FOUND|NO_DEDICATED_RUNTIME_SOURCE|NO_SOURCE|NOT_IMPLEMENTED|NO_RUNBOOK)(?:\s*[:—-]|\b)/i.test(text)
+    || /^No\s+(?:dedicated|canonical|per-requirement|complete|specific)\b.*\b(?:found|exists|available|identified|implemented)\b/i.test(text);
 }
 
 function trimPathToken(value) {
   return String(value ?? '')
     .trim()
-    .replace(/^[("'\x60[{]+/, '')
-    .replace(/[.,;:!?)}\\]]+$/, '');
+    .replace(/^[("'\\x60[{]+/, '')
+    .replace(/[.,;:!?)}\]]+$/, '');
 }
 
 function isRepositoryRootedPath(value) {
@@ -121,11 +113,11 @@ export function isCompletionRuntimeDisposition(value) {
   const normalized = String(value ?? '')
     .normalize('NFKC')
     .trim()
-    .replace(/[\\u2010-\\u2015\\u2212]/g, '-')
-    .replace(/\\s+/g, ' ')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/\s+/g, ' ')
     .toUpperCase();
 
-  return /^(?:ACCEPTED|COMPLETE|COMPLETED|IMPLEMENTED|PRODUCTION(?:\\s*-\\s*|\\s+)READY|RELEASE(?:\\s*-\\s*|\\s+)QUALIFIED)(?:$|\\s*[:—-])/.test(normalized);
+  return /^(?:ACCEPTED|COMPLETE|COMPLETED|IMPLEMENTED|PRODUCTION(?:\s*-\s*|\s+)READY|RELEASE(?:\s*-\s*|\s+)QUALIFIED)(?:$|\s*[:—-])/.test(normalized);
 }
 
 export function hasRequiredSupportingTasks(mappingScope, supportingTaskIds) {
