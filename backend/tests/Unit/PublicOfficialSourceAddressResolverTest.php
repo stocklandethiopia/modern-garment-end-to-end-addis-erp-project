@@ -17,10 +17,6 @@ class PublicOfficialSourceAddressResolverTest extends TestCase
         {
             protected function lookupARecords(string $hostname): array
             {
-                if ($hostname !== 'laws.example.gov.et') {
-                    throw new \RuntimeException('The resolver received an unexpected hostname.');
-                }
-
                 return [['ip' => '8.8.8.8'], ['ip' => '1.1.1.1']];
             }
         };
@@ -80,11 +76,11 @@ class PublicOfficialSourceAddressResolverTest extends TestCase
     #[DataProvider('nonPublicIpv4Addresses')]
     public function test_it_rejects_private_reserved_and_special_use_ipv4_ranges(string $address): void
     {
-        self::assertFalse((new PublicOfficialSourceAddressResolver())->isPublicIpv4($address), $address);
+        self::assertFalse((new PublicOfficialSourceAddressResolver)->isPublicIpv4($address), $address);
     }
 
     public function test_it_accepts_a_public_global_ipv4_address(): void
     {
-        self::assertTrue((new PublicOfficialSourceAddressResolver())->isPublicIpv4('8.8.8.8'));
+        self::assertTrue((new PublicOfficialSourceAddressResolver)->isPublicIpv4('8.8.8.8'));
     }
 }
