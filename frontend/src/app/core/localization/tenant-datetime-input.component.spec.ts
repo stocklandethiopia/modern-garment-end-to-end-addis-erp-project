@@ -10,7 +10,7 @@ import { TenantDateTimeInputComponent } from './tenant-datetime-input.component'
 @Component({
   standalone: true,
   imports: [ReactiveFormsModule, TenantDateTimeInputComponent],
-  template: '<label for="test-date-time">Observed at</label><app-tenant-datetime-input inputId="test-date-time" [formControl]="dateTime" /><app-tenant-datetime-input inputId="required-date-time" [formControl]="requiredDateTime" required />',
+  template: '<label for="test-date-time">Observed at</label><app-tenant-datetime-input inputId="test-date-time" [formControl]="dateTime" /><app-tenant-datetime-input inputId="required-date-time" [formControl]="requiredDateTime" [required]="true" />',
 })
 class DateTimeInputHostComponent {
   readonly dateTime = new FormControl<string | null>('2026-12-01T21:30:00.000Z');
