@@ -1043,7 +1043,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 'http://unlisted-example.et/',
             );
             self::fail('An insecure authority website URL must not extend the official host allowlist.');
-        } catch (\\RuntimeException) {
+        } catch (\RuntimeException) {
             self::assertTrue(true);
         }
     }
