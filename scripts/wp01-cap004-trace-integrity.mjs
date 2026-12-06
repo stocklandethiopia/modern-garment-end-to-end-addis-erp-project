@@ -117,7 +117,7 @@ export function isCompletionRuntimeDisposition(value) {
     .replace(/\s+/g, ' ')
     .toUpperCase();
 
-  return /^(?:ACCEPTED|COMPLETE|COMPLETED|IMPLEMENTED|PRODUCTION(?:\s*-\s*|\s+)READY|RELEASE(?:\s*-\s*|\s+)QUALIFIED)(?:$|\s*[:—-])/.test(normalized);
+  return /^(?:(?:ACCEPTED|COMPLETE|COMPLETED|IMPLEMENTED)(?:$|[\s:—-])|(?:PRODUCTION(?:_READY|\s*-\s*READY|\s+READY)|RELEASE(?:_QUALIFIED|\s*-\s*QUALIFIED|\s+QUALIFIED))(?:$|\s*[:—-]))/.test(normalized);
 }
 
 export function hasRequiredSupportingTasks(mappingScope, supportingTaskIds) {
