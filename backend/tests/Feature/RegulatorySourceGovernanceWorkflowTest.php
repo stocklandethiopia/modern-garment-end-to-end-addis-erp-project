@@ -901,16 +901,12 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
     {
         $this->withinTenant(function (): void {
             $service = app(RegulatorySourceGovernanceService::class);
-            $instrument = $this->captureSyntheticSource($service);
-            $version = DB::table('regulatory_instrument_versions')
-                ->where('tenant_id', $this->tenantId)
-                ->where('instrument_id', $instrument->id)
-                ->first();
+            $version = $this->captureSyntheticSource($service);
             $service->configureSourceMonitor(
                 $this->tenantId,
                 $this->actors[0],
-                $instrument->id,
-                $version->id,
+                (string) $version->instrument_id,
+                (string) $version->id,
                 [
                     'enabled' => true,
                     'interval_hours' => 24,
