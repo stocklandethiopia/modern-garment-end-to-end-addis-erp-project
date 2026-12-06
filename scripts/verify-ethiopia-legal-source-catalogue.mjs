@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname ?? new URL('.', import.meta.url).pathname, '..');
 const cataloguePath = resolve(root, 'backend/resources/regulatory/ethiopia-legal-source-catalogue.v1.json');
 const registerPath = resolve(root, 'docs/localization/ethiopia-legal-regulatory-register.md');
-const expectedEntries = 33;
+const expectedEntries = 34;
 const allowedDirectoryCodes = new Set([
   'ET-MOR', 'ET-MOJ-LAWS', 'ET-NBE', 'ET-POESSA', 'ET-AABE', 'ET-MOTRI',
 ]);
@@ -33,7 +33,7 @@ try {
   const actualRegisterSha1 = gitBlobSha1(registerBytes);
 
   if (catalogue.catalogue_id !== 'ET-LEGAL-SOURCE-DISCOVERY'
-    || catalogue.catalogue_version !== '1.0.0'
+    || catalogue.catalogue_version !== '1.1.0'
     || catalogue.catalogue_status !== 'DISCOVERY_ONLY'
     || catalogue.country_code !== 'ETH'
     || catalogue.source_register_path !== 'docs/localization/ethiopia-legal-regulatory-register.md') {
@@ -87,6 +87,31 @@ try {
       fail('source '+entry.source_code+' is missing source-register mapping metadata.');
     }
 
+    if (entry.source_published_on !== null
+      && !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.source_published_on)) {
+      fail('source '+entry.source_code+' has an invalid underlying publication date.');
+    }
+    if (entry.source_listed_on !== null
+      && !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.source_listed_on)) {
+      fail('source '+entry.source_code+' has an invalid authority listing date.');
+    }
+    if ((entry.source_published_on === null) !== (entry.source_publication_reference === null)
+      || (entry.source_listed_on === null) !== (entry.source_listing_url === null)) {
+      fail('source '+entry.source_code+' has incomplete publication/listing provenance pairs.');
+    }
+    if (entry.source_listing_url !== null) {
+      let listing;
+      try {
+        listing = new URL(entry.source_listing_url);
+      } catch {
+        fail('source '+entry.source_code+' has an invalid authority listing URL.');
+      }
+      if (!listing || listing.protocol !== 'https:' || listing.hostname.toLowerCase() !== String(entry.source_host).toLowerCase()
+        || !registerText.includes(entry.source_listing_url)) {
+        fail('source '+entry.source_code+' listing URL/host must be HTTPS and occur verbatim in the accepted source register.');
+      }
+    }
+
     if (entry.discovery_status !== 'DISCOVERED'
       || entry.source_capture_status !== 'NOT_CAPTURED'
       || entry.source_integrity_status !== 'NOT_VERIFIED'
@@ -99,6 +124,16 @@ try {
       || entry.requires_independent_source_verification !== true) {
       fail('source '+entry.source_code+' must remain discovery-only, unverified, non-applicable and non-active without rule values.');
     }
+  }
+
+  const vatAmendment = (catalogue.sources ?? []).find((entry) => entry.source_code === 'ET-LEGAL-034');
+  if (!vatAmendment
+    || vatAmendment.related_identifiers?.includes('596/2026') !== true
+    || vatAmendment.source_published_on !== '2026-10-27'
+    || vatAmendment.source_listed_on !== '2026-12-03'
+    || vatAmendment.source_listing_url !== 'https://justice.gov.et/en/sector/finance-tax/'
+    || vatAmendment.source_publication_reference !== 'Federal Negarit Gazette, 33rd Year No. 2, Addis Ababa, 27 October 2026, pages 20308–20312') {
+    fail('ET-LEGAL-034 must preserve the Gazette publication date separately from the Ministry of Justice listing date.');
   }
 
   if (catalogue.policy?.source_register_is_research_input !== true
