@@ -375,7 +375,7 @@
         <label>Market scope <input formControlName="market_scope" maxlength="160"></label>
         <label>Account reference (optional) <input formControlName="account_reference"></label>
         <label>Currency <input formControlName="currency" maxlength="3"></label>
-        <label>Effective from <app-tenant-datetime-input inputId="price-list-effective-from" formControlName="effective_from" required></app-tenant-datetime-input></label>
+        <label>Effective from <app-tenant-datetime-input inputId="price-list-effective-from" formControlName="effective_from" [required]="true"></app-tenant-datetime-input></label>
         <label>Effective to <app-tenant-datetime-input inputId="price-list-effective-to" formControlName="effective_to"></app-tenant-datetime-input></label>
         <div class="form-footer full-span">
           <p>Only a different authorized approver can publish a draft price-list version.</p>
@@ -456,8 +456,8 @@
         <label>Stack policy
           <select formControlName="stack_policy"><option value="NO_STACK">No stacking</option><option value="STACK_WITH_COUPON">Stack with coupon</option><option value="STACK_WITH_MARKDOWN">Stack with markdown</option></select>
         </label>
-        <label>Starts at <app-tenant-datetime-input inputId="promotion-starts-at" formControlName="starts_at" required></app-tenant-datetime-input></label>
-        <label>Ends at <app-tenant-datetime-input inputId="promotion-ends-at" formControlName="ends_at" required></app-tenant-datetime-input></label>
+        <label>Starts at <app-tenant-datetime-input inputId="promotion-starts-at" formControlName="starts_at" [required]="true"></app-tenant-datetime-input></label>
+        <label>Ends at <app-tenant-datetime-input inputId="promotion-ends-at" formControlName="ends_at" [required]="true"></app-tenant-datetime-input></label>
         <label>Margin floor % <input type="number" min="-100" max="100" step="0.0001" formControlName="margin_floor"></label>
         <label>Budget amount <input type="number" min="0" step="0.0001" formControlName="budget_amount"></label>
         <label>Funded by <input formControlName="funded_by"></label>
