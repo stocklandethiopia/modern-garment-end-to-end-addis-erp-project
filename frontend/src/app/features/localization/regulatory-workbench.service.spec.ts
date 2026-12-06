@@ -249,7 +249,7 @@ describe('RegulatoryWorkbenchService', () => {
     service.listLegalSourceCatalogue().subscribe((response) => {
       expect(response.data.catalogue_status).toBe('DISCOVERY_ONLY');
       expect(response.data.sources).toHaveLength(1);
-      expect(response.data.sources[0].statutory_activation_status).toBe('NOT_ACTIVE');
+      expect(response.data.sources[0]?.statutory_activation_status).toBe('NOT_ACTIVE');
     });
     const read = http.expectOne('/api/v1/regulatory/legal-source-catalogue');
     expect(read.request.method).toBe('GET');
