@@ -35,7 +35,17 @@ import {
 })
 export class EthiopianDateInputComponent implements ControlValueAccessor, Validator {
   @Input({ required: true }) inputId!: string;
-  @Input() required = false;
+  private requiredValue = false;
+
+  @Input()
+  set required(value: boolean) {
+    this.requiredValue = value;
+    this.onValidatorChange();
+  }
+
+  get required(): boolean {
+    return this.requiredValue;
+  }
 
   private readonly locale = inject(EthiopiaLocaleService);
 
@@ -85,7 +95,10 @@ export class EthiopianDateInputComponent implements ControlValueAccessor, Valida
   }
 
   validate(_control: AbstractControl): ValidationErrors | null {
-    return this.error() ? { calendarDateInvalid: true } : null;
+    const errors: ValidationErrors = {};
+    if (this.error()) errors['calendarDateInvalid'] = true;
+    if (this.requiredValue && !this.canonicalValue) errors['required'] = true;
+    return Object.keys(errors).length ? errors : null;
   }
 
   changeCalendar(value: string): void {
