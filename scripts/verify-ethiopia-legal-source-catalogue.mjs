@@ -88,11 +88,11 @@ try {
     }
 
     if (entry.source_published_on !== null
-      && !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.source_published_on)) {
+      && !/^\d{4}-\d{2}-\d{2}$/.test(entry.source_published_on)) {
       fail('source '+entry.source_code+' has an invalid underlying publication date.');
     }
     if (entry.source_listed_on !== null
-      && !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.source_listed_on)) {
+      && !/^\d{4}-\d{2}-\d{2}$/.test(entry.source_listed_on)) {
       fail('source '+entry.source_code+' has an invalid authority listing date.');
     }
     if ((entry.source_published_on === null) !== (entry.source_publication_reference === null)
