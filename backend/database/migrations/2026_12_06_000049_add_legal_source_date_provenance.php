@@ -42,26 +42,10 @@ return new class extends Migration
                 'Human-readable Gazette/publication issue and page reference supporting source_published_on.'
             SQL);
 
-        DB::statement(<<<'SQL'
-            GRANT INSERT (source_published_on, source_listed_on, source_listing_url, source_publication_reference)
-                ON TABLE public.regulatory_legal_source_discovery_items TO app_runtime
-            SQL);
-        DB::statement(<<<'SQL'
-            GRANT SELECT (source_published_on, source_listed_on, source_listing_url, source_publication_reference)
-                ON TABLE public.regulatory_legal_source_discovery_items TO app_runtime
-            SQL);
     }
 
     public function down(): void
     {
-        DB::statement(<<<'SQL'
-            REVOKE INSERT (source_published_on, source_listed_on, source_listing_url, source_publication_reference)
-                ON TABLE public.regulatory_legal_source_discovery_items FROM app_runtime
-            SQL);
-        DB::statement(<<<'SQL'
-            REVOKE SELECT (source_published_on, source_listed_on, source_listing_url, source_publication_reference)
-                ON TABLE public.regulatory_legal_source_discovery_items FROM app_runtime
-            SQL);
         DB::statement(<<<'SQL'
             ALTER TABLE public.regulatory_legal_source_discovery_items
                 DROP CONSTRAINT IF EXISTS regulatory_legal_source_publication_pair_check,
