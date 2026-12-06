@@ -332,3 +332,14 @@ Date-only values remain date-only. Datetime values remain explicit instants. No 
 - Platform-wide operator effective-window dates remain outside tenant-calendar adoption as global control-plane dates.
 
 The date-only and datetime controls are not interchangeable: date-only API values remain Gregorian `YYYY-MM-DD`; datetime values are UTC instants. The new component tests cover the IANA-zone round-trip, tenant-zone changes and DST rejection, while Ethiopian date input tests include required and nullable values. No legal source capture/verification, statutory rule value, currency conversion or activation is inferred by this UI work.
+
+
+## 7 December 2026 — official-source monitor DNS rebinding hardening
+
+**Existing task ownership:** PROD-WP02-008; CAP-006/CAP-007; REG-001–REG-005. No new task, CAP or R3 identifier is created.
+
+- `backend/app/Services/Localization/PublicOfficialSourceAddressResolver.php` — resolves allowlisted official-source hostnames to a deterministic public IPv4 address; rejects any private, reserved, shared, loopback, link-local, documentation, benchmarking, multicast or otherwise non-public A record and fails closed on missing/invalid DNS answers.
+- `RegulatorySourceMonitorService.php` — pins the selected IPv4 address in the cURL connection through `CURLOPT_RESOLVE`, forces IPv4, and retains HTTPS certificate/hostname verification. The request URL still contains the official hostname, preserving TLS SNI and hostname validation; redirects remain disabled.
+- A non-public or unresolved DNS target records an immutable `UNSAFE_DESTINATION` error observation and sends no HTTP request. No source or statutory state is changed.
+- Regression coverage: resolver tests for public and prohibited IPv4 ranges, deterministic address selection and mixed public/private A-record rejection; feature test proving an unsafe DNS answer blocks the HTTP request before any network fetch.
+- No migration is required. Existing monitor tables remain forced-RLS and observation records remain append-only.

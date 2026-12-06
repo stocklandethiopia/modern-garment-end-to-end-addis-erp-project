@@ -2,7 +2,7 @@
 
 ## Purpose and safety boundary
 
-The scheduled monitor polls only source URLs explicitly stored on tenant-owned regulatory instrument versions. Before any request it requires HTTPS and a hostname matching the issuing tenant authority's registered official-domain allowlist. It refuses redirects, IP-literal hosts, embedded URL credentials and non-default ports. Responses are streamed and capped at 10 MiB.
+The scheduled monitor polls only source URLs explicitly stored on tenant-owned regulatory instrument versions. Before any request it requires HTTPS and a hostname matching the issuing tenant authority's registered official-domain allowlist. It refuses redirects, IP-literal hosts, embedded URL credentials and non-default ports. It resolves the allowlisted hostname to public IPv4 addresses only, rejects the hostname if any A record is private, reserved, shared, link-local, loopback, documentation, multicast or otherwise non-public, and pins one deterministic public address into the cURL connection with `CURLOPT_RESOLVE` and IPv4-only resolution. TLS certificate and hostname verification remain enabled. This prevents a second DNS lookup from rebinding the connection to a private/internal address. An unsafe or unavailable DNS result produces an immutable `UNSAFE_DESTINATION` error observation and no HTTP request is sent. Responses are streamed and capped at 10 MiB.
 
 The monitor stores immutable observation metadata and a SHA-256 fingerprint. It does not retain a second copy of the response body, replace the private statutory source document, rewrite the instrument version, change source verification, update a rule payload, or activate/suspend a statutory rule.
 

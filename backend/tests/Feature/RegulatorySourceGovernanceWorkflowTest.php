@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Finance\FinanceControlService;
 use App\Services\Integration\DocumentIntegrationService;
 use App\Services\Localization\RegulatorySourceGovernanceService;
+use App\Services\Localization\PublicOfficialSourceAddressResolver;
 use App\Services\Localization\RegulatorySourceMonitorService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -803,6 +804,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 ->push('synthetic changed official source bytes', 200, ['ETag' => '"source-v2"']),
         ]);
 
+        $this->bindPublicSourceAddressResolver();
         $monitor = app(RegulatorySourceMonitorService::class);
         $first = $monitor->runDue($this->tenantId);
         self::assertSame(1, $first['checked']);
@@ -894,6 +896,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 ->push('official source restored with baseline bytes', 200, ['ETag' => '"source-restored"']),
         ]);
 
+        $this->bindPublicSourceAddressResolver();
         $monitor = app(RegulatorySourceMonitorService::class);
         $first = $monitor->runDue($this->tenantId);
         self::assertSame(1, $first['unavailable']);
@@ -974,6 +977,7 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             '127.0.0.1/*' => Http::response('must never be requested', 200),
         ]);
 
+        $this->bindPublicSourceAddressResolver();
         $summary = app(RegulatorySourceMonitorService::class)->runDue($this->tenantId);
         self::assertSame(1, $summary['checked']);
         self::assertSame(1, $summary['errors']);
@@ -1264,6 +1268,68 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
                 self::assertArrayHasKey('catalogue_version', $exception->errors());
             }
         });
+    }
+
+
+    public function test_official_source_monitor_blocks_non_public_dns_answers_before_http_request(): void
+    {
+        $this->withinTenant(function (): void {
+            $service = app(RegulatorySourceGovernanceService::class);
+            $version = $this->captureSyntheticSource($service);
+            $service->configureSourceMonitor(
+                $this->tenantId,
+                $this->actors[0],
+                (string) $version->instrument_id,
+                (string) $version->id,
+                [
+                    'enabled' => true,
+                    'interval_hours' => 24,
+                    'reason' => 'Reject unsafe DNS destinations before any official-source request.',
+                ],
+            );
+        });
+
+        $resolver = \Mockery::mock(PublicOfficialSourceAddressResolver::class);
+        $resolver->shouldReceive('resolve')
+            ->once()
+            ->with('laws.example.gov.et')
+            ->andThrow(new \RuntimeException('The host resolved to a private address.'));
+        $this->app->instance(PublicOfficialSourceAddressResolver::class, $resolver);
+
+        Http::fake([
+            'laws.example.gov.et/*' => Http::response('must not be requested', 200),
+        ]);
+
+        $summary = app(RegulatorySourceMonitorService::class)->runDue($this->tenantId);
+
+        self::assertSame(1, $summary['checked']);
+        self::assertSame(1, $summary['errors']);
+        Http::assertNothingSent();
+
+        $observation = $this->withinTenant(function (): object {
+            $watch = DB::table('regulatory_source_monitors')
+                ->where('tenant_id', $this->tenantId)
+                ->first();
+
+            return DB::table('regulatory_source_monitor_observations')
+                ->where('tenant_id', $this->tenantId)
+                ->where('monitor_id', $watch->id)
+                ->first();
+        });
+
+        self::assertSame('ERROR', $observation->outcome);
+        self::assertSame('UNSAFE_DESTINATION', $observation->error_code);
+        self::assertStringContainsString('No network request was made', $observation->error_summary);
+    }
+
+    private function bindPublicSourceAddressResolver(): void
+    {
+        $resolver = \Mockery::mock(PublicOfficialSourceAddressResolver::class);
+        $resolver->shouldReceive('resolve')
+            ->with('laws.example.gov.et')
+            ->zeroOrMoreTimes()
+            ->andReturn('8.8.8.8');
+        $this->app->instance(PublicOfficialSourceAddressResolver::class, $resolver);
     }
 
     private function withinTenant(callable $callback): mixed

@@ -15,6 +15,10 @@ class RegulatorySourceMonitorService
 {
     private const MAX_RESPONSE_BYTES = 10_485_760;
 
+    public function __construct(private readonly PublicOfficialSourceAddressResolver $addressResolver)
+    {
+    }
+
     public function runDue(?string $onlyTenantId = null): array
     {
         $tenantIds = $onlyTenantId === null
@@ -96,7 +100,16 @@ class RegulatorySourceMonitorService
     {
         try {
             $url = (string) ($monitor->source_url ?? '');
-            $this->assertAllowedOfficialUrl($url, $monitor->official_domains, $monitor->official_website_url);
+            $host = $this->assertAllowedOfficialUrl($url, $monitor->official_domains, $monitor->official_website_url);
+            try {
+                $resolvedIpv4 = $this->addressResolver->resolve($host);
+            } catch (Throwable) {
+                return $this->errorObservation(
+                    'UNSAFE_DESTINATION',
+                    'The official source hostname did not resolve exclusively to public IPv4 addresses. No network request was made.',
+                    null,
+                );
+            }
 
             $headers = ['Accept' => 'application/pdf, application/octet-stream, text/html;q=0.9, */*;q=0.5'];
             if (is_string($monitor->last_response_etag) && $monitor->last_response_etag !== '') {
@@ -109,7 +122,14 @@ class RegulatorySourceMonitorService
             $response = Http::connectTimeout(5)
                 ->timeout(25)
                 ->withoutRedirecting()
-                ->withOptions(['stream' => true, 'verify' => true])
+                ->withOptions([
+                    'stream' => true,
+                    'verify' => true,
+                    'curl' => [
+                        CURLOPT_RESOLVE => [$host.':443:'.$resolvedIpv4],
+                        CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+                    ],
+                ])
                 ->withHeaders($headers)
                 ->get($url);
 
@@ -352,7 +372,7 @@ class RegulatorySourceMonitorService
         ]);
     }
 
-    private function assertAllowedOfficialUrl(string $url, mixed $officialDomains, ?string $officialWebsite): void
+    private function assertAllowedOfficialUrl(string $url, mixed $officialDomains, ?string $officialWebsite): string
     {
         $parts = parse_url($url);
         $host = strtolower((string) ($parts['host'] ?? ''));
@@ -378,7 +398,7 @@ class RegulatorySourceMonitorService
         foreach (array_unique(array_map(static fn ($domain): string => strtolower(trim((string) $domain)), $domains)) as $domain) {
             $domain = ltrim($domain, '.');
             if ($domain !== '' && ($host === $domain || str_ends_with($host, '.'.$domain))) {
-                return;
+                return $host;
             }
         }
 
