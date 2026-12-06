@@ -18,7 +18,7 @@ final class OfficialSourceUrlPolicy
      * Query strings and fragments are retained because official legal source
      * pages may use them for document revision or clause navigation.
      *
-     * @param array<int, string>|string|null $officialDomains
+     * @param  array<int, string>|string|null  $officialDomains
      */
     public function assertAllowed(string $url, mixed $officialDomains, ?string $officialWebsite = null): void
     {
