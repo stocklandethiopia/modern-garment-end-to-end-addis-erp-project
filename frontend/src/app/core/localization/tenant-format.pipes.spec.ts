@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { AuthSessionService, TenantMembership } from '../auth/auth-session.service';
 import { TenantCurrencyPipe, TenantDatePipe, TenantNumberPipe, TenantTimestampPipe } from './tenant-format.pipes';
-import { EthiopiaLocaleService } from './ethiopia-locale.service';
 
 describe('tenant-aware localization pipes', () => {
   let activeTenant: ReturnType<typeof signal<TenantMembership | null>>;
