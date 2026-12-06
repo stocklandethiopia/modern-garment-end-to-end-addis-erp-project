@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Services\Finance\FinanceControlService;
 use App\Services\Integration\DocumentIntegrationService;
-use App\Services\Localization\RegulatorySourceGovernanceService;
 use App\Services\Localization\PublicOfficialSourceAddressResolver;
+use App\Services\Localization\RegulatorySourceGovernanceService;
 use App\Services\Localization\RegulatorySourceMonitorService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -1269,7 +1269,6 @@ class RegulatorySourceGovernanceWorkflowTest extends TestCase
             }
         });
     }
-
 
     public function test_official_source_monitor_blocks_non_public_dns_answers_before_http_request(): void
     {
